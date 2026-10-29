@@ -7,7 +7,7 @@ of the real server (summary listings, partial results, queue events), for albums
 stations, podcasts and audiobooks. Test hooks: /_test/play?uri=... starts something "from a
 phone", /_test/log returns the last commands received.
 """
-import asyncio, json, random, sys, pathlib
+import asyncio, json, random, sys, pathlib, time
 from aiohttp import web, WSMsgType
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -67,7 +67,12 @@ LOG = []
 clients = set()
 cur = {"kind": None, "id": None, "ep": None}
 
+def stamp():
+    # like the real server: the queue says when its elapsed time was measured. Time events are not
+    # sent every second; clients count on from the last position (the real server sends one on a seek).
+    Q["elapsed_time_last_updated"] = time.time()
 async def push(event, oid, data):
+    if event == "queue_updated": stamp(); data["elapsed_time_last_updated"] = Q["elapsed_time_last_updated"]
     m = json.dumps({"event": event, "object_id": oid, "data": data})
     for ws in list(clients):
         try: await ws.send_str(m)
@@ -113,8 +118,7 @@ async def ticker():
     while True:
         await asyncio.sleep(1); n += 1
         if Q["state"] == "playing":
-            Q["elapsed_time"] += 1
-            await push("queue_time_updated", "player1", Q["elapsed_time"])
+            Q["elapsed_time"] += 1; stamp()
             if cur["kind"] == "radio":                    # the station's now-playing changes every 5 seconds
                 cur["n"] = cur.get("n", 0) + 1
                 if cur["n"] % 5 == 0: Q["current_item"] = radio_item(cur["id"], cur["n"] // 5); await push("queue_updated", "player1", dict(Q))
@@ -138,7 +142,7 @@ async def handle_cmd(c, a):
         eps = sorted(episodes(int(a["item_id"])), key=lambda e: -e["position"]); return eps[:a.get("limit") or 500]
     if c == "music/audiobooks/library_items": return page(AB, a, "audiobooks")
     if c == "music/audiobooks/get": return audiobook_full(int(a["item_id"]))
-    if c == "player_queues/all": return [dict(Q)]
+    if c == "player_queues/all": return [dict(Q)]   # elapsed_time_last_updated says how old elapsed_time is
     if c == "players/all": return [{"player_id": "player1", "volume_level": VOL}]
     if c == "player_queues/play_media":
         await play_uri(a["media"]); return None
@@ -150,7 +154,7 @@ async def handle_cmd(c, a):
         Q["state"] = "playing"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = album_item(cur["id"], Q["current_index"]); Q["elapsed_time"] = 0
         await push("queue_updated", "player1", dict(Q)); return None
     if c == "player_queues/seek":
-        Q["elapsed_time"] = a["position"]; await push("queue_updated", "player1", dict(Q)); return None
+        Q["elapsed_time"] = a["position"]; await push("queue_time_updated", "player1", Q["elapsed_time"]); await push("queue_updated", "player1", dict(Q)); return None
     if c == "player_queues/stop":
         Q["state"] = "idle"; Q["current_item"] = None; cur.update(kind=None); await push("queue_updated", "player1", dict(Q)); return None
     if c == "players/cmd/volume_set":

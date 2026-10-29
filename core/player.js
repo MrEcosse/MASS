@@ -26,6 +26,25 @@ export const player = {
 let backend = null;
 let pendingUntil = 0;   // after we start something, ignore stale queue updates for a moment
 
+// Music Assistant only sends the elapsed time now and then (on a new track, a seek, a pause), and
+// expects clients to count on between updates. sync() records a known position; the clock counts on.
+let syncedElapsed = 0, syncedAt = 0;
+function sync(el) { player.elapsed = el; syncedElapsed = el; syncedAt = performance.now(); }
+let clockOn = false;
+export function startClock() {
+  if (clockOn) return; clockOn = true;
+  setInterval(() => {
+    const it = player.item;
+    if (!it || it.kind === 'radio') return;
+    if (!player.playing || player.seeking) { syncedElapsed = player.elapsed; syncedAt = performance.now(); return; }
+    let el = syncedElapsed + (performance.now() - syncedAt) / 1000;
+    if (it.kind !== 'audiobook') { const d = childDuration(); if (d) el = Math.min(el, d); }   // the server moves us to the next track
+    player.elapsed = el;
+    if (isBook()) { const k = chapterAt(player.children, el); if (k !== player.index) { player.index = k; bus.emit('player'); } }
+    bus.emit('time');
+  }, 250);
+}
+
 export function attachBackend(b) { backend = b; }
 
 /* ---------- reading ---------- */
@@ -54,8 +73,8 @@ export async function play(item, k = null) {
   const prev = player.item;
   player.item = item; player.children = children; player.stream = null;
   player.index = k ?? 0;
-  player.elapsed = isBook() && k != null ? (children[k] && children[k].start) || 0 : 0;
-  if (isBook() && k == null && item.resume) { player.elapsed = item.resume; player.index = chapterAt(children, item.resume); }
+  sync(isBook() && k != null ? (children[k] && children[k].start) || 0 : 0);
+  if (isBook() && k == null && item.resume) { sync(item.resume); player.index = chapterAt(children, item.resume); }
   player.playing = true;
   pendingUntil = Date.now() + 6000;
   if (!prev || prev.key !== item.key) changed(prev); else bus.emit('player');
@@ -69,8 +88,8 @@ export async function jump(k) {
   const c = player.children[k]; if (!c) return;
   if (it.kind === 'podcast') return play(it, k);
   player.index = k; player.playing = true;
-  if (it.kind === 'audiobook') { player.elapsed = c.start || 0; bus.emit('player'); return backend.seek(player.elapsed); }
-  player.elapsed = 0; bus.emit('player');
+  if (it.kind === 'audiobook') { sync(c.start || 0); bus.emit('player'); return backend.seek(player.elapsed); }
+  sync(0); bus.emit('player');
   return backend.playIndex(k);
 }
 
@@ -95,7 +114,7 @@ export async function seek(sec) {
   if (dur) sec = Math.min(sec, dur - 1);
   sec = Math.max(0, sec);
   const abs = isBook() && c ? (c.start || 0) + sec : sec;
-  player.elapsed = abs; bus.emit('time');
+  sync(abs); bus.emit('time');
   return backend.seek(abs);
 }
 
@@ -147,14 +166,14 @@ export async function applyRemote(r) {
     player.index = k;
   }
   player.playing = !!r.playing;
-  if (!player.seeking) player.elapsed = r.elapsed || 0;
+  if (!player.seeking) sync(r.elapsed || 0);
   player.stream = r.stream || null;
   if (isNew) changed(prev); else bus.emit('player');
 }
 
 export function applyTime(sec) {
   if (!player.item || player.seeking || typeof sec !== 'number') return;
-  player.elapsed = sec;
+  sync(sec);
   if (isBook()) {
     const k = chapterAt(player.children, sec);
     if (k !== player.index) { player.index = k; bus.emit('player'); }
