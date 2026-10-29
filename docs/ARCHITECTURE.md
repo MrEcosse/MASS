@@ -1,17 +1,22 @@
 # MASS architecture review and proposed structure
 
-Status: proposal, 29 Oct 2026. Nothing below is built yet.
+Status: 29 Oct 2026. The restructure is done; the setup screen, cassettes, more skins and the Pi installer are not.
 
-## Where the prototype is today
+## Where it is now
 
-- One file, `index.html`, about 1,360 lines, holding all HTML, CSS and JavaScript.
-- Global state assumes a single shelf: `S` (open album, playing album, track, time), `albums` (whatever shelf is showing), `R` (radio).
-- Sections were added by swapping the `albums` array (albums, podcasts, audiobooks) or by a separate module (radio). That is why switching tab stops playback: "what's playing" is stored as an index into the shelf on screen.
-- The look of each section (CD, magazine, paperback, valve radio) is mixed into the same CSS and JS as the behaviour.
-- Backend interface is album-shaped (`playAlbum`, `tracks`). Radio, podcasts and audiobooks are mock-only.
-- Settings are a hand-edited `config.js` (server, token, player).
+The single-file prototype has been split into the layers below (core, sections, views, skins), with no
+change to how it looks. Done so far:
+- One record of what the player is doing (`core/player.js`), so playback survives switching tabs.
+- Albums, podcasts, audiobooks and radio all load from Music Assistant (radio, podcasts and audiobooks
+  tested against the mock server only).
+- Views: shelf and dial. Skins: cd, magazine, paperback, valve-radio.
 
-Verdict: good for finding the look and feel, not a good base for the roadmap. Restructure before adding cassettes, skins or settings.
+## Decisions so far
+- Public project: others will install it, so setup must be simple and documented.
+- The display controls one player at a time, but it can be any Music Assistant player.
+- Audio output is the user's choice of DAC and quality, with either a fixed output (into an amp) or a
+  variable one (speakers on the display). This matters for the Sendspin option and for which volume
+  control MASS shows.
 
 ## Roadmap items it has to carry
 
@@ -75,32 +80,31 @@ Two stages:
 2. **Ready-made image (later).** Build with `rpi-image-gen`, publish through a custom Raspberry Pi Imager repository (users point Imager at our repository URL, Imager's Wi-Fi/hostname options work if the image uses cloud-init), and possibly apply for listing in Imager's community section.
 3. **Updates:** an "update available" notice in settings, pulling tagged releases from GitHub.
 
-## Proposed folder layout (no build step: plain ES modules)
+## Folder layout (no build step: plain ES modules)
 
 ```
-mass/
-  index.html
-  core/      ma-client.js  demo-backend.js  store.js  model.js
-  sections/  albums.js  playlists.js  podcasts.js  audiobooks.js  radio.js
-  views/     shelf.js  dial.js  deck.js
-  skins/     cd/  magazine/  paperback/  valve-radio/  cassette/  (later: car-radio-60s/  hifi-80s/)
-  setup/     setup.html  setup.js
-  server/    mass_server.py      (serves files, settings API, pairing)
-  pi/        install.sh  kiosk/  image/   (rpi-image-gen config later)
-  tests/     mock_ma.py  e2e/
+index.html
+config.example.js
+core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  bus.js  util.js
+sections/  index.js                       (the list of sections)
+views/     shelf.js  shelf.css  dial.js  look.js
+skins/     cd/  magazine/  paperback/  valve-radio/   (later: cassette/  car-radio-60s/  hifi-80s/)
+styles/    base.css
+tests/     mock_ma.py  e2e_albums.py  e2e_sections.py
+planned:   views/deck.js   setup/   server/mass_server.py   pi/install.sh
 ```
 
 ## Suggested order
 
-1. Put the project in a GitHub repository (the installer needs one anyway).
-2. Restructure into the layers above without changing the look; the existing Playwright tests check nothing regresses.
+1. ~~Put the project in a GitHub repository.~~ Done.
+2. ~~Restructure into the layers above without changing the look.~~ Done, with radio, podcasts and audiobooks wired to Music Assistant.
 3. Local server, settings screen and player picker (needed for real use).
-4. Wire real Music Assistant data for radio, podcasts, audiobooks and playlists (verify each API call against the server source).
+4. Try radio, podcasts and audiobooks on a real server; add playlists.
 5. Playlists and the cassette deck.
 6. Skins.
 7. Pi installer with optional Sendspin; ready-made image later.
 
 ## Open questions
-- Does the bar display have speakers, or will audio go to a USB DAC / HAT?
-- Should MASS control only "its" player, or any player in the house?
-- Public project (GitHub, others install it) or personal?
+- Fixed versus variable output: when the output is fixed (an amp does the volume), should MASS hide its
+  volume controls, or control the amp through Home Assistant?
+- Which Music Assistant player is "this display" when Sendspin runs on the Pi: picked automatically by name?
