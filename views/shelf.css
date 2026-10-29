@@ -80,14 +80,14 @@
 .hint{font-family:var(--mono);font-size:15px;line-height:1.35;color:var(--mute);margin-left:4px;max-width:230px;white-space:normal}
 .more{grid-column:1/-1;font-family:var(--mono);font-size:15px;color:var(--mute);padding-top:6px}
 
-.transport{position:absolute;left:0;right:0;bottom:0}
+.transport{position:absolute;left:0;right:0;bottom:20px}   /* clear of the shelf board */
 .bar{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:14px;font-family:var(--mono);font-size:16px;color:var(--mute)}
 .bar .rem{text-align:right}
-.seek{height:48px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.seek{height:40px;display:flex;align-items:center;cursor:pointer;touch-action:none}
 .seek .rail{position:relative;width:100%;height:6px;background:#2a251f;border-radius:3px}
 .seek .fill{position:relative;height:100%;width:0;background:var(--ia);border-radius:3px}
 .seek .knob{position:absolute;right:-10px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.6)}
-.btns{display:flex;align-items:center;gap:26px;margin-top:10px}
+.btns{display:flex;align-items:center;gap:26px;margin-top:4px}
 .btns button{display:grid;place-items:center;border-radius:50%}
 .btns svg{fill:currentColor}
 .b-skip{width:68px;height:68px;border:1px solid #3a342d}
@@ -115,3 +115,4 @@
 .tracks.long .row{grid-template-columns:56px 1fr auto}
 .row.played{color:#6f685e}
 .shelf>.empty{margin:auto;align-self:center;font-family:var(--mono);font-size:22px;letter-spacing:.05em;color:var(--mute)}
+.info h1.two{font-size:44px;line-height:1.06}

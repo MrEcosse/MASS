@@ -73,6 +73,8 @@ python3 tests/mock_ma.py 8097 &
 python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing button, the browse timeout, remote playback
 python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
 python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
+# sections with nothing in them are hidden (start a mock with empty sections first):
+# python3 tests/mock_ma.py 8098 audiobooks podcasts &  then  python3 tests/e2e_empty.py 8098
 ```
 
 Restart the mock between runs (it keeps its playback state).

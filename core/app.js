@@ -62,7 +62,7 @@ const itemsOf = kind => { const s = sectionForKind(kind); const v = s && views.g
 backend.items = itemsOf;
 
 function setSection(id) {
-  const sec = SECTIONS.find(s => s.id === id); if (!sec || sec === active) return;
+  const sec = visible().find(s => s.id === id); if (!sec || sec === active) return;
   if (active) viewOf(active).deactivate();
   active = sec;
   document.body.dataset.view = sec.view;
@@ -133,8 +133,10 @@ $('modes').addEventListener('click', e => { const b = e.target.closest('button')
 addEventListener('keydown', e => { if (active) viewOf(active).key(e); });
 
 /* ---------- start-up ---------- */
+// only sections that have something in them get a button (albums always, so there is a shelf to show)
+const visible = () => SECTIONS.filter(s => s.id === 'albums' || viewOf(s).count > 0);
 function buildModes() {
-  $('modes').innerHTML = SECTIONS.map(s => `<button data-m="${s.id}">${s.label}</button>`).join('');
+  $('modes').innerHTML = visible().map(s => `<button data-m="${s.id}">${s.label}</button>`).join('');
 }
 
 async function boot() {
@@ -144,7 +146,6 @@ async function boot() {
     showMsg("Can't reach Music Assistant", String(err && err.message || err) + '\n\nTrying again in a few seconds.');
     setTimeout(boot, 5000); return;
   }
-  buildModes();
   for (const sec of SECTIONS) {
     loadSkinCSS(sec.skin);
     if (!views.has(sec.id)) views.set(sec.id, new VIEWS[sec.view](sec, ctx));
@@ -156,8 +157,10 @@ async function boot() {
     if (r.status === 'rejected') console.warn('Could not load ' + sec.label + ':', r.reason);
     viewOf(sec).setItems(r.status === 'fulfilled' ? r.value : []);
   });
+  buildModes();
   hideMsg();
-  setSection(startSection());
+  const want = startSection();
+  setSection(visible().some(s => s.id === want) ? want : 'albums');
   backend.start();
   openFromURL();
 }
