@@ -1,5 +1,6 @@
 """Mock Music Assistant server for tests: python3 tests/mock_ma.py [port]
 
+Usage: python3 tests/mock_ma.py [port] [empty sections...]
 Serves the app at http://127.0.0.1:<port>/app/index.html with a generated config pointing at
 itself (token: testtoken). It answers the websocket commands MASS uses, with the message shapes
 of the real server (summary listings, partial results, queue events), for albums, radio
@@ -11,6 +12,7 @@ from aiohttp import web, WSMsgType
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8097
+EMPTY = set(sys.argv[2:])   # sections to leave empty, e.g.: python3 tests/mock_ma.py 8097 audiobooks podcasts
 
 random.seed(4)
 names = ["Amber", "Hollow", "Velvet", "Paper", "Midnight", "Copper", "Silver", "Quiet", "Wild", "Slow"]
@@ -117,7 +119,8 @@ async def ticker():
                 cur["n"] = cur.get("n", 0) + 1
                 if cur["n"] % 5 == 0: Q["current_item"] = radio_item(cur["id"], cur["n"] // 5); await push("queue_updated", "player1", dict(Q))
 
-def page(lst, a):
+def page(lst, a, kind=""):
+    if kind in EMPTY: return []
     o = a.get("offset") or 0; l = a.get("limit") or 500
     return lst[o:o + l]
 
@@ -129,11 +132,11 @@ async def handle_cmd(c, a):
         return {"ok": True}
     if c == "music/albums/library_items": return page(ALB, a)
     if c == "music/albums/album_tracks": return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
-    if c == "music/radios/library_items": return page(RADIO, a)
-    if c == "music/podcasts/library_items": return page(PODS, a)
+    if c == "music/radios/library_items": return page(RADIO, a, "radio")
+    if c == "music/podcasts/library_items": return page(PODS, a, "podcasts")
     if c == "music/podcasts/podcast_episodes":
         eps = sorted(episodes(int(a["item_id"])), key=lambda e: -e["position"]); return eps[:a.get("limit") or 500]
-    if c == "music/audiobooks/library_items": return page(AB, a)
+    if c == "music/audiobooks/library_items": return page(AB, a, "audiobooks")
     if c == "music/audiobooks/get": return audiobook_full(int(a["item_id"]))
     if c == "player_queues/all": return [dict(Q)]
     if c == "players/all": return [{"player_id": "player1", "volume_level": VOL}]

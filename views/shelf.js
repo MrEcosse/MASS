@@ -173,6 +173,9 @@ export class ShelfView {
     b.classList.remove('far');
     void b.offsetWidth;
     b.classList.add('open');
+    // a title that wraps onto two lines is set smaller, so the list stays clear of the controls
+    const h1 = b.querySelector('.info h1');
+    if (h1 && h1.offsetHeight > parseFloat(getComputedStyle(h1).fontSize) * 1.6) h1.classList.add('two');
     this.glow(stageAccent(a.pal));
     this.scrollToX(this.finalLeft(i, i));
     this.ctx.touch();
