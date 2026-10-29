@@ -1,0 +1,8 @@
+/* Magazine skin for podcasts: glossy spines with white page edges and a coloured masthead block. */
+.spine.mag{border-radius:1px;box-shadow:inset 4px 0 0 rgba(255,255,255,.9),inset -4px 0 0 rgba(255,255,255,.9),0 0 0 1px rgba(0,0,0,.5)}
+.spine.mag::before{content:"";position:absolute;inset:0;height:auto;pointer-events:none;z-index:2;opacity:1;
+  background:linear-gradient(100deg,rgba(255,255,255,.34),rgba(255,255,255,0) 34%,rgba(255,255,255,0) 66%,rgba(255,255,255,.16))}
+.mag .s-logo{background:var(--sac);color:var(--sbg);height:58px;margin:0 4px;position:relative;z-index:1}
+.mag .s-body,.mag .s-cat{position:relative;z-index:1}
+.mag .s-txt .a,.mag .s-t{text-transform:uppercase;letter-spacing:.03em}
+.mag .s-cat{margin:0 4px;border-top:2px solid var(--sac);padding-top:8px}

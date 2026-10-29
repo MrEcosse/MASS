@@ -1,0 +1,114 @@
+// Demo backend: a generated library and a pretend player, so MASS can be tried without a server.
+// It has the same methods as the Music Assistant backend.
+
+import { hash, rng, pick } from './util.js';
+import { config } from './config.js';
+import { bus } from './bus.js';
+import { player, childDuration, chapterAt, clear } from './player.js';
+import { DEMO_ARTISTS, W_ADJ, W_NOUN, DEMO_PODS, DEMO_BOOKS, DEMO_RADIO, DEMO_SHOWS } from './demo-data.js';
+
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+function albums() {
+  const out = [];
+  DEMO_ARTISTS.forEach(([artist, titles]) => titles.forEach(title => {
+    const seed = hash(artist + '|' + title), r = rng(seed), n = 8 + Math.floor(r() * 5), names = new Set();
+    while (names.size < n) names.add(r() < .25 ? pick(r, W_NOUN) : pick(r, W_ADJ) + ' ' + pick(r, W_NOUN));
+    out.push({ key: 'demo:album:' + seed, uri: 'demo://album/' + seed, kind: 'album', artist, title, year: 1996 + Math.floor(r() * 29), seed, image: null,
+      children: [...names].map(t => ({ title: t, dur: 150 + Math.floor(r() * 190) })) });
+  }));
+  return out;
+}
+
+function podcasts() {
+  return DEMO_PODS.map(([title, artist, topics]) => {
+    const seed = hash('pod|' + title), r = rng(seed), n = 14 + Math.floor(r() * 32), children = [];
+    for (let k = n; k >= 1; k--) {
+      children.push({ n: k, uri: `demo://episode/${seed}/${k}`, title: cap(pick(r, topics)) + ': ' + pick(r, W_ADJ) + ' ' + pick(r, W_NOUN),
+        dur: (18 + Math.floor(r() * 56)) * 60 + Math.floor(r() * 60) });
+    }
+    return { key: 'demo:podcast:' + seed, uri: 'demo://podcast/' + seed, kind: 'podcast', artist, title, year: 2023 + Math.floor(r() * 3), seed, image: null, children };
+  });
+}
+
+function audiobooks() {
+  return DEMO_BOOKS.map(([title, artist]) => {
+    const seed = hash('book|' + title), r = rng(seed), n = 12 + Math.floor(r() * 30), children = [];
+    let start = 0;
+    for (let k = 1; k <= n; k++) {
+      const dur = (9 + Math.floor(r() * 30)) * 60 + Math.floor(r() * 60);
+      children.push({ n: k, title: k === 1 ? 'Prologue' : k === n ? 'Epilogue' : 'Chapter ' + (k - 1), start, dur });
+      start += dur;
+    }
+    return { key: 'demo:audiobook:' + seed, uri: 'demo://audiobook/' + seed, kind: 'audiobook', artist, title, year: 1998 + Math.floor(r() * 27), seed, image: null, children };
+  });
+}
+
+function radios() {
+  return DEMO_RADIO.map(([title, mark, bg, fg, acc, genre, kind, freq, preset]) => ({
+    key: 'demo:radio:' + hash(title), uri: 'demo://radio/' + hash(title), kind: 'radio', title, artist: genre, genre, mark,
+    pal: [bg, fg, acc], freq, preset, speech: kind === 'speech', seed: hash(title), image: null, shows: DEMO_SHOWS[title] }));
+}
+
+function radioNow(st, n) {
+  const r = rng(st.seed + n * 7919);
+  if (st.speech && st.shows) return { title: pick(r, st.shows), artist: '', live: true };
+  return { title: pick(r, W_ADJ) + ' ' + pick(r, W_NOUN), artist: pick(r, DEMO_ARTISTS)[0] };
+}
+
+export const DemoBackend = {
+  label: 'Living room · demo library',
+  async connect() {},
+  async loadLibrary(kind) {
+    return { album: albums, podcast: podcasts, audiobook: audiobooks, radio: radios }[kind]?.() || [];
+  },
+  async children(item) { return item.children || []; },
+  imageURL() { return null; },
+  async play(item) {
+    radioTick = 0;
+    if (item.kind === 'radio') player.stream = radioNow(item, 0);
+  },
+  async playIndex(k) { player.index = k; player.elapsed = 0; player.playing = true; bus.emit('player'); },
+  async next() { go(1); },
+  async prev() { if (player.elapsed > 3) { player.elapsed = 0; bus.emit('player'); } else go(-1); },
+  async seek(sec) { player.elapsed = sec; bus.emit('time'); },
+  async toggle() {},
+  async stop() {},
+  async setVolume() {},
+  start() {},
+};
+
+function go(dir) {
+  const n = player.index + dir;
+  if (n < 0) player.elapsed = 0;
+  else if (n >= player.children.length) { player.index = 0; player.elapsed = 0; player.playing = false; }
+  else { player.index = n; player.elapsed = 0; }
+  bus.emit('player');
+}
+
+// the pretend player moves time on
+let radioTick = 0;
+setInterval(() => {
+  const it = player.item;
+  if (!it || !player.playing || player.seeking) return;
+  const dt = .25 * config.speed;
+  if (it.kind === 'radio') {
+    radioTick += dt;
+    if (radioTick >= 20) { radioTick = 0; player.stream = radioNow(it, Math.floor(Math.random() * 1e6)); bus.emit('player'); }
+    return;
+  }
+  player.elapsed += dt;
+  if (it.kind === 'audiobook') {
+    const last = player.children[player.children.length - 1];
+    if (last && player.elapsed >= last.start + last.dur) { clear(); return; }
+    const k = chapterAt(player.children, player.elapsed);
+    if (k !== player.index) { player.index = k; bus.emit('player'); }
+  } else {
+    const d = childDuration();
+    if (d && player.elapsed >= d) {
+      if (it.kind === 'album') go(1);
+      else { player.elapsed = d; player.playing = false; bus.emit('player'); }
+    }
+  }
+  bus.emit('time');
+}, 250);

@@ -1,0 +1,339 @@
+// Shelf view: a row of spines. Tap one and it swings open in place into a cover and a list
+// (tracks, episodes or chapters). Opening only browses; playback starts from the play button,
+// the cover, or a row. Used by albums, podcasts and audiobooks, each with its own skin.
+
+import { esc, fmt, norm } from '../core/util.js';
+import { player, isLoaded, childElapsed, childDuration, play, jump, next, prev, seek, toggle, stop, setVolume } from '../core/player.js';
+import { styleItem, stageAccent, loadPalette, GLYPHS } from './look.js';
+import { SKINS } from '../skins/index.js';
+
+const SW = 50, GAP = 2, PAD = 48, OPEN_W = 1500;
+const ICON = {
+  play: '<svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M5.5 5H8v14H5.5zM20 5v14L9 12z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M16 5h2.5v14H16zM4 5l11 7L4 19z"/></svg>',
+  back15: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5h2.2A6 6 0 1 0 12 6v3L7.5 5 12 1z"/><text x="12" y="16" text-anchor="middle" font-size="7" font-family="sans-serif" font-weight="700">15</text></svg>',
+  fwd30: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.4 5h-2.2A6 6 0 1 1 12 6v3l4.5-4L12 1z"/><text x="12" y="16" text-anchor="middle" font-size="7" font-family="sans-serif" font-weight="700">30</text></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+  vol: '<svg viewBox="0 0 24 24"><path d="M3 9.5v5h4l5 4v-13l-5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>'
+};
+const letterOf = key => { const c = (key || '#')[0].toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+
+export class ShelfView {
+  constructor(section, ctx) {
+    this.section = section; this.ctx = ctx; this.skin = SKINS[section.skin];
+    this.items = []; this.books = []; this.index = new Map();
+    this.open = -1; this.children = []; this.el = null; this.anim = 0;
+    this.drag = null; this.suppressClick = false; this.seekT = 0;
+    this.palQueue = []; this.palActive = 0; this.activeL = '';
+
+    this.root = document.createElement('div');
+    this.root.className = 'shelf view'; this.root.setAttribute('aria-label', section.label);
+    ctx.stage.insertBefore(this.root, ctx.stage.querySelector('#board'));
+    this.lettersEl = document.createElement('div');
+    ctx.letters.appendChild(this.lettersEl);
+
+    this.io = new IntersectionObserver(entries => {
+      for (const en of entries) {
+        en.target.classList.toggle('far', !en.isIntersecting && !en.target.classList.contains('open'));
+        if (en.isIntersecting) this.wantPalette(+en.target.dataset.i);
+      }
+    }, { root: this.root, rootMargin: '0px 1600px' });
+    this.bindInput();
+  }
+
+  /* ---------- items ---------- */
+  setItems(items) {
+    const sec = this.section;
+    items.forEach(a => { styleItem(a); a._sort = sec.sort(a); a._letter = letterOf(sec.letter(a)); });
+    items.sort((x, y) => x._sort.localeCompare(y._sort));
+    items.forEach((a, i) => { a.cat = this.skin.catalogue(a, i); });
+    this.items = items;
+    this.index = new Map(items.map((a, i) => [a.key, i]));
+    this.build(); this.buildLetters(); this.updateLetter();
+  }
+  get count() { return this.items.length; }
+  find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }
+  playIdx() { return player.item && this.index.has(player.item.key) ? this.index.get(player.item.key) : -1; }
+
+  build() {
+    this.io.disconnect(); this.root.innerHTML = '';
+    if (!this.items.length) {
+      this.root.innerHTML = `<div class="empty">${esc(this.ctx.emptyText(this.section))}</div>`;
+      return;
+    }
+    this.books = this.items.map((a, i) => {
+      const b = document.createElement('div');
+      b.className = 'book'; b.dataset.i = i; b.setAttribute('role', 'button'); b.setAttribute('aria-label', a.artist + ' — ' + a.title);
+      b.innerHTML = this.spineHTML(a) + '<div class="cover"><img alt="" draggable="false"></div><div class="info"></div>';
+      this.root.appendChild(b); this.setColors(i, b); this.io.observe(b);
+      return b;
+    });
+  }
+
+  spineHTML(a) {
+    const [fam, w] = a.font, n = a.artist.length + a.title.length;
+    let body = '', fs;
+    if (a.v === 0) { fs = Math.max(13, Math.min(23, 455 / (n * w + 4)));
+      body = `<div class="s-txt"><div><span class="a">${esc(a.artist)}</span> <span class="t">${esc(a.title)}</span></div></div>`; }
+    else if (a.v === 1) { fs = Math.max(12, Math.min(17, 455 / (Math.max(a.artist.length, a.title.length) * w + 1)));
+      body = `<div class="s-txt"><div class="a">${esc(a.artist)}</div><div class="t">${esc(a.title)}</div></div>`; }
+    else { fs = Math.max(14, Math.min(26, 400 / (a.title.length * w + 1)));
+      body = `<div class="s-t">${esc(a.title)}</div><div class="s-a">${esc(a.artist)}</div>`; }
+    return `<div class="spine v${a.v}${a.bar ? ' topbar' : ''} ${this.skin.spineClass}" style="font-family:${fam};font-size:${fs.toFixed(1)}px">` +
+      `<div class="s-logo"><svg viewBox="0 0 28 28" fill="currentColor">${GLYPHS[a.glyph]}</svg></div>` +
+      `<div class="s-body">${body}</div>` +
+      `<div class="s-cat"><i></i><span>${esc(a.cat)}</span></div></div>`;
+  }
+
+  setColors(i, b = this.books[i]) {
+    const a = this.items[i]; if (!b) return;
+    b.style.setProperty('--sbg', a.pal[0]); b.style.setProperty('--sfg', a.pal[1]); b.style.setProperty('--sac', a.pal[2]);
+    if (this.open === i) {
+      if (this.el) this.el.root.style.setProperty('--ia', stageAccent(a.pal));
+      this.glow(stageAccent(a.pal));
+    }
+  }
+
+  // colours from real artwork, loaded lazily for spines near the viewport
+  wantPalette(i) {
+    const a = this.items[i]; if (!a || a.palDone || !a.image) return;
+    a.palDone = true; this.palQueue.push(i); this.pumpPalettes();
+  }
+  pumpPalettes() {
+    while (this.palActive < 3 && this.palQueue.length) {
+      const i = this.palQueue.shift(), a = this.items[i]; this.palActive++;
+      loadPalette(this.ctx.backend.imageURL(a, 64)).then(p => { if (p) { a.pal = p; this.setColors(i); } })
+        .finally(() => { this.palActive--; this.pumpPalettes(); });
+    }
+  }
+
+  generatedCover(a) { if (!a._cover) a._cover = this.skin.cover(a); return a._cover; }
+
+  buildLetters() {
+    this.lettersEl.innerHTML = ''; this.firstOf = {};
+    this.items.forEach((a, i) => { if (!(a._letter in this.firstOf)) this.firstOf[a._letter] = i; });
+    ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach(L => {
+      const btn = document.createElement('button'); btn.textContent = L; btn.dataset.l = L;
+      if (!(L in this.firstOf)) btn.disabled = true;
+      btn.addEventListener('click', () => this.scrollToX(this.finalLeft(this.firstOf[L], this.open)));
+      this.lettersEl.appendChild(btn);
+    });
+  }
+  updateLetter() {
+    const books = this.books; if (!books.length) return;
+    const edge = this.root.scrollLeft + PAD + 8; let lo = 0, hi = books.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (books[m].offsetLeft + books[m].offsetWidth > edge) hi = m; else lo = m + 1; }
+    const L = this.items[lo]._letter;
+    if (L !== this.activeL) { this.activeL = L; [...this.lettersEl.children].forEach(b => b.classList.toggle('on', b.dataset.l === L)); }
+  }
+
+  /* ---------- showing the view ---------- */
+  activate() {
+    this.root.classList.add('active'); this.lettersEl.classList.add('active');
+    this.ctx.setGlow(this.open >= 0 ? stageAccent(this.items[this.open].pal) : null);
+    this.render();
+  }
+  glow(c) { if (this.root.classList.contains('active')) this.ctx.setGlow(c); }
+  deactivate() { this.root.classList.remove('active'); this.lettersEl.classList.remove('active'); }
+
+  /* ---------- opening / closing ---------- */
+  scrollToX(x, ms = 950) {
+    cancelAnimationFrame(this.anim); const el = this.root, sx = el.scrollLeft, t0 = performance.now();
+    const step = now => { const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+      el.scrollLeft = sx + (x - sx) * e; if (p < 1) this.anim = requestAnimationFrame(step); };
+    this.anim = requestAnimationFrame(step);
+  }
+  // scrollLeft that puts book i at the left margin, given which book (if any) is open
+  finalLeft(i, openIdx) { return i * (SW + GAP) + (openIdx >= 0 && openIdx < i ? OPEN_W - SW : 0); }
+
+  closeOpen(switching = false) {
+    const i = this.open, b = this.books[i];
+    if (b) { b.classList.remove('open'); setTimeout(() => { if (this.open !== i) b.querySelector('.info').innerHTML = ''; }, 1000); }
+    if (!switching) { this.open = -1; this.el = null; this.children = []; this.glow(null); }
+  }
+
+  // open an item on the shelf to look at it; this never starts playback
+  async openItem(i) {
+    this.ctx.touch();
+    if (this.open === i || !this.items[i]) return;
+    const a = this.items[i], tok = this.openToken = (this.openToken || 0) + 1;
+    let children;
+    try { children = await this.ctx.backend.children(a); } catch (e) { this.ctx.toast('Could not load ' + this.section.unit + ': ' + e.message); return; }
+    if (tok !== this.openToken) return;
+    if (this.open >= 0) this.closeOpen(true);
+    const b = this.books[i];
+    this.open = i; this.children = children;
+    if (this.skin.view === 'shelf' && a._cover && this.section.kind === 'podcast') a._cover = null;   // magazine cover lines come from the episodes
+    this.buildInfo(b, a);
+    const img = b.querySelector('.cover img');
+    const coverUrl = this.ctx.backend.imageURL(a, 600);
+    img.onerror = () => { img.onerror = null; console.warn('Cover failed to load, using generated art:', coverUrl, 'image data:', a.image); img.src = this.generatedCover(a); };
+    img.src = coverUrl || this.generatedCover(a);
+    b.classList.remove('far');
+    void b.offsetWidth;
+    b.classList.add('open');
+    this.glow(stageAccent(a.pal));
+    this.scrollToX(this.finalLeft(i, i));
+    this.ctx.touch();
+    this.render();
+  }
+
+  // the shelve button: taking the playing item off stops it
+  shelve() {
+    if (this.open < 0) return;
+    if (this.open === this.playIdx()) this.ctx.act(() => stop());
+    this.closeOpen(false);
+    this.render();
+  }
+
+  /* ---------- the open panel ---------- */
+  buildInfo(b, a) {
+    const sec = this.section, kids = this.children, info = b.querySelector('.info');
+    const total = kids.reduce((s, t) => s + (t.dur || 0), 0);
+    info.style.setProperty('--ia', stageAccent(a.pal));
+    const lim = sec.long ? 60 : 12, shown = kids.slice(0, lim);
+    const bits = []; if (a.year) bits.push(a.year); bits.push(kids.length + ' ' + sec.unit);
+    if (total) bits.push(total >= 7200 ? (total / 3600).toFixed(1) + ' hrs' : Math.round(total / 60) + ' min');
+    const pod = sec.kind === 'podcast';
+    info.innerHTML =
+      `<button class="close" data-act="close" aria-label="Shelve">${ICON.close}<span class="cl">Shelve</span></button>` +
+      `<p class="eyebrow"></p>` +
+      `<h1>${esc(a.title)}</h1><h2>${esc(a.artist)}</h2>` +
+      `<ol class="tracks${sec.long ? ' long' : ''}">${shown.map((t, k) => `<li class="row${t.played ? ' played' : ''}" data-track="${k}"><span class="n"><em>${t.n || k + 1}</em><i class="eq"><b></b><b></b><b></b></i></span><span class="tt">${esc(t.title)}</span><span class="d">${t.dur ? fmt(t.dur) : ''}</span></li>`).join('')}` +
+      (kids.length > lim ? `<li class="more">+ ${kids.length - lim} more ${sec.unit}</li>` : '') + `</ol>` +
+      `<div class="transport"><div class="bar"><span class="el">0:00</span><div class="seek"><div class="rail"><div class="fill"><div class="knob"></div></div></div></div><span class="rem">0:00</span></div>` +
+      `<div class="btns"><button class="b-skip" data-act="prev" aria-label="${pod ? 'Back 15 seconds' : 'Previous'}">${pod ? ICON.back15 : ICON.prev}</button>` +
+      `<button class="b-play" data-act="toggle" aria-label="Play or pause">${ICON.play}</button>` +
+      `<button class="b-skip" data-act="next" aria-label="${pod ? 'Forward 30 seconds' : 'Next'}">${pod ? ICON.fwd30 : ICON.next}</button>` +
+      `<div class="hint"></div>` +
+      `<div class="vol">${ICON.vol}<input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div></div></div>`;
+    this.el = { root: info, fill: info.querySelector('.fill'), el: info.querySelector('.el'), rem: info.querySelector('.rem'),
+      rows: [...info.querySelectorAll('.row')], seek: info.querySelector('.seek'), vol: info.querySelector('.vol input'),
+      eyebrow: info.querySelector('.eyebrow'), hint: info.querySelector('.hint'), closeLbl: info.querySelector('.cl'), meta: bits.join(' · ') };
+    this.el.vol.style.setProperty('--v', player.volume + '%');
+  }
+
+  render() {
+    if (this.open < 0 || !this.el) return;
+    const e = this.el, isPlay = this.open === this.playIdx();
+    e.root.classList.toggle('browse', !isPlay);
+    e.root.classList.toggle('is-playing', isPlay && player.playing);
+    e.closeLbl.textContent = isPlay ? 'Stop & shelve' : 'Shelve';
+    e.eyebrow.textContent = (isPlay ? 'Now playing' : 'Browsing') + ' · ' + e.meta;
+    if (isPlay) {
+      e.rows.forEach((r, k) => { r.classList.toggle('now', k === player.index); r.classList.toggle('done', this.section.kind !== 'podcast' && k < player.index); });
+      // keep the playing row in sight in a long list
+      const nowRow = e.rows[player.index];
+      if (this.section.long && nowRow && nowRow !== this.lastNowRow) {
+        this.lastNowRow = nowRow;
+        const list = nowRow.parentElement, top = nowRow.offsetTop - list.offsetTop;
+        if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 40) list.scrollTop = Math.max(0, top - 34);
+      }
+      e.hint.textContent = '';
+    } else {
+      e.rows.forEach(r => r.classList.remove('now', 'done'));
+    }
+    this.renderTime();
+  }
+  renderTime() {
+    if (this.open < 0 || !this.el) return;
+    const e = this.el;
+    if (this.open === this.playIdx()) {
+      const d = childDuration(), t0 = player.seeking ? this.seekT : childElapsed(), t = Math.min(t0, d || t0);
+      e.fill.style.width = (d ? Math.min(100, t / d * 100) : 0) + '%';
+      e.el.textContent = fmt(t); e.rem.textContent = d ? '-' + fmt(d - t) : '';
+    } else { e.fill.style.width = '0%'; e.el.textContent = '0:00'; e.rem.textContent = ''; }
+  }
+  renderVolume() {
+    if (!this.el) return;
+    this.el.vol.value = player.volume; this.el.vol.style.setProperty('--v', player.volume + '%');
+  }
+  hint(secondsLeft) {
+    if (!this.el || this.open === this.playIdx()) return;
+    this.el.hint.innerHTML = (player.item ? 'Back to now playing' : 'Back to the shelf') + '<br>in ' + secondsLeft + 's';
+  }
+
+  /* ---------- following the player ---------- */
+  isBrowsing() { return this.open >= 0 && this.open !== this.playIdx(); }
+  // a different item is loaded on the player
+  onPlayerChanged(prevItem) {
+    const prevIdx = prevItem && this.index.has(prevItem.key) ? this.index.get(prevItem.key) : -1;
+    const i = this.playIdx();
+    if (i >= 0) { if (this.open < 0 || this.open === prevIdx) this.openItem(i); }
+    else if (this.open >= 0 && this.open === prevIdx) this.closeOpen(false);   // the item that stopped goes back on the shelf
+    this.render();
+  }
+  showPlaying() {
+    const i = this.playIdx(); if (i < 0) return;
+    if (this.open !== i) this.openItem(i); else this.scrollToX(this.finalLeft(i, i));
+  }
+
+  /* ---------- input ---------- */
+  playOpen(k = null) { const a = this.items[this.open]; return play(a, k); }
+  bindInput() {
+    const el = this.root, ctx = this.ctx;
+    el.addEventListener('click', e => {
+      if (this.suppressClick) return;
+      const b = e.target.closest('.book'); if (!b) return;
+      const i = +b.dataset.i;
+      if (this.open !== i) { this.openItem(i); return; }
+      const isPlay = this.open === this.playIdx();
+      const playOrToggle = () => isPlay ? toggle() : this.playOpen();
+      const a = e.target.closest('[data-act]');
+      if (a) {
+        const k = a.dataset.act;
+        if (k === 'close') this.shelve();
+        else if (k === 'toggle') ctx.act(playOrToggle);
+        else if (isPlay && k === 'next') ctx.act(next);
+        else if (isPlay && k === 'prev') ctx.act(prev);
+        return;
+      }
+      const row = e.target.closest('[data-track]');
+      if (row) { const k = +row.dataset.track; ctx.act(() => isPlay ? jump(k) : this.playOpen(k)); return; }
+      if (e.target.closest('.cover')) ctx.act(playOrToggle);
+    });
+    const seekFrom = e => {
+      const r = this.el.seek.getBoundingClientRect();
+      this.seekT = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * childDuration(); this.renderTime();
+    };
+    el.addEventListener('pointerdown', e => {
+      cancelAnimationFrame(this.anim);
+      const sk = e.target.closest('.seek');
+      if (sk && this.el && this.open === this.playIdx()) { player.seeking = true; this.seeking = true; sk.setPointerCapture(e.pointerId); seekFrom(e); return; }
+      if (e.pointerType !== 'mouse' || e.target.closest('input,button,.tracks.long')) return;
+      this.drag = { x: e.clientX, left: el.scrollLeft, moved: false };
+    });
+    addEventListener('pointermove', e => {
+      if (this.seeking) { seekFrom(e); return; }
+      if (!this.drag) return;
+      const dx = (e.clientX - this.drag.x) / ctx.scale();
+      if (Math.abs(dx) > 6) this.drag.moved = true;
+      if (this.drag.moved) el.scrollLeft = this.drag.left - dx;
+    });
+    addEventListener('pointerup', () => {
+      if (this.seeking) { this.seeking = false; player.seeking = false; const t = this.seekT; ctx.act(() => seek(t)); }
+      if (this.drag) { const m = this.drag.moved; this.drag = null; if (m) { this.suppressClick = true; setTimeout(() => this.suppressClick = false, 0); } }
+    });
+    el.addEventListener('input', e => {
+      if (e.target.matches('.vol input')) { e.target.style.setProperty('--v', e.target.value + '%'); setVolume(+e.target.value); }
+    });
+    el.addEventListener('touchstart', () => cancelAnimationFrame(this.anim), { passive: true });
+    el.addEventListener('wheel', e => {
+      if (e.target.closest('.tracks.long')) return;   // let a long list scroll itself
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); cancelAnimationFrame(this.anim); el.scrollLeft += e.deltaY; }
+    }, { passive: false });
+    el.addEventListener('scroll', () => this.updateLetter(), { passive: true });
+  }
+  key(e) {
+    if (this.open < 0) return;
+    const isPlay = this.open === this.playIdx();
+    if (e.key === ' ') { e.preventDefault(); this.ctx.act(() => isPlay ? toggle() : this.playOpen()); }
+    else if (e.key === 'ArrowRight' && isPlay) this.ctx.act(next);
+    else if (e.key === 'ArrowLeft' && isPlay) this.ctx.act(prev);
+    else if (e.key === 'Escape') this.shelve();
+  }
+
+  // for the console helper
+  search(q) { return this.items.findIndex(x => norm(x.title + ' ' + x.artist).includes(norm(q))); }
+}

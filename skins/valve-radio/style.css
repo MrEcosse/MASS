@@ -1,0 +1,81 @@
+/* Valve radio skin for the dial view: walnut cabinet, grille cloth, glowing tuning scale, cream knobs and piano keys. */
+.dial-view{position:absolute;left:0;right:0;top:0;height:720px;
+  --dc:#f0a93e;--da:#f0a93e;--dfg:#1a1208;
+  background:radial-gradient(1400px 500px at 50% 40%,#2a1608,#140a04 80%)}
+/* the cabinet: walnut veneer with a gold-trimmed face */
+.d-cab{position:absolute;left:24px;right:24px;top:18px;height:634px;border-radius:46px;
+  background:repeating-linear-gradient(91deg,rgba(0,0,0,.2) 0 3px,rgba(255,200,120,.03) 3px 9px,rgba(0,0,0,.12) 9px 15px),
+             linear-gradient(#6a3719,#42210f 55%,#55290f);
+  box-shadow:inset 0 0 0 2px rgba(255,210,140,.2),inset 0 3px 0 rgba(255,220,160,.25),0 34px 70px rgba(0,0,0,.7)}
+.d-body{position:absolute;left:22px;right:22px;top:22px;bottom:22px;border-radius:24px;overflow:hidden;background:#0f0b08;
+  box-shadow:0 0 0 3px #b8923f,0 0 0 5px #2a1a0a,inset 0 0 40px rgba(0,0,0,.8)}
+.d-grille{position:absolute;left:0;right:0;top:0;height:210px;
+  background:radial-gradient(1500px 240px at 50% 100%,rgba(255,225,160,.32),transparent 70%),
+    repeating-linear-gradient(45deg,rgba(70,40,10,.42) 0 2px,transparent 2px 8px),
+    repeating-linear-gradient(-45deg,rgba(70,40,10,.42) 0 2px,transparent 2px 8px),#cfa862;
+  box-shadow:inset 0 0 70px rgba(40,20,0,.65)}
+.d-plate{position:absolute;left:50%;top:34px;width:1120px;margin-left:-560px;height:144px;border-radius:14px;padding:0 26px;display:flex;align-items:center;gap:26px;
+  background:linear-gradient(#1c1409,#0c0804);border:3px solid #caa24a;
+  box-shadow:inset 0 0 34px rgba(240,169,62,.28),0 10px 24px rgba(0,0,0,.55),0 0 0 2px #5a3c12}
+.d-logo{flex:none;width:100px;height:100px;border-radius:12px;background:var(--dc);color:var(--dfg);display:grid;place-items:center;text-align:center;
+  font-family:var(--display);font-weight:700;line-height:1;cursor:pointer;transition:background-color .5s,color .5s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.d-logo.idle{background:#1a150f;color:#5a5044}
+.d-info{flex:1;min-width:0}
+.d-eye{font-family:var(--mono);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#a98a52;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-info h1{font-family:var(--display);font-weight:700;font-size:54px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f6e3b8;text-shadow:0 0 22px rgba(240,169,62,.45)}
+.d-now{font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a98a52;height:34px;margin-top:2px}
+.d-now b{color:#f2e6cc;font-weight:700;margin-right:12px}
+.d-now em{font-style:normal;color:var(--da)}
+.d-fr{flex:none;font-family:var(--mono);font-size:62px;line-height:1;color:#f0c27a;text-shadow:0 0 26px rgba(240,169,62,.55);text-align:right}
+.d-fr small{font-size:18px;letter-spacing:.14em;color:#a98a52;margin-left:8px;text-shadow:none}
+.d-rail{position:absolute;z-index:3;left:0;right:0;top:210px;height:10px;background:linear-gradient(#f1d58a,#b8923f 55%,#7a5a1c);box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.d-rail span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);padding:0 22px;height:36px;line-height:34px;font-family:'Playfair Display',serif;font-style:italic;font-weight:700;
+  font-size:24px;letter-spacing:.2em;color:#f1d58a;background:#0f0b08;border-radius:18px;border:2px solid #b8923f}
+.d-panel{position:absolute;left:0;right:0;top:220px;bottom:0;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 5px),linear-gradient(#17110c,#0c0906)}
+.d-glass{position:absolute;left:50%;top:26px;width:1760px;height:196px;margin-left:-880px;border-radius:10px;overflow:hidden;
+  background:linear-gradient(#1f160b,#130d07 55%,#20170c);
+  box-shadow:0 0 0 5px #a98336,0 0 0 8px #24170a,0 0 80px 14px rgba(240,169,62,.3)}
+.d-glass::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(1000px 190px at 50% 62%,rgba(240,169,62,.34),transparent 70%)}
+.d-glass::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(90deg,rgba(10,7,4,.9),rgba(10,7,4,0) 12%,rgba(10,7,4,0) 88%,rgba(10,7,4,.9)),
+             linear-gradient(115deg,rgba(255,255,255,.09),transparent 28%),linear-gradient(rgba(0,0,0,.5),transparent 20%,transparent 82%,rgba(0,0,0,.45))}
+.d-scroll{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior:contain;z-index:3}
+.d-scroll::-webkit-scrollbar{display:none}
+.d-inner{position:relative;height:100%}
+.d-t{position:absolute;left:0;right:0;background-repeat:repeat-x}
+.d-t.t1{top:104px;height:16px;background-image:linear-gradient(90deg,#7d6840 1px,transparent 1px);background-size:14px 100%}
+.d-t.t2{top:104px;height:28px;background-image:linear-gradient(90deg,#a98a52 1px,transparent 1px);background-size:70px 100%}
+.d-t.t3{top:104px;height:42px;background-image:linear-gradient(90deg,#e0bd78 2px,transparent 2px);background-size:140px 100%}
+.d-n{position:absolute;top:154px;transform:translateX(-50%);font-family:var(--mono);font-size:20px;color:#a98a52}
+.d-st{position:absolute;top:16px;width:136px;height:92px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.d-st b{font-family:'Barlow Condensed',var(--body);font-weight:700;font-size:28px;line-height:1;letter-spacing:.04em;text-transform:uppercase;color:#d9b777;white-space:nowrap}
+.d-st i{display:block;flex:1;width:2px;margin-top:8px;background:linear-gradient(#d9b777,rgba(217,183,119,.15))}
+.d-st.lock b{color:#fff;text-shadow:0 0 16px var(--dc),0 0 6px #f0a93e}
+.d-st.lock i{background:linear-gradient(#fff,var(--dc))}
+.d-st.tuned b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--da);margin-right:8px;vertical-align:2px}
+.d-needle{position:absolute;left:50%;top:-8px;width:3px;height:212px;margin-left:-1px;z-index:4;pointer-events:none;background:#e5493a;
+  box-shadow:0 0 14px #e5493a,0 0 44px rgba(229,73,58,.55)}
+.d-empty{position:absolute;left:0;right:0;top:58px;text-align:center;font-family:var(--mono);font-size:20px;letter-spacing:.05em;color:#a98a52;line-height:1.7;z-index:5;pointer-events:none;white-space:pre-line}
+/* knobs */
+.d-knob{position:absolute;top:34px;width:170px;display:flex;flex-direction:column;align-items:center;gap:18px;touch-action:none}
+.d-knob.kv{left:108px}.d-knob.kt{right:108px}
+.d-knob .kn{position:relative;width:160px;height:160px;border-radius:50%;cursor:grab;
+  background:repeating-conic-gradient(#e6d8b4 0 3deg,#9d8a5c 3deg 6deg);box-shadow:0 0 0 6px #b8923f,0 16px 26px rgba(0,0,0,.75)}
+.d-knob .kn::before{content:"";position:absolute;inset:16px;border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#fffaf0,#efe3c6 42%,#cbb88c);box-shadow:inset 0 -6px 10px rgba(90,60,10,.3),0 2px 6px rgba(0,0,0,.4)}
+.d-knob .kn i{position:absolute;left:50%;top:22px;width:6px;height:30px;margin-left:-3px;border-radius:3px;background:#4a3414}
+.d-knob em{font-style:normal;font-family:var(--mono);font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:#b8923f;white-space:nowrap}
+/* piano keys */
+.d-keys{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;padding:10px 12px 16px;border-radius:12px;background:#080604;
+  border:2px solid #7a5a1c;box-shadow:inset 0 6px 14px rgba(0,0,0,.9)}
+.pk{position:relative;width:150px;height:62px;border-radius:7px 7px 11px 11px;padding-top:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(#f6eed9,#ddd0ac 78%,#b9a97e);color:#3a2a12;
+  box-shadow:0 7px 0 #7d6e49,0 11px 14px rgba(0,0,0,.65);transition:transform .08s,box-shadow .08s}
+.pk span{font-family:'Barlow Condensed',var(--body);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase;line-height:1;white-space:nowrap}
+.pk u{display:block;width:10px;height:10px;border-radius:50%;background:#6a5a3a;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.pk.down{transform:translateY(6px);box-shadow:0 1px 0 #7d6e49,0 3px 6px rgba(0,0,0,.6);background:linear-gradient(#e6dab8,#cbbd96 78%,#a39469)}
+.pk.down u{background:#ffb347;box-shadow:0 0 10px 3px rgba(255,170,60,.85)}
+.pk.off{width:110px}
+.pk.off.down u{background:#6a5a3a;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}

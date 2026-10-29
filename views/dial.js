@@ -1,0 +1,248 @@
+// Dial view: a tuning scale that scrolls under a fixed needle, a plate showing the station and
+// what is on, a tuning knob, a volume knob, and preset keys. Rest on a station (or press its key,
+// or tap its name) and it tunes in. Used by radio; the valve-radio skin gives it its look.
+
+import { esc, norm } from '../core/util.js';
+import { player, isLoaded, play, stop, setVolume } from '../core/player.js';
+import { styleItem, stageAccent, loadPalette } from './look.js';
+
+const FMIN = 87.5, PPM = 140, DPAD = 880, LOCK = 0.25, SNAP = 0.6, PRESET_KEYS = 7;
+
+// a name short enough for the scale and the keys
+function shortName(name) {
+  let w = String(name).split(/\s+/);
+  while (w.length > 1 && w.join(' ').length > 9) w.pop();
+  return w.join(' ');
+}
+const markOf = name => { const w = String(name).replace(/^(the|radio)\s+/i, '').split(/\s+/); return (w[0] || '?').slice(0, 7); };
+
+export class DialView {
+  constructor(section, ctx) {
+    this.section = section; this.ctx = ctx;
+    this.items = []; this.index = new Map();
+    this.lock = -1; this.user = false; this.down = false; this.drag = null; this.sup = false; this.kd = null;
+    this.dwell = 0; this.snapT = 0; this.fmax = 108;
+    this.root = document.createElement('div');
+    this.root.className = 'dial-view view'; this.root.setAttribute('aria-label', section.label);
+    ctx.stage.insertBefore(this.root, ctx.stage.querySelector('#strip'));
+    this.bindInput();
+  }
+
+  /* ---------- stations ---------- */
+  setItems(items) {
+    const n = items.length;
+    const hasFreq = items.every(s => typeof s.freq === 'number');
+    if (!hasFreq) {
+      // stations from Music Assistant have no frequency: spread them along the scale in name order
+      items.sort((a, b) => norm(a.title).localeCompare(norm(b.title)));
+      const step = Math.max(1.3, 20.5 / (n + 1));
+      items.forEach((s, i) => { s.freq = +(FMIN + (i + 1) * step).toFixed(1); });
+    }
+    items.sort((a, b) => a.freq - b.freq);
+    this.fmax = Math.max(108, Math.ceil(((items[n - 1] && items[n - 1].freq) || 100) + 1));
+    items.forEach(s => {
+      if (!s.pal) styleItem(s);
+      s.label = shortName(s.title); s.mark = s.mark || markOf(s.title);
+      if (!s.genre) s.genre = 'Radio';
+    });
+    this.items = items;
+    this.index = new Map(items.map((s, i) => [s.key, i]));
+    this.build();
+    // colours from station logos
+    items.forEach((s, i) => { if (s.image && !s.palDone) { s.palDone = true; loadPalette(this.ctx.backend.imageURL(s, 64)).then(p => { if (p) { s.pal = p; if (i === this.lock || i === this.tunedIdx()) this.update(); } }); } });
+  }
+  get count() { return this.items.length; }
+  find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }
+  tunedIdx() { return player.item && this.index.has(player.item.key) ? this.index.get(player.item.key) : -1; }
+  colors(s) { return { bg: s.pal[0], fg: s.pal[1], acc: stageAccent(s.pal) }; }
+  presets() {
+    const ranked = this.items.map((s, i) => ({ i, r: s.preset || (s.favorite ? 100 : 0) })).filter(x => x.r).sort((a, b) => (a.r === 100) - (b.r === 100) || a.r - b.r);
+    const out = ranked.map(x => x.i);
+    for (let i = 0; i < this.items.length && out.length < PRESET_KEYS; i++) if (!out.includes(i)) out.push(i);
+    return out.slice(0, PRESET_KEYS).sort((a, b) => (this.items[a].preset || 99) - (this.items[b].preset || 99) || a - b);
+  }
+
+  xOf(f) { return DPAD + (f - FMIN) * PPM; }
+  leftOf(f) { return (f - FMIN) * PPM; }
+
+  build() {
+    const W = DPAD * 2 + (this.fmax - FMIN) * PPM;
+    let nums = ''; for (let f = Math.ceil(FMIN); f <= this.fmax; f++) nums += `<span class="d-n" style="left:${this.xOf(f)}px">${f}</span>`;
+    const sts = this.items.map((s, i) => `<div class="d-st" data-i="${i}" style="left:${this.xOf(s.freq)}px;--dc:${s.pal[0]}"><b>${esc(s.label)}</b><i></i></div>`).join('');
+    const keys = this.presets().map(i => `<button class="pk" data-k="${i}"><u></u><span>${esc(this.items[i].label)}</span></button>`).join('')
+      + `<button class="pk off down" data-k="off"><u></u><span>Off</span></button>`;
+    this.root.innerHTML = `<div class="d-cab"><div class="d-body">
+      <div class="d-grille"><div class="d-plate">
+        <div class="d-logo idle" data-act="logo"></div>
+        <div class="d-info"><div class="d-eye"></div><h1></h1><div class="d-now"></div></div>
+        <div class="d-fr"><span class="d-f">--.-</span><small>MHz</small></div>
+      </div></div>
+      <div class="d-rail"><span>MASS</span></div>
+      <div class="d-panel">
+        <div class="d-knob kv"><div class="kn"><i></i></div><em>Volume</em></div>
+        <div class="d-glass"><div class="d-scroll"><div class="d-inner" style="width:${W}px">
+          <div class="d-t t1" style="background-position-x:${DPAD}px"></div>
+          <div class="d-t t2" style="background-position-x:${DPAD}px"></div>
+          <div class="d-t t3" style="background-position-x:${DPAD + PPM / 2}px"></div>${nums}${sts}</div></div>
+          <div class="d-needle"></div><div class="d-empty"></div></div>
+        <div class="d-keys">${keys}</div>
+        <div class="d-knob kt"><div class="kn"><i></i></div><em>Tuning</em></div>
+      </div></div></div>`;
+    const q = s => this.root.querySelector(s);
+    this.scroll = q('.d-scroll');
+    this.r = { logo: q('.d-logo'), eye: q('.d-eye'), h1: q('h1'), now: q('.d-now'), f: q('.d-f'), empty: q('.d-empty'),
+      sts: [...this.root.querySelectorAll('.d-st')], keys: [...this.root.querySelectorAll('.pk')],
+      kv: q('.kv .kn'), kvl: q('.kv em'), tk: q('.kt .kn') };
+    if (!this.items.length) this.r.empty.textContent = this.ctx.emptyText(this.section);
+    this.scroll.addEventListener('scroll', () => this.onScroll(), { passive: true });
+    this.renderVolume();
+    this.centre(false);
+  }
+  // put the needle on the playing station, or just before the first one
+  centre(smooth) {
+    const t = this.tunedIdx(), f = t >= 0 ? this.items[t].freq : (this.items[0] ? this.items[0].freq - 0.4 : 98);
+    if (smooth) this.scroll.scrollTo({ left: this.leftOf(f), behavior: 'smooth' }); else this.scroll.scrollLeft = this.leftOf(f);
+    this.onScroll(); this.update();
+  }
+
+  nearest(f) { let bi = -1, bd = 1e9; this.items.forEach((s, i) => { const d = Math.abs(s.freq - f); if (d < bd) { bd = d; bi = i; } }); return { i: bi, d: bd }; }
+  onScroll() {
+    const f = FMIN + this.scroll.scrollLeft / PPM;
+    this.r.f.textContent = Math.min(this.fmax, Math.max(FMIN, f)).toFixed(1);
+    this.r.tk.style.transform = `rotate(${this.scroll.scrollLeft * 0.4}deg)`;
+    const n = this.nearest(f), lock = n.d < LOCK ? n.i : -1;
+    if (lock !== this.lock) {
+      this.lock = lock; clearTimeout(this.dwell);
+      if (lock >= 0 && lock !== this.tunedIdx() && this.user) this.armDwell(lock);
+      this.update();
+    }
+    clearTimeout(this.snapT); this.snapT = setTimeout(() => this.snap(), 160);
+  }
+  armDwell(l) { clearTimeout(this.dwell); this.dwell = setTimeout(() => { if (this.lock === l && !this.down) this.tune(l); }, 1200); }
+  snap() {
+    if (this.down || !this.items.length) return;
+    const f = FMIN + this.scroll.scrollLeft / PPM, n = this.nearest(f);
+    if (n.d < SNAP) { const x = this.leftOf(this.items[n.i].freq); if (Math.abs(x - this.scroll.scrollLeft) > 1.5) this.scroll.scrollTo({ left: x, behavior: 'smooth' }); }
+  }
+
+  tune(i) {
+    const s = this.items[i]; if (!s) return;
+    clearTimeout(this.dwell);
+    const x = this.leftOf(s.freq);
+    if (Math.abs(x - this.scroll.scrollLeft) > 1.5) this.scroll.scrollTo({ left: x, behavior: 'smooth' });
+    this.lock = i;
+    this.ctx.act(() => play(s));
+  }
+
+  /* ---------- drawing ---------- */
+  update() {
+    if (!this.r) return;
+    const t = this.tunedIdx(), on = t >= 0 && player.playing;
+    const L = this.lock >= 0 ? this.items[this.lock] : null, T = t >= 0 ? this.items[t] : null, here = L && this.lock === t;
+    const col = L || T;
+    if (col) { const c = this.colors(col); this.root.style.setProperty('--dc', c.bg); this.root.style.setProperty('--da', c.acc); this.root.style.setProperty('--dfg', c.fg); }
+    this.r.logo.classList.toggle('idle', !L);
+    if (L) {
+      const url = this.ctx.backend.imageURL(L, 160);
+      this.r.logo.innerHTML = url ? `<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">`
+        : `<div style="font-size:${L.mark.length <= 2 ? 60 : L.mark.length <= 5 ? 34 : 24}px">${esc(L.mark)}</div>`;
+      this.r.h1.textContent = L.title;
+      this.r.eye.textContent = here ? (on ? 'On air · ' : 'Switched off · ') + L.genre : 'Tuning in… · ' + L.genre;
+      const st = player.stream;
+      if (here && on && st && st.title) this.r.now.innerHTML = `<b>${esc(st.title)}</b>${st.live ? '<em>Live</em>' : esc(st.artist || '')}`;
+      else if (here && on) this.r.now.textContent = 'On air';
+      else if (here) this.r.now.textContent = 'Press a station key to switch on';
+      else this.r.now.textContent = 'Hold here to tune in, or tap the logo';
+    } else {
+      this.r.logo.innerHTML = '<div style="font-size:34px;letter-spacing:.1em">· · ·</div>';
+      this.r.h1.textContent = on || T ? 'Tuning…' : 'Radio';
+      this.r.eye.textContent = T ? (on ? 'Still on ' + T.title : 'Switched off') : 'Switched off';
+      this.r.now.textContent = T && on ? 'Turn the dial back, or find another station' : 'Press a station key, or turn the dial';
+    }
+    this.r.sts.forEach((el, i) => { el.classList.toggle('lock', i === this.lock); el.classList.toggle('tuned', i === t && on); });
+    this.r.keys.forEach(k => { const v = k.dataset.k; k.classList.toggle('down', v === 'off' ? !on : (on && +v === t)); });
+  }
+  render() { this.update(); }
+  renderTime() {}
+  renderVolume() {
+    if (!this.r) return;
+    this.r.kv.style.transform = `rotate(${-135 + player.volume * 2.7}deg)`;
+    this.r.kvl.textContent = 'Volume ' + Math.round(player.volume);
+  }
+
+  /* ---------- the view in the app ---------- */
+  activate() { this.root.classList.add('active'); this.user = false; if (this.r) this.centre(false); }
+  deactivate() { this.root.classList.remove('active'); }
+  isBrowsing() { return false; }
+  onPlayerChanged() { if (this.r && this.tunedIdx() >= 0 && this.root.classList.contains('active')) this.centre(true); this.update(); }
+  showPlaying() { if (this.r) this.centre(true); }
+  hint() {}
+
+  /* ---------- input ---------- */
+  bindInput() {
+    const root = this.root, ctx = this.ctx;
+    root.addEventListener('click', e => {
+      if (this.sup) return;
+      const st = e.target.closest('.d-st');
+      if (st) { ctx.touch(); this.tune(+st.dataset.i); return; }
+      const k = e.target.closest('.pk');
+      if (k) {
+        ctx.touch();
+        if (k.dataset.k === 'off') { if (player.playing && this.tunedIdx() >= 0) ctx.act(() => stop()); }
+        else this.tune(+k.dataset.k);
+        return;
+      }
+      if (e.target.closest('[data-act=logo]')) {
+        const t = this.tunedIdx();
+        if (this.lock >= 0 && (this.lock !== t || !player.playing)) this.tune(this.lock);
+        else if (t >= 0 && this.lock === t) ctx.act(() => stop());
+      }
+    });
+    // knobs: drag sideways (or up/down) to turn them
+    root.addEventListener('pointerdown', e => {
+      const k = e.target.closest('.d-knob');
+      if (k) {
+        k.setPointerCapture(e.pointerId);
+        this.kd = { tune: k.classList.contains('kt'), x: e.clientX, y: e.clientY, left: this.scroll.scrollLeft, vol: player.volume };
+        if (this.kd.tune) { this.down = true; this.user = true; }
+        return;
+      }
+      if (!e.target.closest('.d-scroll')) return;
+      this.down = true; this.user = true;
+      if (e.pointerType === 'mouse') this.drag = { x: e.clientX, left: this.scroll.scrollLeft, moved: false };
+    });
+    root.addEventListener('pointermove', e => {
+      if (!this.kd) return;
+      const dx = (e.clientX - this.kd.x) / ctx.scale(), dy = (e.clientY - this.kd.y) / ctx.scale();
+      if (this.kd.tune) this.scroll.scrollLeft = this.kd.left + dx * 2.2;
+      else setVolume(Math.max(0, Math.min(100, this.kd.vol + (dx - dy) * 0.3)));
+    });
+    const knobUp = () => { this.kd = null; };
+    root.addEventListener('pointerup', knobUp); root.addEventListener('pointercancel', knobUp);
+    addEventListener('pointermove', e => {
+      if (!this.drag) return;
+      const dx = (e.clientX - this.drag.x) / ctx.scale();
+      if (Math.abs(dx) > 6) this.drag.moved = true;
+      if (this.drag.moved) this.scroll.scrollLeft = this.drag.left - dx;
+    });
+    addEventListener('pointerup', () => {
+      if (this.drag) { if (this.drag.moved) { this.sup = true; setTimeout(() => this.sup = false, 0); } this.drag = null; }
+      if (this.down) {
+        this.down = false; clearTimeout(this.snapT); this.snapT = setTimeout(() => this.snap(), 200);
+        if (this.lock >= 0 && this.lock !== this.tunedIdx()) this.armDwell(this.lock);
+      }
+    });
+    root.addEventListener('wheel', e => {
+      if (e.target.closest('.d-scroll') && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { this.user = true; e.preventDefault(); this.scroll.scrollLeft += e.deltaY; }
+    }, { passive: false });
+  }
+  key(e) {
+    if (!this.items.length) return;
+    if (e.key === ' ') { e.preventDefault(); const t = this.tunedIdx(); if (t >= 0 && player.playing) this.ctx.act(() => stop()); else if (this.lock >= 0) this.tune(this.lock); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      this.user = true; const f = FMIN + this.scroll.scrollLeft / PPM, d = e.key === 'ArrowRight' ? 1 : -1;
+      const nx = this.items.filter(s => d > 0 ? s.freq > f + 0.05 : s.freq < f - 0.05).sort((a, b) => d * (a.freq - b.freq))[0];
+      if (nx) this.scroll.scrollTo({ left: this.leftOf(nx.freq), behavior: 'smooth' });
+    }
+  }
+}

@@ -1,0 +1,168 @@
+// The one place that knows what the target player is doing.
+//
+// Everything on screen reads from `player`. Only the backend (Music Assistant events, or the demo
+// simulation) and the actions below change it. The item can come from any section (an album, a
+// podcast, an audiobook, a radio station), so switching tabs never loses what is playing.
+//
+// Events on the bus:
+//   'player'          something changed (state, track, item): re-render
+//   'time'            elapsed time moved on
+//   'player-changed'  a different item is now loaded: { prev } (views decide whether to follow it)
+//   'volume'          volume changed
+
+import { bus } from './bus.js';
+
+export const player = {
+  item: null,        // the media item loaded on the player (from any section), or null
+  children: [],      // its tracks / episodes / chapters ([] for radio)
+  index: 0,          // which child is playing
+  elapsed: 0,        // seconds into the item (a whole audiobook) or into the current child (everything else)
+  playing: false,
+  volume: 55,
+  seeking: false,    // while the user drags a seek bar
+  stream: null,      // { title, artist } now playing on a radio station, when the station says
+};
+
+let backend = null;
+let pendingUntil = 0;   // after we start something, ignore stale queue updates for a moment
+
+export function attachBackend(b) { backend = b; }
+
+/* ---------- reading ---------- */
+export const isLoaded = item => !!(item && player.item && player.item.key === item.key);
+export const childNow = () => player.children[player.index] || null;
+export const isBook = () => player.item && player.item.kind === 'audiobook';
+
+// position inside the current track / episode / chapter
+export function childElapsed() {
+  const c = childNow();
+  return isBook() && c ? Math.max(0, player.elapsed - (c.start || 0)) : player.elapsed;
+}
+export function childDuration() { const c = childNow(); return (c && c.dur) || 0; }
+
+export function chapterAt(children, sec) {
+  let k = 0;
+  for (let i = 0; i < children.length; i++) if ((children[i].start || 0) <= sec + 0.5) k = i;
+  return k;
+}
+
+/* ---------- actions ---------- */
+function changed(prev) { bus.emit('player-changed', { prev }); bus.emit('player'); }
+
+export async function play(item, k = null) {
+  const children = item.kind === 'radio' ? [] : await backend.children(item);
+  const prev = player.item;
+  player.item = item; player.children = children; player.stream = null;
+  player.index = k ?? 0;
+  player.elapsed = isBook() && k != null ? (children[k] && children[k].start) || 0 : 0;
+  if (isBook() && k == null && item.resume) { player.elapsed = item.resume; player.index = chapterAt(children, item.resume); }
+  player.playing = true;
+  pendingUntil = Date.now() + 6000;
+  if (!prev || prev.key !== item.key) changed(prev); else bus.emit('player');
+  try { await backend.play(item, k, children); }
+  catch (e) { pendingUntil = 0; clear(); throw e; }
+}
+
+// play another track / episode / chapter of the item that is loaded
+export async function jump(k) {
+  const it = player.item; if (!it) return;
+  const c = player.children[k]; if (!c) return;
+  if (it.kind === 'podcast') return play(it, k);
+  player.index = k; player.playing = true;
+  if (it.kind === 'audiobook') { player.elapsed = c.start || 0; bus.emit('player'); return backend.seek(player.elapsed); }
+  player.elapsed = 0; bus.emit('player');
+  return backend.playIndex(k);
+}
+
+export async function next() {
+  const it = player.item; if (!it) return;
+  if (it.kind === 'podcast') return seek(childElapsed() + 30);
+  if (it.kind === 'audiobook') return player.index + 1 < player.children.length ? jump(player.index + 1) : undefined;
+  return backend.next();
+}
+
+export async function prev() {
+  const it = player.item; if (!it) return;
+  if (it.kind === 'podcast') return seek(Math.max(0, childElapsed() - 15));
+  if (it.kind === 'audiobook') return childElapsed() > 3 || player.index === 0 ? seek(0) : jump(player.index - 1);
+  return backend.prev();
+}
+
+// seconds into the current track / episode / chapter
+export async function seek(sec) {
+  const c = childNow();
+  const dur = childDuration();
+  if (dur) sec = Math.min(sec, dur - 1);
+  sec = Math.max(0, sec);
+  const abs = isBook() && c ? (c.start || 0) + sec : sec;
+  player.elapsed = abs; bus.emit('time');
+  return backend.seek(abs);
+}
+
+export async function toggle() {
+  if (!player.item) return;
+  player.playing = !player.playing; bus.emit('player');
+  return backend.toggle();
+}
+
+export async function stop() {
+  pendingUntil = 0;
+  const p = backend.stop();
+  clear();
+  return p;
+}
+
+export function setVolume(v) {
+  player.volume = Math.round(v); bus.emit('volume');
+  backend.setVolume(player.volume);
+}
+
+export function clear() {
+  const prev = player.item;
+  Object.assign(player, { item: null, children: [], index: 0, elapsed: 0, playing: false, stream: null });
+  if (prev) changed(prev); else bus.emit('player');
+}
+
+/* ---------- updates from the backend ---------- */
+// r: null when the player is idle, else { item, elapsed, playing, stream?, childUri?, trackName?, queueIndex? }
+let applyToken = 0;
+export async function applyRemote(r) {
+  if (!r || !r.item) { if (Date.now() > pendingUntil && player.item) clear(); return; }
+  if (Date.now() < pendingUntil && player.item && r.item.key !== player.item.key) return;   // our own request has not reached the queue yet
+  const tok = ++applyToken;
+  let prev = null, isNew = false;
+  if (!player.item || r.item.key !== player.item.key) {
+    const children = r.item.kind === 'radio' ? [] : await backend.children(r.item).catch(() => []);
+    if (tok !== applyToken) return;
+    prev = player.item; isNew = true;
+    player.item = r.item; player.children = children;
+  }
+  const ch = player.children;
+  if (r.item.kind === 'audiobook') player.index = chapterAt(ch, r.elapsed || 0);
+  else if (r.item.kind === 'podcast') { const k = ch.findIndex(c => c.uri && c.uri === r.childUri); if (k >= 0) player.index = k; }
+  else if (r.item.kind === 'album') {
+    const nm = String(r.trackName || '').toLowerCase().trim();
+    let k = ch.findIndex(t => String(t.title).toLowerCase().trim() === nm);
+    if (k < 0) k = Math.min(r.queueIndex || 0, Math.max(0, ch.length - 1));
+    player.index = k;
+  }
+  player.playing = !!r.playing;
+  if (!player.seeking) player.elapsed = r.elapsed || 0;
+  player.stream = r.stream || null;
+  if (isNew) changed(prev); else bus.emit('player');
+}
+
+export function applyTime(sec) {
+  if (!player.item || player.seeking || typeof sec !== 'number') return;
+  player.elapsed = sec;
+  if (isBook()) {
+    const k = chapterAt(player.children, sec);
+    if (k !== player.index) { player.index = k; bus.emit('player'); }
+  }
+  bus.emit('time');
+}
+
+export function applyVolume(v) {
+  if (typeof v !== 'number') return;
+  player.volume = v; bus.emit('volume');
+}

@@ -1,0 +1,11 @@
+/* Paperback skin for audiobooks: matte spines with accent bands and creased edges. */
+.spine.pb{border-radius:2px 2px 0 0;box-shadow:inset 2px 0 0 rgba(255,255,255,.2),inset -2px 0 0 rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.5)}
+.spine.pb::before{content:"";position:absolute;inset:0;height:auto;pointer-events:none;opacity:1;
+  background:
+    linear-gradient(90deg,transparent 6px,rgba(0,0,0,.24) 6px,rgba(0,0,0,.24) 7px,transparent 7px,transparent calc(100% - 7px),rgba(0,0,0,.24) calc(100% - 7px),rgba(0,0,0,.24) calc(100% - 6px),transparent calc(100% - 6px)),
+    linear-gradient(var(--sac),var(--sac)) 0 0/100% 26px no-repeat,
+    linear-gradient(var(--sac),var(--sac)) 0 100%/100% 26px no-repeat,
+    repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 1px,transparent 1px 3px)}
+.pb .s-logo,.pb .s-body,.pb .s-cat{position:relative;z-index:1}
+.pb .s-logo{height:80px;padding-top:26px}
+.pb .s-cat{height:96px;padding-bottom:28px}
