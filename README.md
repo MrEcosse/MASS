@@ -1,7 +1,7 @@
 # MASS: Music Assistant Shelf Selector
 
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, built for a
-Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, podcasts as magazines on a newsstand rack,
+Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
 > Status: early. It works with a real Music Assistant server for albums; radio, podcasts and audiobooks
@@ -12,6 +12,11 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
   episodes newest first, or chapters). Tapping only browses; music starts from the play button, the cover,
   or a row. Podcast skip buttons go back 15 s / forward 30 s; audiobook skip buttons move between chapters,
   and an audiobook resumes where you left it.
+- **Playlists:** cassette cases in a rack beside a silver 80s tape deck. Tap a case and the cassette goes into the
+  deck, with its handwritten label, and the inlay card beside the deck lists the tracks; nothing plays until you press
+  Play (or tap a track). The mechanical counter shows minutes and seconds of the current track, the hubs turn and the
+  tape moves from one reel to the other through the playlist, and the VU meters move while it plays (simulated: MASS
+  doesn't receive the audio). Eject stops the tape and puts it back on the rack.
 - **Radio:** a valve radio. Every station is printed along a glowing tuning scale. Drag the dial (or the tuning
   knob) and rest on a station to tune in, tap a station's name, or press one of seven preset keys. To save a station on a key, tune to it and hold the key down for a moment;
   empty keys are blank. Saved keys are kept in the browser on this display (they'll move to the settings page). The plate shows the station's logo and what it says is
@@ -50,7 +55,7 @@ If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS displa
 
 ## URL options
 `?demo` demo library · `?speed=10` faster demo playback · `?browse=5` seconds before a browsed item goes back (default 30) ·
-`?section=podcasts` start on a section (`albums`, `podcasts`, `audiobooks`, `radio`) · `?open=12` open item 12 of it ·
+`?section=podcasts` start on a section (`albums`, `playlists`, `podcasts`, `audiobooks`, `radio`) · `?open=12` open item 12 of it ·
 `?tune=3` tune station 3 (with `?section=radio`).
 
 ## How the code is organised
@@ -60,7 +65,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 |---|---|
 | `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
 | `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
-| `views/` | How you interact: `shelf.js` (spines that open) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
+| `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
 | `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
 | `tests/` | A mock Music Assistant server and end-to-end tests |
@@ -73,6 +78,7 @@ python3 tests/mock_ma.py 8097 &
 python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing button, the browse timeout, remote playback
 python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
 python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
+python3 tests/e2e_playlists.py 8097   # the cassette deck
 # sections with nothing in them are hidden (start a mock with empty sections first):
 # python3 tests/mock_ma.py 8098 audiobooks podcasts &  then  python3 tests/e2e_empty.py 8098
 ```

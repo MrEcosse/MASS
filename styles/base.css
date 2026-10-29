@@ -58,7 +58,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #letters>div{display:flex;gap:2px}
 #letters>div:not(.active){display:none}
 #board{transition:opacity .35s}
-body:not([data-view=shelf]) #board,body:not([data-view=shelf]) #glow{opacity:0}
+body[data-view=dial] #board,body:not([data-view=shelf]) #glow{opacity:0}
 body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-index:2}
 
 @media (prefers-reduced-motion:reduce){

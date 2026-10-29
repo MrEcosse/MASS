@@ -21,7 +21,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
         await pg.goto(BASE + '/app/index.html?browse=3'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1000)
         counts = await pg.evaluate("Object.fromEntries([...MASS.views].map(([k,v])=>[k,v.count]))")
-        check('every section loads from Music Assistant', counts == {'albums': 620, 'podcasts': 8, 'audiobooks': 6, 'radio': 21}, counts)
+        check('every section loads from Music Assistant', counts == {'albums': 620, 'playlists': 6, 'podcasts': 8, 'audiobooks': 6, 'radio': 21}, counts)
 
         # ---- genre symbols and multi-disc sets ----
         await pg.wait_for_timeout(1500)

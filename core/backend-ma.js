@@ -113,7 +113,7 @@ export class MABackend {
   }
 
   async loadLibrary(kind) {
-    const api = { album: 'albums', podcast: 'podcasts', audiobook: 'audiobooks', radio: 'radios' }[kind];
+    const api = { album: 'albums', playlist: 'playlists', podcast: 'podcasts', audiobook: 'audiobooks', radio: 'radios' }[kind];
     if (!api) return [];
     const out = [];
     for (let off = 0; ; off += PAGE) {
@@ -134,6 +134,7 @@ export class MABackend {
       favorite: !!raw.favorite, children: null, genres: g && g.length !== 0 ? [...g] : null };
     const names = list => (list || []).map(a => typeof a === 'string' ? a : a && a.name).filter(Boolean);
     if (kind === 'album') return { ...base, artist: names(raw.artists)[0] || 'Various Artists', year: raw.year || null };
+    if (kind === 'playlist') return { ...base, artist: raw.owner || '', dynamic: !!raw.is_dynamic };
     if (kind === 'podcast') return { ...base, artist: raw.publisher || '', total: raw.total_episodes || null };
     if (kind === 'audiobook') return { ...base, artist: names(raw.authors).join(', ') || 'Unknown author', narrators: names(raw.narrators),
       duration: raw.duration || 0, resume: raw.fully_played ? 0 : (raw.resume_position_ms || 0) / 1000 };
@@ -196,6 +197,17 @@ export class MABackend {
       const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false });
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
         .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0) }));
+    } else if (item.kind === 'playlist') {
+      // a page at a time (500 is the server's page size); older servers return the whole list at once
+      const all = [];
+      for (let off = 0; ; off += PAGE) {
+        let r;
+        try { r = await this.cmd('music/playlists/playlist_tracks', { ...id, limit: PAGE, offset: off }); }
+        catch (e) { if (off) break; r = await this.cmd('music/playlists/playlist_tracks', id); all.push(...(r || [])); break; }
+        all.push(...(r || [])); if (!r || r.length < PAGE) break;
+      }
+      const names = list => (list || []).map(a => typeof a === 'string' ? a : a && a.name).filter(Boolean);
+      item.children = all.map(t => ({ title: t.name || 'Track', artist: names(t.artists)[0] || '', dur: Math.round(t.duration || 0) }));
     } else if (item.kind === 'podcast') {
       let r;
       try { r = await this.cmd('music/podcasts/podcast_episodes', { ...id, limit: 200 }); }
@@ -226,7 +238,7 @@ export class MABackend {
       return this.q('play_media', { media: ep ? ep.uri : item.uri, option: 'replace' });
     }
     await this.q('play_media', { media: item.uri, option: 'replace' });
-    if (item.kind === 'album' && k > 0) await this.q('play_index', { index: k });
+    if ((item.kind === 'album' || item.kind === 'playlist') && k > 0) await this.q('play_index', { index: k });
     // a chosen chapter: the server resumes the book itself, so move to the chapter once it is playing
     if (item.kind === 'audiobook' && k != null) { await sleep(1500); await this.seek(children[k].start || 0); }
   }
@@ -270,7 +282,10 @@ export class MABackend {
     } else if (type === 'radio') {
       applyRemote({ ...base, item: this.match('radio', mi), stream: streamOf(it) });
     } else {
-      applyRemote({ ...base, item: this.albumFor(it), trackName: it.name, queueIndex: q.current_index });
+      // a track: from one of our playlists (the queue says where it was started from), else from an album
+      const cu = it.origin && it.origin.container && it.origin.container.uri;
+      const pl = cu ? this.items('playlist').find(x => x.uri === cu) : null;
+      applyRemote({ ...base, item: pl || this.albumFor(it), trackName: it.name, queueIndex: q.current_index });
     }
   }
   match(kind, ref) {

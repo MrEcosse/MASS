@@ -159,7 +159,7 @@ export async function applyRemote(r) {
   const ch = player.children;
   if (r.item.kind === 'audiobook') player.index = chapterAt(ch, r.elapsed || 0);
   else if (r.item.kind === 'podcast') { const k = ch.findIndex(c => c.uri && c.uri === r.childUri); if (k >= 0) player.index = k; }
-  else if (r.item.kind === 'album') {
+  else if (r.item.kind === 'album' || r.item.kind === 'playlist') {
     const nm = String(r.trackName || '').toLowerCase().trim();
     let k = ch.findIndex(t => String(t.title).toLowerCase().trim() === nm);
     if (k < 0) k = Math.min(r.queueIndex || 0, Math.max(0, ch.length - 1));
