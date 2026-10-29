@@ -26,6 +26,19 @@ ALB = []
 for i in range(N):
     ALB.append({"item_id": str(i), "provider": "library", "media_type": "album", "name": f"{random.choice(names)} {random.choice(nouns)} {i}", "year": 1990 + i % 35,
                 "uri": f"library://album/{i}", "artists": [{"name": random.choice(arts), "item_id": "x", "provider": "library"}], "metadata": imgs(f"a{i}")})
+# a two-disc set
+for k, i in enumerate((10, 11)):
+    ALB[i].update(name=f"Lantern Years (Disc {k + 1})", year=2012, artists=[{"name": "Alder Vane", "item_id": "x", "provider": "library"}])
+# genres: music genres for albums, spoken-word genres for audiobooks
+GENRES = [{"item_id": str(n + 1), "provider": "library", "media_type": "genre", "name": g} for n, g in enumerate(
+    ["Indie Rock", "Jazz", "Classical", "Electronic", "Hip-Hop", "Crime Fiction", "Science Fiction", "Biography"])]
+ALBUM_GENRE = lambda i: (i % 5) + 1          # every album in one of the first five
+BOOK_GENRE = {0: 6, 1: 7, 2: 8}              # some audiobooks have a genre, the rest don't
+def genre_filter(lst, a, gid):
+    g = a.get("genre")
+    if g is None: return lst
+    g = set(map(int, g if isinstance(g, list) else [g]))
+    return [x for x in lst if gid(int(x["item_id"])) in g]
 def tracks(i):
     r = random.Random(i); n = 8 + r.randint(0, 4)
     return [{"name": f"{r.choice(names)} {r.choice(nouns)}", "duration": 150 + r.randint(0, 180), "disc_number": 1, "track_number": k + 1} for k in range(n)]
@@ -130,13 +143,14 @@ async def handle_cmd(c, a):
     if c == "auth":
         if a.get("token") != "testtoken": raise ValueError("bad token")
         return {"ok": True}
-    if c == "music/albums/library_items": return page(ALB, a)
+    if c == "music/albums/library_items": return page(genre_filter(ALB, a, ALBUM_GENRE), a)
+    if c == "music/genres/library_items": return page(GENRES, a)
     if c == "music/albums/album_tracks": return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
     if c == "music/radios/library_items": return page(RADIO, a, "radio")
     if c == "music/podcasts/library_items": return page(PODS, a, "podcasts")
     if c == "music/podcasts/podcast_episodes":
         eps = sorted(episodes(int(a["item_id"])), key=lambda e: -e["position"]); return eps[:a.get("limit") or 500]
-    if c == "music/audiobooks/library_items": return page(AB, a, "audiobooks")
+    if c == "music/audiobooks/library_items": return page(genre_filter(AB, a, lambda i: BOOK_GENRE.get(i)), a, "audiobooks")
     if c == "music/audiobooks/get": return audiobook_full(int(a["item_id"]))
     if c == "player_queues/all": return [dict(Q)]
     if c == "players/all": return [{"player_id": "player1", "volume_level": VOL}]

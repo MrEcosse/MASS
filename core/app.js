@@ -157,6 +157,12 @@ async function boot() {
     if (r.status === 'rejected') console.warn('Could not load ' + sec.label + ':', r.reason);
     viewOf(sec).setItems(r.status === 'fulfilled' ? r.value : []);
   });
+  // genre symbols on the spines follow once Music Assistant has said which items are in which genres
+  for (const sec of SECTIONS) {
+    const v = viewOf(sec);
+    if (backend.loadGenres && v.refreshGlyphs && v.count)
+      backend.loadGenres(sec.kind, v.items).then(changed => { if (changed) v.refreshGlyphs(); }).catch(e => console.warn('Genres:', e));
+  }
   buildModes();
   hideMsg();
   const want = startSection();

@@ -28,8 +28,9 @@ export const GLYPHS = [
 
 // every item gets a stable look from its seed (the palette can later be replaced by one from the real artwork)
 export function styleItem(a) {
-  const r = rng(a.seed ^ 0x51ed270b);
-  let pal = PALS[a.seed % PALS.length]; if (r() < .25) pal = [pal[1], pal[0], pal[2]];
+  const seed = a.styleSeed ?? a.seed;   // the discs of a set share one look
+  const r = rng(seed ^ 0x51ed270b);
+  let pal = PALS[seed % PALS.length]; if (r() < .25) pal = [pal[1], pal[0], pal[2]];
   if (!a.pal) a.pal = pal;
   a.v = Math.floor(r() * 3); a.font = FONTS[Math.floor(r() * FONTS.length)]; a.glyph = Math.floor(r() * 8); a.bar = r() < .5;
 }
@@ -75,4 +76,13 @@ export function loadPalette(url) {
     img.onerror = () => { if (!warned) { warned = true; console.warn('Artwork for colours failed to load (or was blocked by CORS):', url); } res(null); };
     img.src = url;
   });
+}
+
+// the symbol at the top of a spine: the genre family's, when known, else an abstract one
+export const glyphOf = a => a.family ? a.family.glyph : GLYPHS[a.glyph];
+
+// "Title (Disc 2)", "Title [CD 2]", "Title - Disc 2 of 3"... -> { base: 'Title', disc: 2 }
+export function discOf(title) {
+  const m = String(title || '').match(/^(.*?)[\s\-–:,]*[(\[]?\s*(?:disc|disk|cd)\s*(\d+)(?:\s*(?:of|\/)\s*\d+)?\s*[)\]]?\s*$/i);
+  return m && m[1].trim() ? { base: m[1].trim(), disc: +m[2] } : { base: String(title || '').trim(), disc: 0 };
 }

@@ -7,6 +7,7 @@
 import { hash, norm, sleep } from './util.js';
 import { player, applyRemote, applyTime, applyVolume } from './player.js';
 import { bus } from './bus.js';
+import { FAMILIES, familyOf } from './genres.js';
 
 const PAGE = 500;
 const IMG_SIZES = [80, 160, 256, 512, 1024];   // the image proxy only serves these sizes (0 = original)
@@ -128,8 +129,9 @@ export class MABackend {
     const imgs = (raw.metadata && raw.metadata.images) || [];
     const image = imgs.find(i => i.type === 'thumb') || imgs[0] || raw.image || null;
     const uri = raw.uri || `${raw.provider}://${kind}/${raw.item_id}`;
+    const g = raw.metadata && raw.metadata.genres;   // full items (older servers) carry genre names
     const base = { key: uri, uri, kind, itemId: raw.item_id, provider: raw.provider, title: raw.name || 'Untitled', image, seed: hash(uri),
-      favorite: !!raw.favorite, children: null };
+      favorite: !!raw.favorite, children: null, genres: g && g.length !== 0 ? [...g] : null };
     const names = list => (list || []).map(a => typeof a === 'string' ? a : a && a.name).filter(Boolean);
     if (kind === 'album') return { ...base, artist: names(raw.artists)[0] || 'Various Artists', year: raw.year || null };
     if (kind === 'podcast') return { ...base, artist: raw.publisher || '', total: raw.total_episodes || null };
@@ -140,6 +142,41 @@ export class MABackend {
       return { ...base, artist: (g && [...g][0]) || '', genre: (g && [...g][0]) || '' };
     }
     return null;
+  }
+
+  // genre families for albums and audiobooks. Library listings don't say an item's genres, so ask
+  // Music Assistant for its genres, group them into families, and list each family's items.
+  // Returns true when some item got a family. Older servers without genres just leave the items as they are.
+  async loadGenres(kind, items) {
+    const api = { album: 'albums', audiobook: 'audiobooks' }[kind];
+    if (!api || !FAMILIES[kind]) return false;
+    let changed = false;
+    for (const a of items) if (!a.family && a.genres) { a.family = familyOf(kind, a.genres); changed = changed || !!a.family; }
+    if (items.every(a => a.family)) return changed;
+    const genres = [];
+    try {
+      for (let off = 0; ; off += PAGE) {
+        const page = await this.cmd('music/genres/library_items', { limit: PAGE, offset: off });
+        genres.push(...(page || [])); if (!page || page.length < PAGE) break;
+      }
+    } catch (e) { return changed; }
+    const ids = new Map();
+    for (const g of genres) {
+      const f = familyOf(kind, [g.name, g.translation_key, ...(g.genre_aliases || [])]);
+      if (f) { if (!ids.has(f.id)) ids.set(f.id, []); ids.get(f.id).push(Number(g.item_id)); }
+    }
+    const byId = new Map(items.map(a => [String(a.itemId), a]));
+    for (const f of FAMILIES[kind]) {   // in priority order: an item in several families keeps the first
+      const list = ids.get(f.id); if (!list) continue;
+      try {
+        for (let off = 0; ; off += PAGE) {
+          const page = await this.cmd(`music/${api}/library_items`, { genre: list, limit: PAGE, offset: off });
+          for (const raw of page || []) { const a = byId.get(String(raw.item_id)); if (a && !a.family) { a.family = f; changed = true; } }
+          if (!page || page.length < PAGE) break;
+        }
+      } catch (e) { /* this server can't filter by genre */ break; }
+    }
+    return changed;
   }
 
   async children(item) {

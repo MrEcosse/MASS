@@ -5,16 +5,20 @@ import { hash, rng, pick } from './util.js';
 import { config } from './config.js';
 import { bus } from './bus.js';
 import { player, childDuration, chapterAt, clear } from './player.js';
+import { familyOf } from './genres.js';
 import { DEMO_ARTISTS, W_ADJ, W_NOUN, DEMO_PODS, DEMO_BOOKS, DEMO_RADIO, DEMO_SHOWS } from './demo-data.js';
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
+const DEMO_GENRES = ['Indie Rock', 'Jazz', 'Classical', 'Electronic', 'Folk', 'Hip Hop', 'Soul', 'Pop', 'Ambient', 'Soundtrack', 'Reggae', 'Heavy Metal'];
+const DEMO_BOOK_GENRES = ['Crime', 'Science Fiction', 'Historical Fiction', 'Biography', 'Literary Fiction', 'Horror', 'Romance', 'Popular Science', 'Comedy', "Children's"];
 
 function albums() {
   const out = [];
   DEMO_ARTISTS.forEach(([artist, titles]) => titles.forEach(title => {
     const seed = hash(artist + '|' + title), r = rng(seed), n = 8 + Math.floor(r() * 5), names = new Set();
     while (names.size < n) names.add(r() < .25 ? pick(r, W_NOUN) : pick(r, W_ADJ) + ' ' + pick(r, W_NOUN));
-    out.push({ key: 'demo:album:' + seed, uri: 'demo://album/' + seed, kind: 'album', artist, title, year: 1996 + Math.floor(r() * 29), seed, image: null,
+    out.push({ key: 'demo:album:' + seed, uri: 'demo://album/' + seed, kind: 'album', artist, title, year: /\(Disc \d\)/.test(title) ? 2014 : 1996 + Math.floor(r() * 29), seed, image: null,
+      genres: [DEMO_GENRES[hash(artist) % DEMO_GENRES.length]],
       children: [...names].map(t => ({ title: t, dur: 150 + Math.floor(r() * 190) })) });
   }));
   return out;
@@ -40,7 +44,7 @@ function audiobooks() {
       children.push({ n: k, title: k === 1 ? 'Prologue' : k === n ? 'Epilogue' : 'Chapter ' + (k - 1), start, dur });
       start += dur;
     }
-    return { key: 'demo:audiobook:' + seed, uri: 'demo://audiobook/' + seed, kind: 'audiobook', artist, title, year: 1998 + Math.floor(r() * 27), seed, image: null, children };
+    return { key: 'demo:audiobook:' + seed, uri: 'demo://audiobook/' + seed, kind: 'audiobook', artist, title, genres: [DEMO_BOOK_GENRES[seed % DEMO_BOOK_GENRES.length]], year: 1998 + Math.floor(r() * 27), seed, image: null, children };
   });
 }
 
@@ -63,6 +67,7 @@ export const DemoBackend = {
     return { album: albums, podcast: podcasts, audiobook: audiobooks, radio: radios }[kind]?.() || [];
   },
   async children(item) { return item.children || []; },
+  async loadGenres(kind, items) { items.forEach(a => { a.family = familyOf(kind, a.genres); }); return true; },
   imageURL() { return null; },
   async play(item) {
     radioTick = 0;
