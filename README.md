@@ -12,9 +12,10 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
   episodes newest first, or chapters). Tapping only browses; music starts from the play button, the cover,
   or a row. Podcast skip buttons go back 15 s / forward 30 s; audiobook skip buttons move between chapters,
   and an audiobook resumes where you left it.
-- **Radio:** a valve radio. Stations are printed along a glowing tuning scale. Drag the dial (or the tuning
-  knob) and rest on a station to tune in, tap a station's name, or press a preset key (your favourite stations
-  come first). The plate shows what the station says is on now. Off stops it.
+- **Radio:** a valve radio. Every station is printed along a glowing tuning scale. Drag the dial (or the tuning
+  knob) and rest on a station to tune in, tap a station's name, or press one of seven preset keys (the stations in
+  `radio_presets` in `config.js`, otherwise your favourites). The plate shows the station's logo and what it says is
+  on now; a green magic-eye tuning indicator closes as the needle comes onto a station. Off stops it.
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs
   doesn't stop playback, and the button in the bottom strip jumps back to what's playing. Something started
   from your phone shows up by itself, unless you're in the middle of browsing.

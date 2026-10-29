@@ -21,12 +21,13 @@ async def main():
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
         await pg.goto(BASE + '/app/index.html?browse=3'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1000)
         counts = await pg.evaluate("Object.fromEntries([...MASS.views].map(([k,v])=>[k,v.count]))")
-        check('every section loads from Music Assistant', counts == {'albums': 620, 'podcasts': 8, 'audiobooks': 6, 'radio': 16}, counts)
+        check('every section loads from Music Assistant', counts == {'albums': 620, 'podcasts': 8, 'audiobooks': 6, 'radio': 21}, counts)
 
         # ---- radio ----
         await pg.click('#modes button[data-m=radio]'); await pg.wait_for_timeout(800)
         keys = await pg.evaluate("[...document.querySelectorAll('.dial-view .pk span')].map(s=>s.textContent)")
-        check('favourite stations are on the preset keys', all(k in keys for k in ['Harbour', 'Jazz', 'Velvet', 'Quiet']), keys)
+        favs = await pg.evaluate("MASS.views.get('radio').items.filter(s=>s.favorite).map(s=>s.title)")
+        check('the preset keys hold favourite stations, with full names', len(keys) == 8 and all(k in favs for k in keys[:-1]), keys)
         await pg.locator('.dial-view .pk >> nth=0').click(); await pg.wait_for_timeout(1500)
         pm = last('player_queues/play_media'); s = await pg.evaluate(P)
         check('preset key plays the station', pm and pm['media'].startswith('library://radio/') and s['kind'] == 'radio' and s['playing'], (pm, s))

@@ -14,20 +14,31 @@
     repeating-linear-gradient(45deg,rgba(70,40,10,.42) 0 2px,transparent 2px 8px),
     repeating-linear-gradient(-45deg,rgba(70,40,10,.42) 0 2px,transparent 2px 8px),#cfa862;
   box-shadow:inset 0 0 70px rgba(40,20,0,.65)}
-.d-plate{position:absolute;left:50%;top:34px;width:1120px;margin-left:-560px;height:144px;border-radius:14px;padding:0 26px;display:flex;align-items:center;gap:26px;
+.d-plate{position:absolute;left:50%;top:34px;width:1560px;margin-left:-780px;height:144px;border-radius:14px;padding:0 26px;display:flex;align-items:center;gap:26px;
   background:linear-gradient(#1c1409,#0c0804);border:3px solid #caa24a;
   box-shadow:inset 0 0 34px rgba(240,169,62,.28),0 10px 24px rgba(0,0,0,.55),0 0 0 2px #5a3c12}
-.d-logo{flex:none;width:100px;height:100px;border-radius:12px;background:var(--dc);color:var(--dfg);display:grid;place-items:center;text-align:center;
+.d-logo{flex:none;position:relative;overflow:hidden;width:100px;height:100px;border-radius:12px;background:var(--dc);color:var(--dfg);display:grid;place-items:center;text-align:center;
   font-family:var(--display);font-weight:700;line-height:1;cursor:pointer;transition:background-color .5s,color .5s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .d-logo.idle{background:#1a150f;color:#5a5044}
+/* a station logo sits on a cream enamel badge, whatever its shape */
+.d-logo.has-img{background:radial-gradient(circle at 35% 30%,#fbf5e6,#e9dcbc);box-shadow:inset 0 0 0 2px #b8923f,inset 0 2px 6px rgba(0,0,0,.25)}
+.d-logo img{position:absolute;left:9px;top:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:contain}
 .d-info{flex:1;min-width:0}
 .d-eye{font-family:var(--mono);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#a98a52;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d-info h1{font-family:var(--display);font-weight:700;font-size:54px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f6e3b8;text-shadow:0 0 22px rgba(240,169,62,.45)}
 .d-now{font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a98a52;height:34px;margin-top:2px}
 .d-now b{color:#f2e6cc;font-weight:700;margin-right:12px}
 .d-now em{font-style:normal;color:var(--da)}
-.d-fr{flex:none;font-family:var(--mono);font-size:62px;line-height:1;color:#f0c27a;text-shadow:0 0 26px rgba(240,169,62,.55);text-align:right}
-.d-fr small{font-size:18px;letter-spacing:.14em;color:#a98a52;margin-left:8px;text-shadow:none}
+/* magic-eye tuning indicator: the dark wedge closes as the needle comes onto a station */
+@property --w{syntax:'<angle>';inherits:false;initial-value:60deg}
+.d-tube{flex:none;width:92px;height:92px;border-radius:50%;position:relative;background:#070a06;
+  box-shadow:0 0 0 4px #8a6a2a,0 0 0 7px #241708,inset 0 0 14px #000}
+.d-tube::before{content:"";position:absolute;inset:9px;border-radius:50%;--w:inherit;
+  background:conic-gradient(from calc(0deg - var(--w)),rgba(4,8,4,.96) 0 calc(var(--w) * 2),transparent 0),
+    radial-gradient(circle,#070a06 0 17%,#a6ff9a 21%,#38d860 52%,#0e5e26 100%);
+  filter:drop-shadow(0 0 12px rgba(90,255,130,.55));transition:--w .25s,filter .6s}
+.d-tube{--w:60deg;transition:--w .25s}
+.d-tube.off::before{filter:brightness(.22) saturate(.4)}
 .d-rail{position:absolute;z-index:3;left:0;right:0;top:210px;height:10px;background:linear-gradient(#f1d58a,#b8923f 55%,#7a5a1c);box-shadow:0 4px 10px rgba(0,0,0,.6)}
 .d-rail span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);padding:0 22px;height:36px;line-height:34px;font-family:'Playfair Display',serif;font-style:italic;font-weight:700;
   font-size:24px;letter-spacing:.2em;color:#f1d58a;background:#0f0b08;border-radius:18px;border:2px solid #b8923f}
@@ -50,7 +61,8 @@
 .d-t.t3{top:104px;height:42px;background-image:linear-gradient(90deg,#e0bd78 2px,transparent 2px);background-size:140px 100%}
 .d-n{position:absolute;top:154px;transform:translateX(-50%);font-family:var(--mono);font-size:20px;color:#a98a52}
 .d-st{position:absolute;top:16px;width:136px;height:92px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;cursor:pointer}
-.d-st b{font-family:'Barlow Condensed',var(--body);font-weight:700;font-size:28px;line-height:1;letter-spacing:.04em;text-transform:uppercase;color:#d9b777;white-space:nowrap}
+.d-st b{font-family:'Barlow Condensed',var(--body);font-weight:700;font-size:24px;line-height:1.05;letter-spacing:.04em;text-transform:uppercase;color:#d9b777;
+  width:150px;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .d-st i{display:block;flex:1;width:2px;margin-top:8px;background:linear-gradient(#d9b777,rgba(217,183,119,.15))}
 .d-st.lock b{color:#fff;text-shadow:0 0 16px var(--dc),0 0 6px #f0a93e}
 .d-st.lock i{background:linear-gradient(#fff,var(--dc))}
@@ -70,10 +82,11 @@
 /* piano keys */
 .d-keys{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;padding:10px 12px 16px;border-radius:12px;background:#080604;
   border:2px solid #7a5a1c;box-shadow:inset 0 6px 14px rgba(0,0,0,.9)}
-.pk{position:relative;width:150px;height:62px;border-radius:7px 7px 11px 11px;padding-top:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+.pk{position:relative;width:150px;height:62px;border-radius:7px 7px 11px 11px;padding-top:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
   background:linear-gradient(#f6eed9,#ddd0ac 78%,#b9a97e);color:#3a2a12;
   box-shadow:0 7px 0 #7d6e49,0 11px 14px rgba(0,0,0,.65);transition:transform .08s,box-shadow .08s}
-.pk span{font-family:'Barlow Condensed',var(--body);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase;line-height:1;white-space:nowrap}
+.pk span{font-family:'Barlow Condensed',var(--body);font-weight:700;font-size:18px;letter-spacing:.05em;text-transform:uppercase;line-height:1.05;
+  max-width:138px;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pk u{display:block;width:10px;height:10px;border-radius:50%;background:#6a5a3a;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
 .pk.down{transform:translateY(6px);box-shadow:0 1px 0 #7d6e49,0 3px 6px rgba(0,0,0,.6);background:linear-gradient(#e6dab8,#cbbd96 78%,#a39469)}
 .pk.down u{background:#ffb347;box-shadow:0 0 10px 3px rgba(255,170,60,.85)}

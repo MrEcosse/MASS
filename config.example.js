@@ -7,5 +7,8 @@ window.MASS_CONFIG = {
   // Long-lived token: Music Assistant web UI > your profile > create token.
   token: 'PASTE_TOKEN_HERE',
   // Optional. The player to control (its player_id). Leave empty to pick the playing or first available player.
-  player_id: ''
+  player_id: '',
+  // Optional. Up to seven radio stations for the preset keys, by name, in order. Every station is still on the dial.
+  // Leave empty to use your favourite stations. (This will move to the settings screen.)
+  radio_presets: []   // e.g. ['BBC Radio 2', 'BBC Radio 4', 'BBC Radio 6 Music', 'KEXP 90.3 FM Seattle']
 };
