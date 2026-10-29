@@ -10,11 +10,11 @@
 .t-mast{flex:none;height:84px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;overflow:hidden;background:var(--sbg)}
 .t-mast.two span{line-height:1.02}
 .t-mast span{font-family:'Oswald','Bebas Neue','Arial Narrow',sans-serif;font-weight:600;line-height:1;letter-spacing:.01em;
-  color:var(--sac);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:262px}
+  color:var(--stx,var(--sac));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:262px}
 .t-art{flex:1;min-height:0;overflow:hidden;background:#111}
 .t-art img{display:block;width:100%;height:100%;object-fit:cover}
 .t-foot{flex:none;height:44px;display:flex;align-items:center;padding:0 14px;font-family:'Playfair Display',Georgia,serif;font-style:italic;
-  font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:276px;background:var(--sac);color:var(--sbg)}
+  font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:78px;background:var(--sac);color:var(--sbg)}   /* text stays clear of the part tucked under the next magazine */
 /* the price sticker */
 .t-tag{position:absolute;left:206px;top:174px;width:70px;height:70px;border-radius:50%;z-index:3;display:flex;flex-direction:column;
   align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ffe36b,#f2c100);color:#2a1d00;
@@ -25,3 +25,4 @@
 .t-rod{position:absolute;left:-2px;width:calc(var(--sw) + 4px);bottom:30px;height:14px;border-radius:6px;z-index:4;
   background:linear-gradient(#fbfbfb,#a7a7a7 45%,#6d6d6d 60%,#d6d6d6);box-shadow:0 4px 8px rgba(0,0,0,.55)}
 .book:not(.open):active .spine.tile{translate:0 -14px}
+.book:last-child .t-rod{width:344px}   /* the end of the rack reaches past the last magazine */

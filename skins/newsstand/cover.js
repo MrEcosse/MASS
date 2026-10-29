@@ -27,16 +27,21 @@ export function tile(a, imgURL) {
     lines = best.l; fs = Math.min(44, W / (best.m * cw));
   }
   fs = Math.max(22, fs);
-  const eps = (a.children && a.children.length) || a.total || 0;
-  const unplayed = a.children && a.children.some(c => c.played) ? a.children.filter(c => !c.played).length : 0;
-  const tag = unplayed ? `${unplayed}<small>NEW</small>` : eps ? `${eps}<small>EPS</small>` : '';
   return `<div class="spine tile">
     <div class="t-mag">
       <div class="t-mast${lines.length > 1 ? ' two' : ''}">${lines.map(l => `<span style="font-size:${fs.toFixed(0)}px">${esc(l)}</span>`).join('')}</div>
       <div class="t-art"><img alt="" draggable="false" loading="lazy" src="${esc(imgURL || abstractArt(a))}"></div>
       <div class="t-foot">${a.artist ? 'with ' + esc(a.artist) : 'Podcast'}</div>
     </div>
-    ${tag ? `<div class="t-tag">${tag}</div>` : ''}
+    ${tag(a)}
     <div class="t-rod"></div>
   </div>`;
+}
+
+// the price sticker: how many episodes are new (once Music Assistant says what has been played), else how many there are
+export function tag(a) {
+  const eps = (a.children && a.children.length) || a.total || 0;
+  const unplayed = a.children && a.children.some(c => c.played) ? a.children.filter(c => !c.played).length : 0;
+  const t = unplayed ? `${unplayed}<small>NEW</small>` : eps ? `${eps}<small>EPS</small>` : '';
+  return t ? `<div class="t-tag">${t}</div>` : '';
 }

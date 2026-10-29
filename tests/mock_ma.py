@@ -41,7 +41,7 @@ RADIO = [{"item_id": str(i), "provider": "library", "media_type": "radio", "name
 
 # ---- podcasts ----
 SHOWS = ["Signal & Noise", "Garden Hour", "The Long Wire", "Deep Time", "Old Houses", "Run Report", "Small Hours", "Field Recordings"]
-PODS = [{"item_id": str(i), "provider": "library", "media_type": "podcast", "name": n, "publisher": f"Host {i}", "total_episodes": 20 + i,
+PODS = [{"item_id": str(i), "provider": "library", "media_type": "podcast", "name": n, "publisher": f"Host {i}" if i % 3 else "", "total_episodes": None if i % 2 else 20 + i,   # some feeds give no count or publisher
          "uri": f"library://podcast/{i}", "metadata": imgs(f"p{i}")} for i, n in enumerate(SHOWS)]
 def episodes(i):
     r = random.Random(100 + i); n = 20 + i
