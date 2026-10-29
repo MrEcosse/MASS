@@ -52,6 +52,10 @@ async def main():
 
         # ---- podcasts ----
         await pg.click('#modes button[data-m=podcasts]'); await pg.wait_for_timeout(700)
+        tags = await pg.evaluate("[...document.querySelectorAll('.shelf.active .book')].map(b=>{const t=b.querySelector('.t-tag');return t?t.textContent:''})")
+        check('every show has a sticker, even when the feed gives no count', all(tags) and len(tags) == 8, tags)
+        rods = await pg.evaluate("[...document.querySelectorAll('.shelf.active .book')].slice(-1).map(b=>[b.querySelector('.t-rod').getBoundingClientRect().right,b.querySelector('.t-mag').getBoundingClientRect().right])[0]")
+        check('the rod reaches past the last magazine', rods[0] >= rods[1] - 1, rods)
         await pg.locator('.shelf.active .book >> nth=0').click(); await pg.wait_for_timeout(1600)
         nums = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row .n em')].slice(0,3).map(e=>+e.textContent)")
         check('episodes are listed newest first', nums == sorted(nums, reverse=True) and nums[0] > nums[1], nums)

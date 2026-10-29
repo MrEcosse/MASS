@@ -2,7 +2,7 @@
 // (tracks, episodes or chapters). Opening only browses; playback starts from the play button,
 // the cover, or a row. Used by albums, podcasts and audiobooks, each with its own skin.
 
-import { esc, fmt, norm } from '../core/util.js';
+import { esc, fmt, norm, lum } from '../core/util.js';
 import { player, isLoaded, childElapsed, childDuration, play, jump, next, prev, seek, toggle, stop, setVolume } from '../core/player.js';
 import { styleItem, stageAccent, loadPalette, GLYPHS } from './look.js';
 import { SKINS } from '../skins/index.js';
@@ -54,6 +54,7 @@ export class ShelfView {
     this.items = items;
     this.index = new Map(items.map((a, i) => [a.key, i]));
     this.build(); this.buildLetters(); this.updateLetter();
+    if (this.skin.tag) this.loadCounts();
   }
   get count() { return this.items.length; }
   find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }
@@ -94,6 +95,8 @@ export class ShelfView {
   setColors(i, b = this.books[i]) {
     const a = this.items[i]; if (!b) return;
     b.style.setProperty('--sbg', a.pal[0]); b.style.setProperty('--sfg', a.pal[1]); b.style.setProperty('--sac', a.pal[2]);
+    // text on the background: the accent when it stands out enough, else the plain foreground
+    b.style.setProperty('--stx', Math.abs(lum(a.pal[2]) - lum(a.pal[0])) >= .4 ? a.pal[2] : a.pal[1]);
     if (this.open === i) {
       if (this.el) this.el.root.style.setProperty('--ia', stageAccent(a.pal));
       this.glow(stageAccent(a.pal));
@@ -111,6 +114,23 @@ export class ShelfView {
       loadPalette(this.ctx.backend.imageURL(a, 64)).then(p => { if (p) { a.pal = p; this.setColors(i); } })
         .finally(() => { this.palActive--; this.pumpPalettes(); });
     }
+  }
+
+  // face-out skins show an episode count: fetch each item's list in the background, two at a time
+  loadCounts() {
+    const todo = this.items.map((a, i) => i).filter(i => !this.items[i].children);
+    const run = async () => {
+      while (todo.length) {
+        const i = todo.shift(), a = this.items[i];
+        try { await this.ctx.backend.children(a); this.updateTag(i); } catch (e) { /* keep the count it has */ }
+      }
+    };
+    run(); run();
+  }
+  updateTag(i) {
+    const sp = this.books[i] && this.books[i].querySelector('.spine.tile'); if (!sp || !this.skin.tag) return;
+    const old = sp.querySelector('.t-tag'); if (old) old.remove();
+    sp.querySelector('.t-rod').insertAdjacentHTML('beforebegin', this.skin.tag(this.items[i]));
   }
 
   generatedCover(a) { if (!a._cover) a._cover = this.skin.cover(a); return a._cover; }
@@ -169,6 +189,7 @@ export class ShelfView {
     if (this.open >= 0) this.closeOpen(true);
     const b = this.books[i];
     this.open = i; this.children = children;
+    this.updateTag(i);
     if (this.skin.view === 'shelf' && a._cover && this.section.kind === 'podcast') a._cover = null;   // magazine cover lines come from the episodes
     this.buildInfo(b, a);
     const img = b.querySelector('.cover img');
