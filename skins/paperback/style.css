@@ -9,3 +9,5 @@
 .pb .s-logo,.pb .s-body,.pb .s-cat{position:relative;z-index:1}
 .pb .s-logo{height:80px;padding-top:26px}
 .pb .s-cat{height:96px;padding-bottom:28px}
+/* a paperback spine is wide enough to set a long title on two lines rather than cut it short */
+.pb .s-t,.pb.v1 .s-txt .t{white-space:normal;text-overflow:clip;max-width:calc(var(--sw) - 16px);line-height:1.05}

@@ -45,9 +45,12 @@ export class ShelfView {
   /* ---------- items ---------- */
   setItems(items) {
     const sec = this.section;
-    items.forEach(a => { styleItem(a); a._sort = sec.sort(a); a._letter = letterOf(sec.letter(a)); });
+    items.forEach(a => { styleItem(a); this.skin.restyle?.(a); a._sort = sec.sort(a); a._letter = letterOf(sec.letter(a)); });
     items.sort((x, y) => x._sort.localeCompare(y._sort));
-    items.forEach((a, i) => { a.cat = this.skin.catalogue(a, i); });
+    items.forEach((a, i) => { a.cat = this.skin.catalogue(a, i); a._w = Math.round(this.skin.spineWidth ? this.skin.spineWidth(a) : SW); });
+    // where each spine starts on the shelf (spines can differ in width)
+    this.x = []; let x = 0;
+    items.forEach((a, i) => { this.x[i] = x; x += a._w + GAP; });
     this.items = items;
     this.index = new Map(items.map((a, i) => [a.key, i]));
     this.build(); this.buildLetters(); this.updateLetter();
@@ -64,7 +67,7 @@ export class ShelfView {
     }
     this.books = this.items.map((a, i) => {
       const b = document.createElement('div');
-      b.className = 'book'; b.dataset.i = i; b.setAttribute('role', 'button'); b.setAttribute('aria-label', a.artist + ' — ' + a.title);
+      b.className = 'book'; b.dataset.i = i; b.style.setProperty('--sw', a._w + 'px'); b.setAttribute('role', 'button'); b.setAttribute('aria-label', a.artist + ' — ' + a.title);
       b.innerHTML = this.spineHTML(a) + '<div class="cover"><img alt="" draggable="false"></div><div class="info"></div>';
       this.root.appendChild(b); this.setColors(i, b); this.io.observe(b);
       return b;
@@ -73,12 +76,13 @@ export class ShelfView {
 
   spineHTML(a) {
     const [fam, w] = a.font, n = a.artist.length + a.title.length;
+    const k = Math.min(1.15, (a._w || SW) / SW);   // wider spines can take slightly bigger type
     let body = '', fs;
-    if (a.v === 0) { fs = Math.max(13, Math.min(23, 455 / (n * w + 4)));
+    if (a.v === 0) { fs = Math.max(13, Math.min(23 * k, 455 / (n * w + 4)));
       body = `<div class="s-txt"><div><span class="a">${esc(a.artist)}</span> <span class="t">${esc(a.title)}</span></div></div>`; }
-    else if (a.v === 1) { fs = Math.max(12, Math.min(17, 455 / (Math.max(a.artist.length, a.title.length) * w + 1)));
+    else if (a.v === 1) { fs = Math.max(12, Math.min(17 * k, 455 / (Math.max(a.artist.length, a.title.length) * w + 1)));
       body = `<div class="s-txt"><div class="a">${esc(a.artist)}</div><div class="t">${esc(a.title)}</div></div>`; }
-    else { fs = Math.max(14, Math.min(26, 400 / (a.title.length * w + 1)));
+    else { fs = Math.max(14, Math.min(26 * k, 400 / (a.title.length * w + 1)));
       body = `<div class="s-t">${esc(a.title)}</div><div class="s-a">${esc(a.artist)}</div>`; }
     return `<div class="spine v${a.v}${a.bar ? ' topbar' : ''} ${this.skin.spineClass}" style="font-family:${fam};font-size:${fs.toFixed(1)}px">` +
       `<div class="s-logo"><svg viewBox="0 0 28 28" fill="currentColor">${GLYPHS[a.glyph]}</svg></div>` +
@@ -145,7 +149,7 @@ export class ShelfView {
     this.anim = requestAnimationFrame(step);
   }
   // scrollLeft that puts book i at the left margin, given which book (if any) is open
-  finalLeft(i, openIdx) { return i * (SW + GAP) + (openIdx >= 0 && openIdx < i ? OPEN_W - SW : 0); }
+  finalLeft(i, openIdx) { return (this.x[i] || 0) + (openIdx >= 0 && openIdx < i ? OPEN_W - this.items[openIdx]._w : 0); }
 
   closeOpen(switching = false) {
     const i = this.open, b = this.books[i];
