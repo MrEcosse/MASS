@@ -62,6 +62,13 @@ A skin is a folder of CSS plus optional artwork, applied to a view through named
 
 - Open it from the bottom strip (a small gear, or long-press on the status text) so it can't be hit by accident.
 - Contents: Music Assistant server, target player, grouping, sections on/off, skin per section, radio preset keys, browse timeout, screen sleep schedule.
+- **Volume:** choose *variable* (MASS's volume controls drive the Music Assistant player) or *fixed* (the player
+  outputs at a fixed level). With fixed output, optionally pick a Home Assistant entity (an amp's `media_player`)
+  and MASS's volume controls drive that instead.
+- **This device:** when Sendspin is installed on the Pi, its player is tied to MASS by the name the installer gives it
+  (stored in the settings), and the player list shows it as "This device" rather than its raw name.
+- **Radio preset keys:** pick up to seven stations for the keys; every station stays on the dial (for now `radio_presets`
+  in `config.js`).
 - Typing a URL and a token on a 2560x720 touch bar is painful. Instead, the Pi shows a QR code that opens a setup page on a phone (`http://mass.local:8000/setup`), protected by a short pairing code shown on the display.
 - Grouping: Music Assistant has temporary sync groups (join/unjoin compatible players while playing), permanent sync groups and universal groups (set up in MA). MASS should list existing groups as targets and offer join/unjoin of compatible players. Exact API command names to be checked against the server source when built.
 - Settings are stored by a small local server on the Pi (a `settings.json`), not only in the browser, so they survive a kiosk profile reset and replace `config.js`. The token is held there rather than in a file served to the page.
@@ -105,6 +112,6 @@ planned:   views/deck.js   setup/   server/mass_server.py   pi/install.sh
 7. Pi installer with optional Sendspin; ready-made image later.
 
 ## Open questions
-- Fixed versus variable output: when the output is fixed (an amp does the volume), should MASS hide its
-  volume controls, or control the amp through Home Assistant?
-- Which Music Assistant player is "this display" when Sendspin runs on the Pi: picked automatically by name?
+- Controlling a Home Assistant amp needs a Home Assistant connection (URL and token) as well as the Music Assistant
+  one. To decide when the settings page is built: whether MASS talks to Home Assistant directly, or through
+  Music Assistant if it exposes the entity.
