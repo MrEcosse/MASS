@@ -166,11 +166,13 @@ export class MABackend {
     let genres;
     try { genres = await listGenres({ media_type: kind }); }
     catch (e) { try { genres = await listGenres({}); } catch (e2) { return changed; } }
-    const ids = new Map();
+    const ids = new Map(), unmatched = [];
     for (const g of genres) {
       const f = familyOf(kind, [g.name, g.translation_key, ...(g.genre_aliases || [])]);
       if (f) { if (!ids.has(f.id)) ids.set(f.id, []); ids.get(f.id).push(Number(g.item_id)); }
+      else unmatched.push(g.name);
     }
+    if (unmatched.length) console.info(`Genres: ${kind} genres with no symbol yet:`, unmatched.join(', '));
     const byId = new Map(items.map(a => [String(a.itemId), a]));
     for (const f of FAMILIES[kind]) {   // in priority order: an item in several families keeps the first
       const list = ids.get(f.id); if (!list) continue;
