@@ -9,7 +9,7 @@ import * as paperback from './paperback/cover.js';
 export const SKINS = {
   'cd':          { name: 'CD case',     view: 'shelf', css: 'skins/cd/style.css',          spineClass: 'cd',  cover: cd.cover,        catalogue: cd.catalogue },
   'magazine':    { name: 'Magazine',    view: 'shelf', css: 'skins/magazine/style.css',    spineClass: 'mag', cover: magazine.cover,  catalogue: magazine.catalogue },
-  'paperback':   { name: 'Paperback',   view: 'shelf', css: 'skins/paperback/style.css',   spineClass: 'pb',  cover: paperback.cover, catalogue: paperback.catalogue },
+  'paperback':   { name: 'Paperback',   view: 'shelf', css: 'skins/paperback/style.css',   spineClass: 'pb',  cover: paperback.cover, catalogue: paperback.catalogue, spineWidth: paperback.spineWidth, restyle: paperback.restyle },
   'valve-radio': { name: 'Valve radio', view: 'dial',  css: 'skins/valve-radio/style.css' },
 };
 

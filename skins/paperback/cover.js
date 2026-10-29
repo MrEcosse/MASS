@@ -18,3 +18,13 @@ export function catalogue(a) {
   const secs = a.duration || (a.children || []).reduce((q, c) => q + (c.dur || 0), 0);
   return secs ? Math.max(1, Math.round(secs / 3600)) + ' HRS' : 'AUDIOBOOK';
 }
+
+// paperbacks are thicker than CDs and magazines, and longer books are thicker still: 60 to 96 px
+export function spineWidth(a) {
+  const secs = a.duration || (a.children || []).reduce((q, c) => q + (c.dur || 0), 0);
+  if (!secs) return 72;
+  return 60 + Math.min(secs / 3600, 20) / 20 * 36;
+}
+
+// paperback spines set author and title apart (never run together on one line)
+export function restyle(a) { if (a.v === 0) a.v = 2; }

@@ -10,7 +10,7 @@
 .book{flex:none;position:relative;width:var(--sw);height:var(--sh);perspective:2400px;
   transition:width .85s var(--ease);cursor:pointer}
 .book.open{width:1500px;cursor:default}
-.book.far{content-visibility:hidden;contain-intrinsic-size:50px 600px}
+.book.far{content-visibility:hidden;contain-intrinsic-size:var(--sw) 600px}
 
 .spine{position:absolute;left:0;top:0;width:var(--sw);height:100%;transform-origin:0 50%;
   transition:transform .8s var(--ease),opacity .35s .15s,translate .25s,background-color .6s;
