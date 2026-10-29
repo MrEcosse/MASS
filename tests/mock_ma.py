@@ -235,8 +235,9 @@ async def remote_play(req):
     uri = req.query.get("uri") or f"library://album/{req.query['i']}"
     await play_uri(uri); return web.Response(text="ok")
 async def log(req): return web.json_response(LOG[-60:])
+async def remote_next(req): await handle_cmd("player_queues/next", {}); return web.Response(text="ok")
 async def on_start(app): app["t"] = asyncio.create_task(ticker())
 app = web.Application(); app.on_startup.append(on_start)
 app.add_routes([web.get("/ws", ws_handler), web.get("/imageproxy/{pid}", img), web.get("/app/config.js", cfgjs),
-                web.get("/_test/play", remote_play), web.get("/_test/log", log), web.static("/app", str(ROOT))])
+                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/log", log), web.static("/app", str(ROOT))])
 web.run_app(app, port=PORT, print=None)

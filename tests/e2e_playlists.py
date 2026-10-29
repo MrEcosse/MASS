@@ -62,6 +62,23 @@ async def main():
         dyn = await pg.evaluate(f"(()=>{{const v=MASS.views.get('playlists');return v.items.findIndex(a=>a.dynamic)}})()")
         await pg.locator(f'{D}.tsp >> nth={dyn}').click(); await pg.wait_for_timeout(1000)
         check('a dynamic playlist says it changes each time', 'changes every time' in (await pg.text_content(D + '.dk-inlay ol')))
+        PACKS = "[...document.querySelectorAll('.dk-cass .packL, .dk-cass .packR')].map(c=>+c.getAttribute('r'))"
+        await pg.locator(D + '[data-act=play]').click(); await pg.wait_for_timeout(1500)
+        p0 = await pg.evaluate(PACKS)
+        for _ in range(3):
+            urllib.request.urlopen(BASE + '/_test/next'); await pg.wait_for_timeout(500)
+        await pg.wait_for_timeout(800); p1 = await pg.evaluate(PACKS)
+        check('a dynamic playlist winds the tape by its place in the queue', p1[0] < p0[0] and p1[1] > p0[1], (p0, p1))
+        first = await pg.text_content(D + '.dk-inlay li')
+        check('a dynamic playlist\'s inlay shows what is actually playing', first.startswith('▶'), first)
+        await pg.locator(D + '[data-act=eject]').click(); await pg.wait_for_timeout(500)
+        # a normal playlist: the tape winds by running time through the list
+        await pg.locator(D + '.tsp >> nth=0').click(); await pg.wait_for_timeout(1000)
+        await pg.locator(D + '[data-act=play]').click(); await pg.wait_for_timeout(1500)
+        p0 = await pg.evaluate(PACKS)
+        await pg.locator(D + '.dk-inlay li >> nth=6').click(); await pg.wait_for_timeout(1200)
+        p1 = await pg.evaluate(PACKS)
+        check('the tape winds from the left reel to the right through the playlist', p1[0] < p0[0] - 5 and p1[1] > p0[1] + 5, (p0, p1))
         await pg.locator(D + '[data-act=eject]').click(); await pg.wait_for_timeout(500)
         urllib.request.urlopen(BASE + '/_test/play?uri=library://playlist/1'); await pg.wait_for_timeout(2000)
         s = await pg.evaluate(P); t = await pg.text_content(D + '.dk-inlay h1')

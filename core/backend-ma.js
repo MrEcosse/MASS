@@ -285,7 +285,9 @@ export class MABackend {
       // a track: from one of our playlists (the queue says where it was started from), else from an album
       const cu = it.origin && it.origin.container && it.origin.container.uri;
       const pl = cu ? this.items('playlist').find(x => x.uri === cu) : null;
-      applyRemote({ ...base, item: pl || this.albumFor(it), trackName: it.name, queueIndex: q.current_index });
+      const mi2 = it.media_item || {}, ar = mi2.artists && mi2.artists[0];
+      const queue = { index: q.current_index || 0, count: q.items || 0, dur: it.duration || mi2.duration || 0, title: it.name || mi2.name || '', artist: (ar && (ar.name || ar)) || '' };
+      applyRemote({ ...base, item: pl || this.albumFor(it), trackName: it.name, queueIndex: q.current_index, queue });
     }
   }
   match(kind, ref) {

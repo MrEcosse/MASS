@@ -21,6 +21,7 @@ export const player = {
   volume: 55,
   seeking: false,    // while the user drags a seek bar
   stream: null,      // { title, artist } now playing on a radio station, when the station says
+  queue: null,       // { index, count, dur, title, artist }: where the server's queue is (it can differ from the item's list: shuffle, dynamic playlists)
 };
 
 let backend = null;
@@ -160,14 +161,18 @@ export async function applyRemote(r) {
   if (r.item.kind === 'audiobook') player.index = chapterAt(ch, r.elapsed || 0);
   else if (r.item.kind === 'podcast') { const k = ch.findIndex(c => c.uri && c.uri === r.childUri); if (k >= 0) player.index = k; }
   else if (r.item.kind === 'album' || r.item.kind === 'playlist') {
-    const nm = String(r.trackName || '').toLowerCase().trim();
-    let k = ch.findIndex(t => String(t.title).toLowerCase().trim() === nm);
-    if (k < 0) k = Math.min(r.queueIndex || 0, Math.max(0, ch.length - 1));
+    const nm = String(r.trackName || '').toLowerCase().trim(), same = t => String(t.title).toLowerCase().trim() === nm;
+    const qi = r.queueIndex || 0;
+    let k;
+    // when the queue holds exactly the item's list, its position is the answer (names can repeat)
+    if (r.queue && r.queue.count === ch.length && ch[qi] && (!nm || same(ch[qi]))) k = qi;
+    else { k = ch.findIndex(same); if (k < 0) k = Math.min(qi, Math.max(0, ch.length - 1)); }
     player.index = k;
   }
   player.playing = !!r.playing;
   if (!player.seeking) sync(r.elapsed || 0);
   player.stream = r.stream || null;
+  player.queue = r.queue || null;
   if (isNew) changed(prev); else bus.emit('player');
 }
 

@@ -69,8 +69,8 @@ export class DeckView {
 
   build() {
     this.root.innerHTML = `<div class="dk">
-      <span class="dk-logo">MASS</span>
-      <span class="dk-stripes"><i style="background:#ff5a36"></i><i style="background:#ffb347"></i><i style="background:#ffe36b"></i><i style="background:#3fb6c9"></i></span>
+      <div class="dk-brand"><span class="dk-logo">MASS</span>
+      <span class="dk-stripes"><i style="background:#ff5a36"></i><i style="background:#ffb347"></i><i style="background:#ffe36b"></i><i style="background:#3fb6c9"></i></span></div>
       <span class="dk-model">STEREO CASSETTE DECK · MS-2560</span>
       <div class="dk-col"><span class="dk-lbl">Eject</span><button class="dk-eject" data-act="eject" aria-label="Eject">⏏</button>
         <span class="dk-lbl" style="margin-top:16px">Rec · Off · Play</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">Power</span><div class="dk-pw"></div></div>
@@ -189,6 +189,14 @@ export class DeckView {
       if (top < ol.scrollTop || top > ol.scrollTop + ol.clientHeight - 40) ol.scrollTop = Math.max(0, top - 38);
     }
     if (isPlay) this.r.hint.textContent = '';
+    const a = this.open >= 0 && this.items[this.open];
+    if (a && (a.dynamic || !this.children.length)) {
+      const q = isPlay && player.queue;
+      const first = this.r.ol.firstElementChild;
+      if (first) first.innerHTML = q && q.title ? `<em>▶</em>${esc(q.title)}${q.artist ? ` <span class="ar">– ${esc(q.artist)}</span>` : ''}`
+        : (a.dynamic ? 'This one changes every time it plays.' : 'No tracks on this tape.');
+      if (first) first.classList.toggle('now', !!(q && q.title));
+    }
     this.renderTime(); this.loop();
   }
   renderTime() {
@@ -198,9 +206,15 @@ export class DeckView {
       // how far through the playlist: the tape moves from the left reel to the right one
       let p = 0;
       if (isPlay) {
-        const kids = this.children, total = kids.reduce((s, t) => s + (t.dur || 0), 0);
-        const before = kids.slice(0, player.index).reduce((s, t) => s + (t.dur || 0), 0);
-        p = total ? Math.min(1, (before + childElapsed()) / total) : 0;
+        const kids = this.children, total = kids.reduce((s, t) => s + (t.dur || 0), 0), q = player.queue;
+        if (total && !this.items[this.open].dynamic && (!q || !q.count || q.count === kids.length)) {
+          // by running time through the playlist's own list
+          const before = kids.slice(0, player.index).reduce((s, t) => s + (t.dur || 0), 0);
+          p = Math.min(1, (before + childElapsed()) / total);
+        } else if (q && q.count) {
+          // the server's queue differs from the list (a dynamic playlist, shuffle): go by place in the queue
+          p = Math.min(1, (q.index + (q.dur ? Math.min(1, childElapsed() / q.dur) : 0)) / q.count);
+        }
       }
       const rl = Math.sqrt(PACK_MIN ** 2 + (PACK_MAX ** 2 - PACK_MIN ** 2) * (1 - p)), rr = Math.sqrt(PACK_MIN ** 2 + (PACK_MAX ** 2 - PACK_MIN ** 2) * p);
       this.packs[0].setAttribute('r', rl.toFixed(1)); this.packs[1].setAttribute('r', rr.toFixed(1));
