@@ -1,7 +1,7 @@
 # MASS: Music Assistant Shelf Selector
 
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, built for a
-Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, podcasts as magazines,
+Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
 > Status: early. It works with a real Music Assistant server for albums; radio, podcasts and audiobooks
@@ -61,7 +61,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 | `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
 | `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
 | `views/` | How you interact: `shelf.js` (spines that open) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
-| `skins/` | How each view looks: `cd`, `magazine`, `paperback`, `valve-radio` (a stylesheet and, for shelf skins, generated covers) |
+| `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
 | `tests/` | A mock Music Assistant server and end-to-end tests |
 

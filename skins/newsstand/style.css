@@ -1,0 +1,27 @@
+/* Newsstand skin for podcasts: face-out magazines leaning back on a wire rack, overlapping. */
+.spine.tile{width:340px;background:none;box-shadow:none;overflow:visible;color:inherit}
+.spine.tile::after,.spine.tile::before{display:none}
+.t-mag{position:absolute;left:0;top:70px;width:340px;height:476px;background:var(--sbg);color:var(--sfg);
+  display:flex;flex-direction:column;transform:perspective(1800px) rotateX(9deg);transform-origin:50% 100%;
+  box-shadow:-10px 0 22px rgba(0,0,0,.55),0 18px 30px rgba(0,0,0,.5);border-radius:2px}
+/* glossy paper */
+.t-mag::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,rgba(255,255,255,.28),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.08))}
+.t-mast{flex:none;height:84px;display:flex;flex-direction:column;justify-content:center;padding:0 14px;overflow:hidden;background:var(--sbg)}
+.t-mast.two span{line-height:1.02}
+.t-mast span{font-family:'Oswald','Bebas Neue','Arial Narrow',sans-serif;font-weight:600;line-height:1;letter-spacing:.01em;
+  color:var(--sac);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:262px}
+.t-art{flex:1;min-height:0;overflow:hidden;background:#111}
+.t-art img{display:block;width:100%;height:100%;object-fit:cover}
+.t-foot{flex:none;height:44px;display:flex;align-items:center;padding:0 14px;font-family:'Playfair Display',Georgia,serif;font-style:italic;
+  font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:276px;background:var(--sac);color:var(--sbg)}
+/* the price sticker */
+.t-tag{position:absolute;left:206px;top:174px;width:70px;height:70px;border-radius:50%;z-index:3;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ffe36b,#f2c100);color:#2a1d00;
+  font-family:'Oswald','Bebas Neue',sans-serif;font-weight:600;font-size:26px;line-height:.95;transform:rotate(12deg);
+  box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.t-tag small{font-size:12px;letter-spacing:.12em}
+/* the chrome rod of the rack, in front of the magazines */
+.t-rod{position:absolute;left:-2px;width:calc(var(--sw) + 4px);bottom:30px;height:14px;border-radius:6px;z-index:4;
+  background:linear-gradient(#fbfbfb,#a7a7a7 45%,#6d6d6d 60%,#d6d6d6);box-shadow:0 4px 8px rgba(0,0,0,.55)}
+.book:not(.open):active .spine.tile{translate:0 -14px}
