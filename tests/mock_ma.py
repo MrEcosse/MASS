@@ -85,7 +85,7 @@ def radio_item(i, n=0):
             "streamdetails": {"stream_metadata": {"title": t, "artist": a}, "stream_title": f"{a} - {t}"}}
 
 async def start(kind, ident, ep=None, elapsed=0):
-    cur.update(kind=kind, id=ident, ep=ep)
+    cur.update(kind=kind, id=ident, ep=ep, n=0)
     Q["state"] = "playing"; Q["elapsed_time"] = elapsed; Q["current_index"] = 0; Q["items"] = 1
     if kind == "album":
         TR.setdefault(ident, tracks(ident)); Q["items"] = len(TR[ident]); Q["current_item"] = album_item(ident, 0)
@@ -113,8 +113,9 @@ async def ticker():
         if Q["state"] == "playing":
             Q["elapsed_time"] += 1
             await push("queue_time_updated", "player1", Q["elapsed_time"])
-            if cur["kind"] == "radio" and n % 5 == 0:     # the station's now-playing changes
-                Q["current_item"] = radio_item(cur["id"], n // 5); await push("queue_updated", "player1", dict(Q))
+            if cur["kind"] == "radio":                    # the station's now-playing changes every 5 seconds
+                cur["n"] = cur.get("n", 0) + 1
+                if cur["n"] % 5 == 0: Q["current_item"] = radio_item(cur["id"], cur["n"] // 5); await push("queue_updated", "player1", dict(Q))
 
 def page(lst, a):
     o = a.get("offset") or 0; l = a.get("limit") or 500
