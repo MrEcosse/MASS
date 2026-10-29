@@ -65,6 +65,11 @@ A skin is a folder of CSS plus optional artwork, applied to a view through named
 - **Volume:** choose *variable* (MASS's volume controls drive the Music Assistant player) or *fixed* (the player
   outputs at a fixed level). With fixed output, optionally pick a Home Assistant entity (an amp's `media_player`)
   and MASS's volume controls drive that instead.
+- **Home Assistant connection:** MASS talks to Home Assistant directly (decided 29 Oct 2026), because Music
+  Assistant is unlikely to know about an external amp. Settings hold the Home Assistant URL and a long-lived token
+  (separate from the Music Assistant one), list the `media_player` entities to pick the amp from, and MASS sets
+  its volume (and mute) through Home Assistant's websocket API. To check when built: that a browser page served
+  from the Pi can open Home Assistant's websocket with a token, as other wall-panel dashboards do.
 - **This device:** when Sendspin is installed on the Pi, its player is tied to MASS by the name the installer gives it
   (stored in the settings), and the player list shows it as "This device" rather than its raw name.
 - **Radio preset keys:** pick up to seven stations for the keys; every station stays on the dial (for now `radio_presets`
@@ -112,6 +117,4 @@ planned:   views/deck.js   setup/   server/mass_server.py   pi/install.sh
 7. Pi installer with optional Sendspin; ready-made image later.
 
 ## Open questions
-- Controlling a Home Assistant amp needs a Home Assistant connection (URL and token) as well as the Music Assistant
-  one. To decide when the settings page is built: whether MASS talks to Home Assistant directly, or through
-  Music Assistant if it exposes the entity.
+- (None open at the moment.)
