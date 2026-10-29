@@ -69,8 +69,8 @@ export class DeckView {
 
   build() {
     this.root.innerHTML = `<div class="dk">
-      <span class="dk-logo">MASS</span>
-      <span class="dk-stripes"><i style="background:#ff5a36"></i><i style="background:#ffb347"></i><i style="background:#ffe36b"></i><i style="background:#3fb6c9"></i></span>
+      <div class="dk-brand"><span class="dk-logo">MASS</span>
+      <span class="dk-stripes"><i style="background:#ff5a36"></i><i style="background:#ffb347"></i><i style="background:#ffe36b"></i><i style="background:#3fb6c9"></i></span></div>
       <span class="dk-model">STEREO CASSETTE DECK · MS-2560</span>
       <div class="dk-col"><span class="dk-lbl">Eject</span><button class="dk-eject" data-act="eject" aria-label="Eject">⏏</button>
         <span class="dk-lbl" style="margin-top:16px">Rec · Off · Play</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">Power</span><div class="dk-pw"></div></div>
