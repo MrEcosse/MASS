@@ -7,6 +7,8 @@ import { sortKey } from '../core/util.js';
 export const SECTIONS = [
   { id: 'albums',     label: 'Albums',     kind: 'album',     view: 'shelf', skin: 'cd',          noun: 'albums',   unit: 'tracks',
     sort: a => sortKey(a.artist) + ' ' + String(a.year || 0).padStart(4, '0') + ' ' + sortKey(a.title), letter: a => sortKey(a.artist) },
+  { id: 'playlists',  label: 'Playlists',  kind: 'playlist',  view: 'deck',  skin: 'cassette',    noun: 'playlists', unit: 'tracks',
+    sort: a => sortKey(a.title), letter: a => sortKey(a.title) },
   { id: 'podcasts',   label: 'Podcasts',   kind: 'podcast',   view: 'shelf', skin: 'newsstand',    noun: 'shows',    unit: 'episodes', long: true,
     sort: a => sortKey(a.title), letter: a => sortKey(a.title) },
   { id: 'audiobooks', label: 'Audiobooks', kind: 'audiobook', view: 'shelf', skin: 'paperback',   noun: 'books',    unit: 'chapters', long: true,

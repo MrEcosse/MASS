@@ -24,6 +24,18 @@ function albums() {
   return out;
 }
 
+// mixtapes made from the demo albums' tracks
+const MIXES = ['Sunday Drive', 'Night Shift', 'Kitchen Disco', 'Rainy Day', 'Gym Mix 87', 'Road Trip', 'Chill Out', 'Party Starters',
+  'Summer 89', 'Focus', 'Dinner Party', 'Throwbacks', 'Long Walks', 'Sunday Morning'];
+function playlists(all) {
+  const pool = all.flatMap(a => a.children.map(t => ({ title: t.title, artist: a.artist, dur: t.dur })));
+  return MIXES.map(title => {
+    const seed = hash('mix|' + title), r = rng(seed), n = 9 + Math.floor(r() * 8);
+    return { key: 'demo:playlist:' + seed, uri: 'demo://playlist/' + seed, kind: 'playlist', title, artist: 'Mixtape', seed, image: null,
+      children: Array.from({ length: n }, () => pick(r, pool)) };
+  });
+}
+
 function podcasts() {
   return DEMO_PODS.map(([title, artist, topics]) => {
     const seed = hash('pod|' + title), r = rng(seed), n = 14 + Math.floor(r() * 32), children = [];
@@ -64,6 +76,7 @@ export const DemoBackend = {
   label: 'Living room · demo library',
   async connect() { startTicker(); },
   async loadLibrary(kind) {
+    if (kind === 'playlist') return playlists(albums());
     return { album: albums, podcast: podcasts, audiobook: audiobooks, radio: radios }[kind]?.() || [];
   },
   async children(item) { return item.children || []; },
@@ -117,7 +130,7 @@ function tick() {
   } else {
     const d = childDuration();
     if (d && player.elapsed >= d) {
-      if (it.kind === 'album') go(1);
+      if (it.kind === 'album' || it.kind === 'playlist') go(1);
       else { player.elapsed = d; player.playing = false; bus.emit('player'); }
     }
   }

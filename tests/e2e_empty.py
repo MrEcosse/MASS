@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 2560, 'height': 720})
         await pg.goto(f'http://127.0.0.1:{PORT}/app/index.html?section=audiobooks'); await pg.wait_for_timeout(2500)
         modes = await pg.evaluate("[...document.querySelectorAll('#modes button')].map(b=>b.dataset.m)")
-        check('empty sections get no button', modes == ['albums', 'radio'], modes)
+        check('empty sections get no button', modes == ['albums', 'playlists', 'radio'], modes)
         active = await pg.evaluate('MASS.active'); check('asking for an empty section opens albums instead', active == 'albums', active)
         print('ALL OK' if ok else 'SOME FAILED'); await b.close()
 asyncio.run(main())

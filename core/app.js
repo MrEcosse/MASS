@@ -19,9 +19,10 @@ import { SECTIONS, sectionForKind } from '../sections/index.js';
 import { loadSkinCSS } from '../skins/index.js';
 import { ShelfView } from '../views/shelf.js';
 import { DialView } from '../views/dial.js';
+import { DeckView } from '../views/deck.js';
 import { stageAccent } from '../views/look.js';
 
-const VIEWS = { shelf: ShelfView, dial: DialView };
+const VIEWS = { shelf: ShelfView, dial: DialView, deck: DeckView };
 const $ = id => document.getElementById(id);
 const stage = $('stage'), glow = $('glow'), msgEl = $('msg'), toastEl = $('toast'), pill = $('nowpill');
 

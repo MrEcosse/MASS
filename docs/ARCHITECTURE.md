@@ -99,11 +99,11 @@ index.html
 config.example.js
 core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  bus.js  util.js
 sections/  index.js                       (the list of sections)
-views/     shelf.js  shelf.css  dial.js  look.js
-skins/     cd/  magazine/  paperback/  valve-radio/   (later: cassette/  car-radio-60s/  hifi-80s/)
+views/     shelf.js  shelf.css  deck.js  dial.js  look.js
+skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/   (later: car-radio-60s/  hifi-80s/)
 styles/    base.css
 tests/     mock_ma.py  e2e_albums.py  e2e_sections.py
-planned:   views/deck.js   setup/   server/mass_server.py   pi/install.sh
+planned:   setup/   server/mass_server.py   pi/install.sh
 ```
 
 ## Suggested order

@@ -91,6 +91,23 @@ async def push(event, oid, data):
         try: await ws.send_str(m)
         except Exception: pass
 
+# ---- playlists: tracks taken from the albums ----
+MIXES = ["Sunday Drive", "Night Shift", "Kitchen Disco", "Rainy Day", "Road Trip", "Radio Mix (dynamic)"]
+PLAYLISTS = [{"item_id": str(i), "provider": "library", "media_type": "playlist", "name": n, "owner": "Simon", "uri": f"library://playlist/{i}",
+              "is_dynamic": n.endswith("(dynamic)"), "metadata": imgs(f"pl{i}")} for i, n in enumerate(MIXES)]
+def playlist_tracks(i):
+    r = random.Random(300 + i); out = []
+    for k in range(8 + i * 2):
+        a = r.randrange(N); t = TR.setdefault(a, tracks(a))[r.randrange(len(TR[a]))]
+        out.append({"name": t["name"], "duration": t["duration"], "artists": ALB[a]["artists"], "album_id": a, "uri": f"library://track/{a}_{k}"})
+    return out
+def playlist_item(i, k):
+    t = playlist_tracks(i)[k]; a = ALB[t["album_id"]]
+    # the track's own album is one of ours too: the queue's origin says it was started from the playlist
+    return {"queue_id": "player1", "queue_item_id": f"qp{k}", "name": t["name"], "duration": t["duration"], "index": k,
+            "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]},
+            "origin": {"container": {"uri": PLAYLISTS[i]["uri"]}}}
+
 def album_item(i, k):
     t = TR.setdefault(i, tracks(i))[k]; a = ALB[i]
     return {"queue_id": "player1", "queue_item_id": f"qi{k}", "name": t["name"], "duration": t["duration"], "index": k,
@@ -107,7 +124,9 @@ def radio_item(i, n=0):
 async def start(kind, ident, ep=None, elapsed=0):
     cur.update(kind=kind, id=ident, ep=ep, n=0)
     Q["state"] = "playing"; Q["elapsed_time"] = elapsed; Q["current_index"] = 0; Q["items"] = 1
-    if kind == "album":
+    if kind == "playlist":
+        Q["items"] = len(playlist_tracks(ident)); Q["current_item"] = playlist_item(ident, 0)
+    elif kind == "album":
         TR.setdefault(ident, tracks(ident)); Q["items"] = len(TR[ident]); Q["current_item"] = album_item(ident, 0)
     elif kind == "radio": Q["current_item"] = radio_item(ident)
     elif kind == "podcast_episode":
@@ -120,6 +139,7 @@ async def start(kind, ident, ep=None, elapsed=0):
 async def play_uri(uri):
     kind, ident = uri.split("://")[1].split("/")
     if kind == "album": await start("album", int(ident))
+    elif kind == "playlist": await start("playlist", int(ident))
     elif kind == "radio": await start("radio", int(ident))
     elif kind == "audiobook": await start("audiobook", int(ident), elapsed=audiobook_full(int(ident))["resume_position_ms"] // 1000)
     elif kind == "podcast_episode":
@@ -154,6 +174,10 @@ async def handle_cmd(c, a):
         if mt == "audiobook": return page(GENRES[5:], a)
         return page(GENRES[:5], a)   # default genres only: the spoken-word ones from providers are left out
     if c == "music/albums/album_tracks": return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
+    if c == "music/playlists/library_items": return page(PLAYLISTS, a, "playlists")
+    if c == "music/playlists/playlist_tracks":
+        i = int(a["item_id"]); t = [] if PLAYLISTS[i]["is_dynamic"] else playlist_tracks(i)
+        o = a.get("offset") or 0; return t[o:o + (a.get("limit") or 500)]
     if c == "music/radios/library_items": return page(RADIO, a, "radio")
     if c == "music/podcasts/library_items": return page(PODS, a, "podcasts")
     if c == "music/podcasts/podcast_episodes":
@@ -167,9 +191,9 @@ async def handle_cmd(c, a):
     if c == "player_queues/play_pause":
         Q["state"] = "paused" if Q["state"] == "playing" else "playing"; await push("queue_updated", "player1", dict(Q)); return None
     if c in ("player_queues/next", "player_queues/previous", "player_queues/play_index"):
-        if cur["kind"] != "album": return None
+        if cur["kind"] not in ("album", "playlist"): return None
         k = {"player_queues/next": (Q["current_index"] or 0) + 1, "player_queues/previous": max(0, (Q["current_index"] or 0) - 1)}.get(c, a.get("index"))
-        Q["state"] = "playing"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = album_item(cur["id"], Q["current_index"]); Q["elapsed_time"] = 0
+        Q["state"] = "playing"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], Q["current_index"]); Q["elapsed_time"] = 0
         await push("queue_updated", "player1", dict(Q)); return None
     if c == "player_queues/seek":
         Q["elapsed_time"] = a["position"]; await push("queue_time_updated", "player1", Q["elapsed_time"]); await push("queue_updated", "player1", dict(Q)); return None
