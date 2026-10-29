@@ -5,7 +5,7 @@
 // items, so full details (audiobook chapters) are fetched when an item is opened.
 
 import { hash, norm, sleep } from './util.js';
-import { player, applyRemote, applyTime, applyVolume } from './player.js';
+import { player, applyRemote, applyTime, applyVolume, startClock } from './player.js';
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
 
@@ -207,7 +207,7 @@ export class MABackend {
   }
 
   /* ---------- playback ---------- */
-  start() { this.started = true; if (this.initialQueue) this.applyQueue(this.initialQueue); }
+  start() { this.started = true; startClock(); if (this.initialQueue) this.applyQueue(this.initialQueue); }
   q(command, args = {}) { return this.cmd('player_queues/' + command, { queue_id: this.queueId, ...args }); }
 
   async play(item, k, children) {
@@ -247,7 +247,12 @@ export class MABackend {
     if (!live) { applyRemote(null); return; }
     const mi = it.media_item || {};
     const type = mi.media_type || it.media_type;
-    const base = { elapsed: q.elapsed_time || 0, playing: q.state === 'playing' };
+    const playing = q.state === 'playing';
+    // the position was true when the server last measured it; while playing, add the time since then
+    let elapsed = q.elapsed_time || 0;
+    const age = q.elapsed_time_last_updated ? Date.now() / 1000 - q.elapsed_time_last_updated : 0;
+    if (playing && age > 0 && age < 6 * 3600) elapsed += age * (q.playback_speed || 1);
+    const base = { elapsed, playing };
     if (type === 'podcast_episode') {
       applyRemote({ ...base, item: this.match('podcast', mi.podcast), childUri: mi.uri });
     } else if (type === 'audiobook') {
