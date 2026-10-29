@@ -9,6 +9,7 @@ export const config = {
   server: String(CFG.server || '').replace(/\/+$/, ''),
   token: CFG.token || '',
   playerId: CFG.player_id || '',
+  radioPresets: Array.isArray(CFG.radio_presets) ? CFG.radio_presets : [],   // station names for the preset keys, in order
   speed: +QP.get('speed') || 1,                       // demo playback speed
   browseMs: (+QP.get('browse') || 30) * 1000,         // idle time before a browsed item goes back
 };

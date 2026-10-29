@@ -31,9 +31,11 @@ TR = {}
 
 # ---- radio stations ----
 STATIONS = ["Harbour FM", "Northern Gold", "Jazz Lantern", "Talk Coast", "Copper Rock", "Velvet Soul", "Morning Classics", "Wild Country",
-            "The River", "Quiet Ambient", "Compass News", "Silver Sixties", "Paper Pop", "Slow Lounge", "Midnight Dance", "Weather Radio"]
-RADIO = [{"item_id": str(i), "provider": "library", "media_type": "radio", "name": n, "uri": f"library://radio/{i}", "favorite": i in (0, 2, 5, 9),
-          "metadata": {**imgs(f"r{i}"), "genres": [["Pop", "Jazz", "Talk", "Rock"][i % 4]]}} for i, n in enumerate(STATIONS)]
+            "The River", "Quiet Ambient", "Compass News", "Silver Sixties", "Paper Pop", "Slow Lounge", "Midnight Dance", "Weather Radio",
+            "BBC Radio 1", "BBC Radio 2", "BBC Radio 4", "BBC Radio 6 Music", "KEXP 90.3 FM Seattle"]
+FAVOURITES = {0, 2, 5, 9, 16, 17, 18, 19, 20}
+RADIO = [{"item_id": str(i), "provider": "library", "media_type": "radio", "name": n, "uri": f"library://radio/{i}", "favorite": i in FAVOURITES,
+          "metadata": {**imgs("wide" if n.startswith("KEXP") else f"r{i}"), "genres": [["Pop", "Jazz", "Talk", "Rock"][i % 4]]}} for i, n in enumerate(STATIONS)]
 
 # ---- podcasts ----
 SHOWS = ["Signal & Noise", "Garden Hour", "The Long Wire", "Deep Time", "Old Houses", "Run Report", "Small Hours", "Field Recordings"]
@@ -172,6 +174,9 @@ async def ws_handler(req):
 async def img(req):
     if int(req.query.get("size", "0")) not in (0, 80, 160, 256, 512, 1024): return web.Response(status=400, text="Unsupported size")
     pid = req.match_info["pid"]; h = abs(hash(pid)) % 360
+    if "wide" in pid:   # a station logo that isn't square, like many from Radio Browser
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="70"><rect width="240" height="70" fill="none"/><text x="120" y="56" text-anchor="middle" font-family="Impact,sans-serif" font-size="64" fill="#111">KEXP</text></svg>'
+        return web.Response(text=svg, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="hsl({h},60%,35%)"/><circle cx="32" cy="32" r="18" fill="hsl({(h+150)%360},80%,60%)"/></svg>'
     return web.Response(text=svg, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
 async def cfgjs(req):

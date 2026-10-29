@@ -3,17 +3,12 @@
 // or tap its name) and it tunes in. Used by radio; the valve-radio skin gives it its look.
 
 import { esc, norm } from '../core/util.js';
+import { config } from '../core/config.js';
 import { player, isLoaded, play, stop, setVolume } from '../core/player.js';
 import { styleItem, stageAccent, loadPalette } from './look.js';
 
 const FMIN = 87.5, PPM = 140, DPAD = 880, LOCK = 0.25, SNAP = 0.6, PRESET_KEYS = 7;
 
-// a name short enough for the scale and the keys
-function shortName(name) {
-  let w = String(name).split(/\s+/);
-  while (w.length > 1 && w.join(' ').length > 9) w.pop();
-  return w.join(' ');
-}
 const markOf = name => { const w = String(name).replace(/^(the|radio)\s+/i, '').split(/\s+/); return (w[0] || '?').slice(0, 7); };
 
 export class DialView {
@@ -42,7 +37,8 @@ export class DialView {
     this.fmax = Math.max(108, Math.ceil(((items[n - 1] && items[n - 1].freq) || 100) + 1));
     items.forEach(s => {
       if (!s.pal) styleItem(s);
-      s.label = shortName(s.title); s.mark = s.mark || markOf(s.title);
+      s.label = s.title;   // the scale and the keys wrap long names onto two lines
+      s.mark = s.mark || markOf(s.title);
       if (!s.genre) s.genre = 'Radio';
     });
     this.items = items;
@@ -55,7 +51,12 @@ export class DialView {
   find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }
   tunedIdx() { return player.item && this.index.has(player.item.key) ? this.index.get(player.item.key) : -1; }
   colors(s) { return { bg: s.pal[0], fg: s.pal[1], acc: stageAccent(s.pal) }; }
+  // the preset keys: the stations named in the settings, else favourites, then the rest, up to seven
   presets() {
+    if (config.radioPresets.length) {
+      const named = config.radioPresets.map(n => this.items.findIndex(s => norm(s.title) === norm(n))).filter(i => i >= 0);
+      if (named.length) return [...new Set(named)].slice(0, PRESET_KEYS);
+    }
     const ranked = this.items.map((s, i) => ({ i, r: s.preset || (s.favorite ? 100 : 0) })).filter(x => x.r).sort((a, b) => (a.r === 100) - (b.r === 100) || a.r - b.r);
     const out = ranked.map(x => x.i);
     for (let i = 0; i < this.items.length && out.length < PRESET_KEYS; i++) if (!out.includes(i)) out.push(i);
@@ -75,7 +76,7 @@ export class DialView {
       <div class="d-grille"><div class="d-plate">
         <div class="d-logo idle" data-act="logo"></div>
         <div class="d-info"><div class="d-eye"></div><h1></h1><div class="d-now"></div></div>
-        <div class="d-fr"><span class="d-f">--.-</span><small>MHz</small></div>
+        <div class="d-tube off" title="Tuning indicator"></div>
       </div></div>
       <div class="d-rail"><span>MASS</span></div>
       <div class="d-panel">
@@ -90,7 +91,7 @@ export class DialView {
       </div></div></div>`;
     const q = s => this.root.querySelector(s);
     this.scroll = q('.d-scroll');
-    this.r = { logo: q('.d-logo'), eye: q('.d-eye'), h1: q('h1'), now: q('.d-now'), f: q('.d-f'), empty: q('.d-empty'),
+    this.r = { logo: q('.d-logo'), eye: q('.d-eye'), h1: q('h1'), now: q('.d-now'), tube: q('.d-tube'), empty: q('.d-empty'),
       sts: [...this.root.querySelectorAll('.d-st')], keys: [...this.root.querySelectorAll('.pk')],
       kv: q('.kv .kn'), kvl: q('.kv em'), tk: q('.kt .kn') };
     if (!this.items.length) this.r.empty.textContent = this.ctx.emptyText(this.section);
@@ -108,9 +109,10 @@ export class DialView {
   nearest(f) { let bi = -1, bd = 1e9; this.items.forEach((s, i) => { const d = Math.abs(s.freq - f); if (d < bd) { bd = d; bi = i; } }); return { i: bi, d: bd }; }
   onScroll() {
     const f = FMIN + this.scroll.scrollLeft / PPM;
-    this.r.f.textContent = Math.min(this.fmax, Math.max(FMIN, f)).toFixed(1);
     this.r.tk.style.transform = `rotate(${this.scroll.scrollLeft * 0.4}deg)`;
     const n = this.nearest(f), lock = n.d < LOCK ? n.i : -1;
+    // the magic eye closes as the needle comes onto a station
+    this.r.tube.style.setProperty('--w', (4 + Math.min(1, n.d / SNAP) * 66).toFixed(1) + 'deg');
     if (lock !== this.lock) {
       this.lock = lock; clearTimeout(this.dwell);
       if (lock >= 0 && lock !== this.tunedIdx() && this.user) this.armDwell(lock);
@@ -144,8 +146,14 @@ export class DialView {
     this.r.logo.classList.toggle('idle', !L);
     if (L) {
       const url = this.ctx.backend.imageURL(L, 160);
-      this.r.logo.innerHTML = url ? `<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">`
-        : `<div style="font-size:${L.mark.length <= 2 ? 60 : L.mark.length <= 5 ? 34 : 24}px">${esc(L.mark)}</div>`;
+      const markHTML = `<div style="font-size:${L.mark.length <= 2 ? 60 : L.mark.length <= 5 ? 34 : 24}px">${esc(L.mark)}</div>`;
+      if (this.r.logo.dataset.k !== L.key) {
+        this.r.logo.dataset.k = L.key;
+        this.r.logo.classList.toggle('has-img', !!url);
+        this.r.logo.innerHTML = url ? `<img src="${esc(url)}" alt="">` : markHTML;
+        const img = this.r.logo.querySelector('img');
+        if (img) img.onerror = () => { this.r.logo.classList.remove('has-img'); this.r.logo.innerHTML = markHTML; };
+      }
       this.r.h1.textContent = L.title;
       this.r.eye.textContent = here ? (on ? 'On air · ' : 'Switched off · ') + L.genre : 'Tuning in… · ' + L.genre;
       const st = player.stream;
@@ -154,11 +162,13 @@ export class DialView {
       else if (here) this.r.now.textContent = 'Press a station key to switch on';
       else this.r.now.textContent = 'Hold here to tune in, or tap the logo';
     } else {
+      this.r.logo.dataset.k = ''; this.r.logo.classList.remove('has-img');
       this.r.logo.innerHTML = '<div style="font-size:34px;letter-spacing:.1em">· · ·</div>';
       this.r.h1.textContent = on || T ? 'Tuning…' : 'Radio';
       this.r.eye.textContent = T ? (on ? 'Still on ' + T.title : 'Switched off') : 'Switched off';
       this.r.now.textContent = T && on ? 'Turn the dial back, or find another station' : 'Press a station key, or turn the dial';
     }
+    this.r.tube.classList.toggle('off', !on);
     this.r.sts.forEach((el, i) => { el.classList.toggle('lock', i === this.lock); el.classList.toggle('tuned', i === t && on); });
     this.r.keys.forEach(k => { const v = k.dataset.k; k.classList.toggle('down', v === 'off' ? !on : (on && +v === t)); });
   }
