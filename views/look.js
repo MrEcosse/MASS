@@ -78,8 +78,9 @@ export function loadPalette(url) {
   });
 }
 
-// the symbol at the top of a spine: the genre family's, when known, else an abstract one
-export const glyphOf = a => a.family ? a.family.glyph : GLYPHS[a.glyph];
+// the symbol at the top of a spine: the genre family's, or nothing when the genre isn't known
+// (an abstract shape would look like a genre it isn't)
+export const glyphOf = a => a.family ? a.family.glyph : '';
 
 // "Title (Disc 2)", "Title [CD 2]", "Title - Disc 2 of 3"... -> { base: 'Title', disc: 2 }
 export function discOf(title) {
