@@ -1,0 +1,110 @@
+# MASS architecture review and proposed structure
+
+Status: 29 Oct 2026. The restructure is done; the setup screen, cassettes, more skins and the Pi installer are not.
+
+## Where it is now
+
+The single-file prototype has been split into the layers below (core, sections, views, skins), with no
+change to how it looks. Done so far:
+- One record of what the player is doing (`core/player.js`), so playback survives switching tabs.
+- Albums, podcasts, audiobooks and radio all load from Music Assistant (radio, podcasts and audiobooks
+  tested against the mock server only).
+- Views: shelf and dial. Skins: cd, magazine, paperback, valve-radio.
+
+## Decisions so far
+- Public project: others will install it, so setup must be simple and documented.
+- The display controls one player at a time, but it can be any Music Assistant player.
+- Audio output is the user's choice of DAC and quality, with either a fixed output (into an amp) or a
+  variable one (speakers on the display). This matters for the Sendspin option and for which volume
+  control MASS shows.
+
+## Roadmap items it has to carry
+
+1. Playlists as cassettes, played in a cassette deck with turning reels and a mechanical counter.
+2. Skins per section (e.g. 60s car radio, 1980s hi-fi).
+3. A setup screen: Music Assistant server, target player, player grouping, other preferences.
+4. Optionally run a Sendspin player on the same Pi.
+5. Turning a new Pi 5 into a MASS display with as little technical skill as possible.
+
+## Proposed structure
+
+Four layers, each replaceable without touching the others.
+
+### 1. Core: connection and one source of truth
+- `MAClient`: the single websocket connection, auth, reconnect, command/response, events. The demo backend implements the same interface (keep it: it is what makes testing without a server possible).
+- A media model for every kind of item: `{id, kind: album|playlist|podcast|audiobook|radio, title, subtitle, image, children: tracks|episodes|chapters}`.
+- A player store: what the target player (or group) is playing, position, volume, queue, driven only by Music Assistant events. Views read from it; nothing else holds playback state.
+- Result: the playing item can belong to any section, the now-playing button works across tabs, and switching tab no longer stops playback.
+
+### 2. Sections (what you browse)
+A small registry. Each section declares its data source, sort/grouping, which view it uses, and its default skin.
+
+| Section    | Data from Music Assistant | View   | Default skin |
+|------------|---------------------------|--------|--------------|
+| Albums     | library albums            | shelf  | CD case      |
+| Playlists  | library playlists         | shelf → deck | cassette |
+| Podcasts   | library podcasts          | shelf  | magazine     |
+| Audiobooks | library audiobooks        | shelf  | paperback    |
+| Radio      | library radio stations    | dial   | valve radio  |
+
+Adding a section is mostly configuration. Sections can be switched on/off in settings.
+
+### 3. Views (how you interact)
+Only three interaction models are needed:
+- **Shelf**: spines that open in place to a cover and a list (exists).
+- **Dial**: tuning scale, needle, presets, knobs (exists).
+- **Deck** (new): a playlist opens into a cassette deck. Reel sizes and the counter are computed from position in the playlist (elapsed vs total), so they stay correct after a seek or a skip.
+
+### 4. Skins (how it looks)
+A skin is a folder of CSS plus optional artwork, applied to a view through named parts and CSS variables (`--cabinet`, `.knob`, `.preset-key`, `.dial-window`, `.spine`...). Skins change appearance only, never behaviour. So "60s car radio" is the dial view with chrome push-buttons, and "80s hi-fi" can skin both the dial (tuner) and the deck. Chosen per section in settings.
+
+## Setup screen and settings
+
+- Open it from the bottom strip (a small gear, or long-press on the status text) so it can't be hit by accident.
+- Contents: Music Assistant server, target player, grouping, sections on/off, skin per section, radio preset keys, browse timeout, screen sleep schedule.
+- Typing a URL and a token on a 2560x720 touch bar is painful. Instead, the Pi shows a QR code that opens a setup page on a phone (`http://mass.local:8000/setup`), protected by a short pairing code shown on the display.
+- Grouping: Music Assistant has temporary sync groups (join/unjoin compatible players while playing), permanent sync groups and universal groups (set up in MA). MASS should list existing groups as targets and offer join/unjoin of compatible players. Exact API command names to be checked against the server source when built.
+- Settings are stored by a small local server on the Pi (a `settings.json`), not only in the browser, so they survive a kiosk profile reset and replace `config.js`. The token is held there rather than in a file served to the page.
+
+## Sendspin player on the same Pi
+
+- Feasible. The official `sendspin` package (v9.1.0, 27 Oct 2026) has ARM64 Linux wheels, a daemon mode with a systemd installer, and needs Music Assistant 2.10.7 or newer. A Python audio daemon is light next to Chromium in kiosk mode; the Pi 5 should handle both, to be confirmed on the hardware.
+- Catch: the Pi 5 has no analogue audio jack. Audio has to go over HDMI (only useful if the bar display has speakers), a USB DAC, or an I2S DAC HAT.
+- Benefit: if Sendspin is installed, MASS can default to "this display" as its player, which simplifies setup.
+
+## Making a new Pi into a MASS display
+
+Two stages:
+
+1. **Installer script (first).** User flashes Raspberry Pi OS with Raspberry Pi Imager (which already sets Wi-Fi, hostname and user), then runs one command. It installs the MASS files and local server as a service, sets up the Chromium kiosk to start at boot, sets the 2560x720 display mode and screen blanking, and optionally installs Sendspin. On first boot the display shows the QR-code setup.
+2. **Ready-made image (later).** Build with `rpi-image-gen`, publish through a custom Raspberry Pi Imager repository (users point Imager at our repository URL, Imager's Wi-Fi/hostname options work if the image uses cloud-init), and possibly apply for listing in Imager's community section.
+3. **Updates:** an "update available" notice in settings, pulling tagged releases from GitHub.
+
+## Folder layout (no build step: plain ES modules)
+
+```
+index.html
+config.example.js
+core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  bus.js  util.js
+sections/  index.js                       (the list of sections)
+views/     shelf.js  shelf.css  dial.js  look.js
+skins/     cd/  magazine/  paperback/  valve-radio/   (later: cassette/  car-radio-60s/  hifi-80s/)
+styles/    base.css
+tests/     mock_ma.py  e2e_albums.py  e2e_sections.py
+planned:   views/deck.js   setup/   server/mass_server.py   pi/install.sh
+```
+
+## Suggested order
+
+1. ~~Put the project in a GitHub repository.~~ Done.
+2. ~~Restructure into the layers above without changing the look.~~ Done, with radio, podcasts and audiobooks wired to Music Assistant.
+3. Local server, settings screen and player picker (needed for real use).
+4. Try radio, podcasts and audiobooks on a real server; add playlists.
+5. Playlists and the cassette deck.
+6. Skins.
+7. Pi installer with optional Sendspin; ready-made image later.
+
+## Open questions
+- Fixed versus variable output: when the output is fixed (an amp does the volume), should MASS hide its
+  volume controls, or control the amp through Home Assistant?
+- Which Music Assistant player is "this display" when Sendspin runs on the Pi: picked automatically by name?

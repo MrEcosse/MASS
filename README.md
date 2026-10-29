@@ -1,0 +1,82 @@
+# MASS: Music Assistant Shelf Selector
+
+A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, built for a
+Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, podcasts as magazines,
+audiobooks as paperbacks, and radio stations on the dial of a valve radio.
+
+> Status: early. It works with a real Music Assistant server for albums; radio, podcasts and audiobooks
+> are wired up and tested against a mock server but not yet against a real one. No setup screen yet.
+
+## What it does
+- **Albums, Podcasts, Audiobooks:** tap a spine and it swings open to the cover and its list (tracks,
+  episodes newest first, or chapters). Tapping only browses; music starts from the play button, the cover,
+  or a row. Podcast skip buttons go back 15 s / forward 30 s; audiobook skip buttons move between chapters,
+  and an audiobook resumes where you left it.
+- **Radio:** a valve radio. Stations are printed along a glowing tuning scale. Drag the dial (or the tuning
+  knob) and rest on a station to tune in, tap a station's name, or press a preset key (your favourite stations
+  come first). The plate shows what the station says is on now. Off stops it.
+- **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs
+  doesn't stop playback, and the button in the bottom strip jumps back to what's playing. Something started
+  from your phone shows up by itself, unless you're in the middle of browsing.
+- A browsed item that isn't played goes back after 30 seconds without a touch.
+
+## Try it on a PC
+MASS is a set of plain files with no build step, but browsers only run its modules over http, so serve the folder:
+
+```
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Then open `http://localhost:8000/?demo` for the demo library, or create `config.js` (below) and open
+`http://localhost:8000/` for your own Music Assistant.
+
+## Connect to Music Assistant
+1. In Music Assistant, open your profile and create a long-lived token.
+2. `cp config.example.js config.js` and fill in `server` (e.g. `http://homeassistant.local:8095`), `token`,
+   and optionally `player_id` (otherwise the player that's playing, or the first available one, is used).
+   `config.js` is ignored by git, so your token isn't committed.
+
+## Setup on the Pi (manual for now; an installer is planned)
+1. Copy the folder to the Pi, e.g. `~/mass`, and create `config.js` as above.
+2. Serve it locally, bound to localhost so the token isn't exposed on your network:
+   `python3 -m http.server 8000 --bind 127.0.0.1 --directory ~/mass`
+3. Open it full screen: `chromium --kiosk --noerrdialogs --disable-infobars http://localhost:8000`
+   (`chromium-browser` on older Raspberry Pi OS).
+4. Run steps 2 and 3 at boot (a systemd service for the server, an autostart entry for Chromium).
+
+If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS display settings, or add
+`video=HDMI-A-1:2560x720@60` to `/boot/firmware/cmdline.txt`.
+
+## URL options
+`?demo` demo library · `?speed=10` faster demo playback · `?browse=5` seconds before a browsed item goes back (default 30) ·
+`?section=podcasts` start on a section (`albums`, `podcasts`, `audiobooks`, `radio`) · `?open=12` open item 12 of it ·
+`?tune=3` tune station 3 (with `?section=radio`).
+
+## How the code is organised
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadmap.
+
+| Folder | What's in it |
+|---|---|
+| `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
+| `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
+| `views/` | How you interact: `shelf.js` (spines that open) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
+| `skins/` | How each view looks: `cd`, `magazine`, `paperback`, `valve-radio` (a stylesheet and, for shelf skins, generated covers) |
+| `styles/` | The stage, bottom strip and messages |
+| `tests/` | A mock Music Assistant server and end-to-end tests |
+
+## Tests
+Needs Python with `aiohttp` and `playwright`:
+
+```
+python3 tests/mock_ma.py 8097 &
+python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing button, the browse timeout, remote playback
+python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
+```
+
+Restart the mock between runs (it keeps its playback state).
+
+## Tested / not tested
+Tested in desktop Chromium against the mock server, which follows the message shapes of the Music Assistant
+client and server (login, paged summary listings, album tracks, podcast episodes, audiobook chapters and resume,
+radio stream titles, queue events, playback started elsewhere). Albums have also been used against a real server.
+Not yet tested: radio, podcasts and audiobooks against a real server; a Pi; a touch panel.

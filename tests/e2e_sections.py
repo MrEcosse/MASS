@@ -1,0 +1,81 @@
+"""End-to-end tests for radio, podcasts and audiobooks against tests/mock_ma.py.
+Start the mock first (python3 tests/mock_ma.py 8097), then: python3 tests/e2e_sections.py [port]"""
+import asyncio, json, sys, urllib.request
+from playwright.async_api import async_playwright
+PORT = sys.argv[1] if len(sys.argv) > 1 else '8097'
+BASE = 'http://127.0.0.1:' + PORT
+def log(): return json.load(urllib.request.urlopen(BASE + '/_test/log'))
+def last(name): return ([a for c, a in log() if c == name] or [None])[-1]
+def cnt(name): return sum(1 for c, a in log() if c == name)
+ok = True
+def check(label, cond, extra=''):
+    global ok; ok &= bool(cond); print(('PASS ' if cond else 'FAIL ') + label, extra)
+P = "({kind:MASS.player.item&&MASS.player.item.kind,title:MASS.player.item&&MASS.player.item.title,index:MASS.player.index,elapsed:Math.round(MASS.player.elapsed),playing:MASS.player.playing,active:MASS.active})"
+OPEN = '.shelf.active .book.open '
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 2560, 'height': 720})
+        errs = []
+        pg.on('console', lambda m: errs.append(m.text) if m.type in ('error', 'warning') and 'ERR_TUNNEL' not in m.text and 'fonts.g' not in m.text else None)
+        pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+        await pg.goto(BASE + '/app/index.html?browse=3'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1000)
+        counts = await pg.evaluate("Object.fromEntries([...MASS.views].map(([k,v])=>[k,v.count]))")
+        check('every section loads from Music Assistant', counts == {'albums': 620, 'podcasts': 8, 'audiobooks': 6, 'radio': 16}, counts)
+
+        # ---- radio ----
+        await pg.click('#modes button[data-m=radio]'); await pg.wait_for_timeout(800)
+        keys = await pg.evaluate("[...document.querySelectorAll('.dial-view .pk span')].map(s=>s.textContent)")
+        check('favourite stations are on the preset keys', all(k in keys for k in ['Harbour', 'Jazz', 'Velvet', 'Quiet']), keys)
+        await pg.locator('.dial-view .pk >> nth=0').click(); await pg.wait_for_timeout(1500)
+        pm = last('player_queues/play_media'); s = await pg.evaluate(P)
+        check('preset key plays the station', pm and pm['media'].startswith('library://radio/') and s['kind'] == 'radio' and s['playing'], (pm, s))
+        now1 = await pg.text_content('.dial-view .d-now'); h1 = await pg.text_content('.dial-view h1')
+        check('plate shows the station and what is on', h1 == s['title'] and 'Amber Morning' in now1, (h1, now1))
+        await pg.wait_for_timeout(5500); now2 = await pg.text_content('.dial-view .d-now')
+        check('now playing follows the station', now2 != now1 and len(now2) > 3, now2)
+        await pg.locator('.dial-view .pk.off').click(); await pg.wait_for_timeout(800)
+        s = await pg.evaluate(P); check('Off stops the radio', cnt('player_queues/stop') >= 1 and s['kind'] is None, s)
+
+        # ---- podcasts ----
+        await pg.click('#modes button[data-m=podcasts]'); await pg.wait_for_timeout(700)
+        await pg.locator('.shelf.active .book >> nth=0').click(); await pg.wait_for_timeout(1600)
+        nums = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row .n em')].slice(0,3).map(e=>+e.textContent)")
+        check('episodes are listed newest first', nums == sorted(nums, reverse=True) and nums[0] > nums[1], nums)
+        played = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row.played').length"); check('played episodes are marked', played == 2, played)
+        title = await pg.evaluate("(()=>{const v=MASS.views.get('podcasts');return v.items[v.open].title})()")
+        await pg.locator(OPEN + '.row >> nth=1').click(); await pg.wait_for_timeout(1500)
+        pm = last('player_queues/play_media'); s = await pg.evaluate(P)
+        check('episode row plays that episode', pm and 'podcast_episode' in pm['media'], pm)
+        check('the playing episode is matched back to its podcast', s['kind'] == 'podcast' and s['title'] == title and s['index'] == 1, s)
+        cls = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row')[1].className"); check('the playing episode is highlighted', 'now' in cls, cls)
+        await pg.locator(OPEN + '[data-act=next]').click(); await pg.wait_for_timeout(600)
+        sk = last('player_queues/seek'); check('forward button seeks 30 seconds on', sk and sk['position'] >= 30, sk)
+
+        # ---- audiobooks ----
+        await pg.click('#modes button[data-m=audiobooks]'); await pg.wait_for_timeout(700)
+        s = await pg.evaluate(P); check('switching tab keeps the podcast playing', s['kind'] == 'podcast' and s['playing'], s)
+        await pg.locator('.shelf.active .book >> nth=0').click(); await pg.wait_for_timeout(1600)
+        rows = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row').length"); check('chapters are listed', rows >= 10, rows)
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
+        pm = last('player_queues/play_media'); s = await pg.evaluate(P)
+        check('play resumes the book where it was left (chapter 3)', pm and 'audiobook' in pm['media'] and s['kind'] == 'audiobook' and s['index'] == 2, (pm, s))
+        starts = await pg.evaluate("MASS.player.children.map(c=>c.start)")
+        await pg.locator(OPEN + '.row >> nth=5').click(); await pg.wait_for_timeout(800)
+        sk = last('player_queues/seek'); s = await pg.evaluate(P)
+        check('a chapter row seeks to that chapter', sk and abs(sk['position'] - starts[5]) <= 1 and s['index'] == 5, (sk, s))
+        await pg.locator(OPEN + '[data-act=next]').click(); await pg.wait_for_timeout(800)
+        sk = last('player_queues/seek'); check('next goes to the next chapter', sk and abs(sk['position'] - starts[6]) <= 1, sk)
+
+        # ---- something started from a phone, while the screen is idle ----
+        await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(500)
+        await pg.click('#modes button[data-m=albums]'); await pg.wait_for_timeout(3500)
+        urllib.request.urlopen(BASE + '/_test/play?uri=library://radio/3'); await pg.wait_for_timeout(2000)
+        s = await pg.evaluate(P); h1 = await pg.text_content('.dial-view h1')
+        check('a station started elsewhere brings up the radio', s['kind'] == 'radio' and s['active'] == 'radio' and h1 == 'Talk Coast', (s, h1))
+
+        print('console problems:', [e for e in errs if 'config.js' not in e])
+        print('ALL OK' if ok else 'SOME FAILED')
+        await b.close()
+
+asyncio.run(main())

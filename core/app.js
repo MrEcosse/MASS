@@ -1,0 +1,190 @@
+// MASS (Music Assistant Shelf Selector): start-up and the frame around the views.
+//
+// The app owns: the backend, one view per section, the section switch and the bottom strip,
+// the "now playing" button, the browse timeout, and fitting the 2560x720 stage to the screen.
+// It does not own playback state (core/player.js) or how a section looks (views/, skins/).
+//
+// URL options: ?demo  force the demo library   ?speed=10  faster demo playback
+//   ?browse=5  seconds before a browsed item goes back (default 30)
+//   ?section=podcasts  start on a section (albums, podcasts, audiobooks, radio)   ?open=12  open item 12 of it
+//   older forms still work: ?podcasts&pod=3  ?audiobooks&book=3  ?radio&tune=3
+
+import { config, QP } from './config.js';
+import { bus } from './bus.js';
+import { norm } from './util.js';
+import { player, attachBackend, stop } from './player.js';
+import { DemoBackend } from './backend-demo.js';
+import { MABackend } from './backend-ma.js';
+import { SECTIONS, sectionForKind } from '../sections/index.js';
+import { loadSkinCSS } from '../skins/index.js';
+import { ShelfView } from '../views/shelf.js';
+import { DialView } from '../views/dial.js';
+import { stageAccent } from '../views/look.js';
+
+const VIEWS = { shelf: ShelfView, dial: DialView };
+const $ = id => document.getElementById(id);
+const stage = $('stage'), glow = $('glow'), msgEl = $('msg'), toastEl = $('toast'), pill = $('nowpill');
+
+const backend = config.demo ? DemoBackend : new MABackend(config);
+attachBackend(backend);
+
+/* ---------- screen helpers ---------- */
+let scale = 1;
+function fit() {
+  scale = Math.min(innerWidth / 2560, innerHeight / 720);
+  stage.style.transform = `translate(${(innerWidth - 2560 * scale) / 2}px,${(innerHeight - 720 * scale) / 2}px) scale(${scale})`;
+}
+addEventListener('resize', fit); fit();
+
+function showMsg(title, body) { msgEl.innerHTML = `<div><b></b><span></span></div>`; msgEl.querySelector('b').textContent = title; msgEl.querySelector('span').textContent = body || ''; msgEl.classList.add('on'); }
+function hideMsg() { msgEl.classList.remove('on'); }
+let toastTimer = 0;
+function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 3500); }
+let statusText = '';
+function setStatus(ok, text) { $('status').classList.toggle('bad', !ok); if (text) statusText = text; $('statusText').textContent = ok ? statusText : text; }
+function setGlow(colour) { if (colour) { stage.style.setProperty('--glow', colour); glow.classList.add('on'); } else glow.classList.remove('on'); }
+function act(fn) { return Promise.resolve().then(fn).catch(e => toast(String(e && e.message || e))).finally(renderAll); }
+
+let lastActive = Date.now();
+const touch = () => { lastActive = Date.now(); };
+['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, touch, { passive: true, capture: true }));
+
+const ctx = {
+  stage, letters: $('letters'), backend, toast, touch, act, setGlow, scale: () => scale,
+  emptyText: sec => config.demo ? 'Nothing here' : `No ${sec.label.toLowerCase()} in your Music Assistant library yet`,
+};
+
+/* ---------- sections and views ---------- */
+const views = new Map();      // section id -> view
+let active = null;            // the section on screen
+const viewOf = sec => views.get(sec.id);
+const itemsOf = kind => { const s = sectionForKind(kind); const v = s && views.get(s.id); return v ? v.items : []; };
+backend.items = itemsOf;
+
+function setSection(id) {
+  const sec = SECTIONS.find(s => s.id === id); if (!sec || sec === active) return;
+  if (active) viewOf(active).deactivate();
+  active = sec;
+  document.body.dataset.view = sec.view;
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === id));
+  viewOf(sec).activate();
+  const v = viewOf(sec);
+  setStatus(true, backend.label + ' · ' + v.count + ' ' + sec.noun);
+  updatePill();
+}
+
+/* ---------- the now playing button ---------- */
+function updatePill() {
+  const it = player.item;
+  // on the radio dial the dial itself shows the station
+  if (!it || (active && active.kind === 'radio' && it.kind === 'radio')) { pill.hidden = true; pill.dataset.k = ''; return; }
+  pill.hidden = false;
+  if (pill.dataset.k !== it.key) {
+    const img = pill.querySelector('img'), sec = sectionForKind(it.kind), v = sec && views.get(sec.id);
+    pill.dataset.k = it.key;
+    const gen = v && v.generatedCover ? v.generatedCover(it) : '';
+    img.onerror = () => { img.onerror = null; img.src = gen; };
+    img.src = backend.imageURL(it, 80) || gen;
+    pill.querySelector('.np-t').textContent = it.title; pill.querySelector('.np-a').textContent = it.artist || '';
+    if (it.pal) pill.style.setProperty('--ia', stageAccent(it.pal));
+  }
+  pill.classList.toggle('playing', player.playing);
+  const sec = sectionForKind(it.kind);
+  pill.classList.toggle('here', !!(sec && active === sec && viewOf(sec).open === viewOf(sec).playIdx?.()));
+}
+pill.addEventListener('click', () => {
+  touch();
+  const sec = player.item && sectionForKind(player.item.kind); if (!sec) return;
+  setSection(sec.id); viewOf(sec).showPlaying();
+});
+
+/* ---------- keeping up with the player ---------- */
+function renderAll() { if (active) viewOf(active).render(); updatePill(); }
+bus.on('player', renderAll);
+bus.on('time', () => { if (active) viewOf(active).renderTime(); });
+bus.on('volume', () => { for (const v of views.values()) v.renderVolume(); });
+bus.on('toast', toast);
+bus.on('status', s => setStatus(s.ok, s.text));
+bus.on('player-changed', ({ prev }) => {
+  for (const v of views.values()) v.onPlayerChanged(prev);
+  // something else started playing (from a phone, say): show it, unless you are in the middle of something
+  const sec = player.item && sectionForKind(player.item.kind);
+  if (sec && active && sec !== active && Date.now() - lastActive > config.browseMs && !viewOf(active).isBrowsing()) {
+    setSection(sec.id); viewOf(sec).showPlaying();
+  }
+  renderAll();
+});
+
+// a browsed item that is not played goes back after a while without a touch
+setInterval(() => {
+  if (!active) return;
+  const v = viewOf(active);
+  if (!v.isBrowsing()) return;
+  const idle = Date.now() - lastActive;
+  if (idle >= config.browseMs) {
+    touch();
+    const sec = player.item && sectionForKind(player.item.kind);
+    if (sec) { if (sec !== active) { v.closeOpen?.(false); setSection(sec.id); } viewOf(sec).showPlaying(); }
+    else { v.closeOpen?.(false); v.render(); }
+  } else v.hint(Math.max(0, Math.ceil((config.browseMs - idle) / 1000)));
+}, 1000);
+
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { touch(); setSection(b.dataset.m); } });
+addEventListener('keydown', e => { if (active) viewOf(active).key(e); });
+
+/* ---------- start-up ---------- */
+function buildModes() {
+  $('modes').innerHTML = SECTIONS.map(s => `<button data-m="${s.id}">${s.label}</button>`).join('');
+}
+
+async function boot() {
+  showMsg('Opening the shelf', config.demo ? 'Loading the demo library' : 'Connecting to Music Assistant…');
+  try { await backend.connect(); }
+  catch (err) {
+    showMsg("Can't reach Music Assistant", String(err && err.message || err) + '\n\nTrying again in a few seconds.');
+    setTimeout(boot, 5000); return;
+  }
+  buildModes();
+  for (const sec of SECTIONS) {
+    loadSkinCSS(sec.skin);
+    if (!views.has(sec.id)) views.set(sec.id, new VIEWS[sec.view](sec, ctx));
+  }
+  // load every section (in parallel); one failing section doesn't stop the others
+  const results = await Promise.allSettled(SECTIONS.map(s => backend.loadLibrary(s.kind)));
+  results.forEach((r, i) => {
+    const sec = SECTIONS[i];
+    if (r.status === 'rejected') console.warn('Could not load ' + sec.label + ':', r.reason);
+    viewOf(sec).setItems(r.status === 'fulfilled' ? r.value : []);
+  });
+  hideMsg();
+  setSection(startSection());
+  backend.start();
+  openFromURL();
+}
+
+function startSection() {
+  if (QP.has('section')) return QP.get('section');
+  for (const id of ['podcasts', 'audiobooks', 'radio']) if (QP.has(id)) return id;
+  return 'albums';
+}
+function openFromURL() {
+  const v = viewOf(active);
+  const n = ['open', 'pod', 'book'].map(k => QP.get(k)).find(x => x != null);
+  if (n != null && v.openItem) setTimeout(() => v.openItem(Math.min(v.count - 1, +n || 0)), 300);
+  if (QP.has('tune') && v.tune) setTimeout(() => v.tune(Math.min(v.count - 1, +QP.get('tune') || 0)), 300);
+}
+
+// console helper: massDebug('all about eve') tests that item's artwork
+window.massDebug = window.spineDebug = async q => {
+  const all = [...views.values()].flatMap(v => v.items);
+  const a = q ? all.find(x => norm(x.title + ' ' + x.artist).includes(norm(q))) : (player.item || all[0]);
+  if (!a) return 'no matching item';
+  const url = backend.imageURL(a, 600);
+  const test = (u, cors) => new Promise(res => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; const t0 = performance.now();
+    im.onload = () => res('ok ' + im.naturalWidth + 'x' + im.naturalHeight + ' in ' + Math.round(performance.now() - t0) + 'ms'); im.onerror = () => res('failed'); im.src = u; });
+  return { item: a.title, kind: a.kind, artist: a.artist, image: a.image, url, plainLoad: url ? await test(url, false) : 'no url', corsLoad: url ? await test(url, true) : 'no url' };
+};
+// for the automated tests
+window.MASS = { player, views, get active() { return active && active.id; }, setSection, stop };
+
+boot();
