@@ -8,7 +8,7 @@ window.MASS_CONFIG = {
   token: 'PASTE_TOKEN_HERE',
   // Optional. The player to control (its player_id). Leave empty to pick the playing or first available player.
   player_id: '',
-  // Optional. Up to seven radio stations for the preset keys, by name, in order. Every station is still on the dial.
-  // Leave empty to use your favourite stations. (This will move to the settings screen.)
+  // Optional. Stations to start the radio preset keys with, by name, in order (up to seven). Only used until
+  // you save a station on a key: tune to it and hold the key down. Every station is still on the dial.
   radio_presets: []   // e.g. ['BBC Radio 2', 'BBC Radio 4', 'BBC Radio 6 Music', 'KEXP 90.3 FM Seattle']
 };

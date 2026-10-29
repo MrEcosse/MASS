@@ -4,10 +4,11 @@
 
 import { esc, norm } from '../core/util.js';
 import { config } from '../core/config.js';
+import { getSetting, setSetting } from '../core/settings.js';
 import { player, isLoaded, play, stop, setVolume } from '../core/player.js';
 import { styleItem, stageAccent, loadPalette } from './look.js';
 
-const FMIN = 87.5, PPM = 140, DPAD = 880, LOCK = 0.25, SNAP = 0.6, PRESET_KEYS = 7;
+const FMIN = 87.5, PPM = 140, DPAD = 880, LOCK = 0.25, SNAP = 0.6, PRESET_KEYS = 7, HOLD_MS = 800;
 
 const markOf = name => { const w = String(name).replace(/^(the|radio)\s+/i, '').split(/\s+/); return (w[0] || '?').slice(0, 7); };
 
@@ -51,16 +52,49 @@ export class DialView {
   find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }
   tunedIdx() { return player.item && this.index.has(player.item.key) ? this.index.get(player.item.key) : -1; }
   colors(s) { return { bg: s.pal[0], fg: s.pal[1], acc: stageAccent(s.pal) }; }
-  // the preset keys: the stations named in the settings, else favourites, then the rest, up to seven
-  presets() {
-    if (config.radioPresets.length) {
-      const named = config.radioPresets.map(n => this.items.findIndex(s => norm(s.title) === norm(n))).filter(i => i >= 0);
-      if (named.length) return [...new Set(named)].slice(0, PRESET_KEYS);
+  /* ---------- preset keys: hold a key to save the station you're tuned to ---------- */
+  // each key holds { key, title } or null. Saved choices win; otherwise radio_presets from config.js,
+  // otherwise (demo only) the demo's presets; otherwise the keys start blank.
+  loadSlots() {
+    let slots = getSetting('radio.presets');
+    if (!Array.isArray(slots)) {
+      slots = Array(PRESET_KEYS).fill(null);
+      const pick = s => s ? { key: s.key, title: s.title } : null;
+      if (config.radioPresets.length)
+        config.radioPresets.slice(0, PRESET_KEYS).forEach((n, i) => { slots[i] = pick(this.items.find(s => norm(s.title) === norm(n))); });
+      else if (config.demo)
+        this.items.forEach(s => { if (s.preset >= 1 && s.preset <= PRESET_KEYS) slots[s.preset - 1] = pick(s); });
     }
-    const ranked = this.items.map((s, i) => ({ i, r: s.preset || (s.favorite ? 100 : 0) })).filter(x => x.r).sort((a, b) => (a.r === 100) - (b.r === 100) || a.r - b.r);
-    const out = ranked.map(x => x.i);
-    for (let i = 0; i < this.items.length && out.length < PRESET_KEYS; i++) if (!out.includes(i)) out.push(i);
-    return out.slice(0, PRESET_KEYS).sort((a, b) => (this.items[a].preset || 99) - (this.items[b].preset || 99) || a - b);
+    this.slots = Array.from({ length: PRESET_KEYS }, (_, i) => slots[i] || null);
+  }
+  // the station on a key, or -1 (matched by id, then by name in case the library was rebuilt)
+  slotIdx(n) {
+    const sl = this.slots && this.slots[n]; if (!sl) return -1;
+    if (this.index.has(sl.key)) return this.index.get(sl.key);
+    return this.items.findIndex(s => norm(s.title) === norm(sl.title));
+  }
+  keysHTML() {
+    return this.slots.map((_, n) => {
+      const i = this.slotIdx(n);
+      return i >= 0 ? `<button class="pk" data-k="${n}"><u></u><span>${esc(this.items[i].label)}</span></button>`
+        : `<button class="pk empty" data-k="${n}" aria-label="Empty key: hold to save the tuned station"><u></u><span></span></button>`;
+    }).join('') + `<button class="pk off down" data-k="off"><u></u><span>Off</span></button>`;
+  }
+  renderKeys() {
+    const box = this.root.querySelector('.d-keys'); if (!box) return;
+    box.innerHTML = this.keysHTML();
+    this.r.keys = [...box.querySelectorAll('.pk')];
+    this.update();
+  }
+  saveSlot(n) {
+    const t = this.tunedIdx(), i = t >= 0 ? t : this.lock;
+    if (i < 0) { this.ctx.toast('Tune to a station first, then hold a key to save it'); return; }
+    const s = this.items[i];
+    this.slots[n] = { key: s.key, title: s.title };
+    setSetting('radio.presets', this.slots);
+    this.renderKeys();
+    const el = this.r.keys[n]; if (el) { el.classList.add('saved'); setTimeout(() => el.classList.remove('saved'), 1600); }
+    this.ctx.toast(`Saved ${s.title} to key ${n + 1}`);
   }
 
   xOf(f) { return DPAD + (f - FMIN) * PPM; }
@@ -70,8 +104,8 @@ export class DialView {
     const W = DPAD * 2 + (this.fmax - FMIN) * PPM;
     let nums = ''; for (let f = Math.ceil(FMIN); f <= this.fmax; f++) nums += `<span class="d-n" style="left:${this.xOf(f)}px">${f}</span>`;
     const sts = this.items.map((s, i) => `<div class="d-st" data-i="${i}" style="left:${this.xOf(s.freq)}px;--dc:${s.pal[0]}"><b>${esc(s.label)}</b><i></i></div>`).join('');
-    const keys = this.presets().map(i => `<button class="pk" data-k="${i}"><u></u><span>${esc(this.items[i].label)}</span></button>`).join('')
-      + `<button class="pk off down" data-k="off"><u></u><span>Off</span></button>`;
+    this.loadSlots();
+    const keys = this.keysHTML();
     this.root.innerHTML = `<div class="d-cab"><div class="d-body">
       <div class="d-grille"><div class="d-plate">
         <div class="d-logo idle" data-act="logo"></div>
@@ -170,7 +204,7 @@ export class DialView {
     }
     this.r.tube.classList.toggle('off', !on);
     this.r.sts.forEach((el, i) => { el.classList.toggle('lock', i === this.lock); el.classList.toggle('tuned', i === t && on); });
-    this.r.keys.forEach(k => { const v = k.dataset.k; k.classList.toggle('down', v === 'off' ? !on : (on && +v === t)); });
+    this.r.keys.forEach(k => { const v = k.dataset.k; k.classList.toggle('down', v === 'off' ? !on : (on && t >= 0 && this.slotIdx(+v) === t)); });
   }
   render() { this.update(); }
   renderTime() {}
@@ -198,8 +232,10 @@ export class DialView {
       const k = e.target.closest('.pk');
       if (k) {
         ctx.touch();
-        if (k.dataset.k === 'off') { if (player.playing && this.tunedIdx() >= 0) ctx.act(() => stop()); }
-        else this.tune(+k.dataset.k);
+        if (this.held) { this.held = false; return; }   // that press was a hold, which saved the station
+        if (k.dataset.k === 'off') { if (player.playing && this.tunedIdx() >= 0) ctx.act(() => stop()); return; }
+        const i = this.slotIdx(+k.dataset.k);
+        if (i >= 0) this.tune(i); else ctx.toast('Hold this key to save the station you are tuned to');
         return;
       }
       if (e.target.closest('[data-act=logo]')) {
@@ -208,6 +244,15 @@ export class DialView {
         else if (t >= 0 && this.lock === t) ctx.act(() => stop());
       }
     });
+    // hold a preset key to save the tuned station on it
+    const endHold = () => { clearTimeout(this.holdT); this.holdT = 0; };
+    root.addEventListener('pointerdown', e => {
+      const k = e.target.closest('.pk'); if (!k || k.dataset.k === 'off') return;
+      this.held = false; endHold();
+      this.holdT = setTimeout(() => { this.holdT = 0; this.held = true; this.saveSlot(+k.dataset.k); }, HOLD_MS);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => root.addEventListener(ev, e => { if (ev !== 'pointerleave' || e.target.closest?.('.pk')) endHold(); }, true));
+    root.addEventListener('contextmenu', e => { if (e.target.closest('.d-keys')) e.preventDefault(); });
     // knobs: drag sideways (or up/down) to turn them
     root.addEventListener('pointerdown', e => {
       const k = e.target.closest('.d-knob');
