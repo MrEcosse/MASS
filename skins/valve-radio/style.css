@@ -25,7 +25,7 @@
 .d-logo img{position:absolute;left:9px;top:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:contain}
 .d-info{flex:1;min-width:0}
 .d-eye{font-family:var(--mono);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#a98a52;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.d-info h1{font-family:var(--display);font-weight:700;font-size:54px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f6e3b8;text-shadow:0 0 22px rgba(240,169,62,.45)}
+.d-info h1{font-family:var(--display);font-weight:700;font-size:54px;line-height:1.2;padding-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f6e3b8;text-shadow:0 0 22px rgba(240,169,62,.45)}
 .d-now{font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a98a52;height:34px;margin-top:2px}
 .d-now b{color:#f2e6cc;font-weight:700;margin-right:12px}
 .d-now em{font-style:normal;color:var(--da)}
