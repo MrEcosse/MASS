@@ -4,7 +4,8 @@
 
 import { esc, fmt, norm, lum } from '../core/util.js';
 import { player, isLoaded, childElapsed, childDuration, play, jump, next, prev, seek, toggle, stop, setVolume } from '../core/player.js';
-import { styleItem, stageAccent, loadPalette, GLYPHS } from './look.js';
+import { styleItem, stageAccent, loadPalette, glyphOf, discOf } from './look.js';
+import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
 
 const SW = 50, GAP = 2, PAD = 48, OPEN_W = 1500;
@@ -45,9 +46,13 @@ export class ShelfView {
   /* ---------- items ---------- */
   setItems(items) {
     const sec = this.section;
+    this.groupSets(items);
     items.forEach(a => { styleItem(a); this.skin.restyle?.(a); a._sort = sec.sort(a); a._letter = letterOf(sec.letter(a)); });
     items.sort((x, y) => x._sort.localeCompare(y._sort));
-    items.forEach((a, i) => { a.cat = this.skin.catalogue(a, i); a._w = Math.round(this.skin.spineWidth ? this.skin.spineWidth(a) : SW); });
+    items.forEach((a, i) => { a.cat = a._set && a._set[0] !== a ? '' : this.skin.catalogue(a, i); a._w = Math.round(this.skin.spineWidth ? this.skin.spineWidth(a) : SW); });
+    // the discs of a set share the first disc's catalogue number, with the disc number added
+    items.forEach(a => { if (a._set && a._set[0] !== a) a.cat = (a._set[0].cat || '') + '/' + (a._set.indexOf(a) + 1); });
+    if (items.some(a => a._set && a._set[0] === a)) items.forEach(a => { if (a._set && a._set[0] === a) a.cat += '/1'; });
     // where each spine starts on the shelf (spines can differ in width)
     this.x = []; let x = 0;
     items.forEach((a, i) => { this.x[i] = x; x += a._w + GAP; });
@@ -55,6 +60,23 @@ export class ShelfView {
     this.index = new Map(items.map((a, i) => [a.key, i]));
     this.build(); this.buildLetters(); this.updateLetter();
     if (this.skin.tag) this.loadCounts();
+  }
+  // albums released as several discs ("Title (Disc 1)", "Title (Disc 2)") share one spine design and colours
+  groupSets(items) {
+    if (this.section.kind !== 'album') return;
+    const groups = new Map();
+    for (const a of items) {
+      const { base, disc } = discOf(a.title);
+      const key = norm(base) + '|' + norm(a.artist);
+      a._disc = disc;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(a);
+    }
+    for (const [key, g] of groups) {
+      if (g.length < 2 || !g.some(a => a._disc)) continue;
+      g.sort((x, y) => x._disc - y._disc);
+      g.forEach(a => { a._set = g; a.styleSeed = hash(key); a.pal = null; });
+    }
   }
   get count() { return this.items.length; }
   find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }
@@ -77,17 +99,20 @@ export class ShelfView {
 
   spineHTML(a) {
     if (this.skin.tile) return this.skin.tile(a, this.ctx.backend.imageURL(a, 512));   // face-out (newsstand)
-    const [fam, w] = a.font, n = a.artist.length + a.title.length;
+    // a disc of a set shows the set's title, and its disc number under the symbol
+    const title = a._set ? discOf(a.title).base : a.title;
+    const [fam, w] = a.font, n = a.artist.length + title.length;
     const k = Math.min(1.15, (a._w || SW) / SW);   // wider spines can take slightly bigger type
     let body = '', fs;
     if (a.v === 0) { fs = Math.max(13, Math.min(23 * k, 455 / (n * w + 4)));
-      body = `<div class="s-txt"><div><span class="a">${esc(a.artist)}</span> <span class="t">${esc(a.title)}</span></div></div>`; }
-    else if (a.v === 1) { fs = Math.max(12, Math.min(17 * k, 455 / (Math.max(a.artist.length, a.title.length) * w + 1)));
-      body = `<div class="s-txt"><div class="a">${esc(a.artist)}</div><div class="t">${esc(a.title)}</div></div>`; }
-    else { fs = Math.max(14, Math.min(26 * k, 400 / (a.title.length * w + 1)));
-      body = `<div class="s-t">${esc(a.title)}</div><div class="s-a">${esc(a.artist)}</div>`; }
+      body = `<div class="s-txt"><div><span class="a">${esc(a.artist)}</span> <span class="t">${esc(title)}</span></div></div>`; }
+    else if (a.v === 1) { fs = Math.max(12, Math.min(17 * k, 455 / (Math.max(a.artist.length, title.length) * w + 1)));
+      body = `<div class="s-txt"><div class="a">${esc(a.artist)}</div><div class="t">${esc(title)}</div></div>`; }
+    else { fs = Math.max(14, Math.min(26 * k, 400 / (title.length * w + 1)));
+      body = `<div class="s-t">${esc(title)}</div><div class="s-a">${esc(a.artist)}</div>`; }
     return `<div class="spine v${a.v}${a.bar ? ' topbar' : ''} ${this.skin.spineClass}" style="font-family:${fam};font-size:${fs.toFixed(1)}px">` +
-      `<div class="s-logo"><svg viewBox="0 0 28 28" fill="currentColor">${GLYPHS[a.glyph]}</svg></div>` +
+      `<div class="s-logo"${a.family ? ` title="${esc(a.family.label)}"` : ''}><svg viewBox="0 0 28 28" fill="currentColor">${glyphOf(a)}</svg></div>` +
+      (a._set ? `<div class="s-disc" aria-label="Disc ${a._disc || 1}">${a._disc || 1}</div>` : '') +
       `<div class="s-body">${body}</div>` +
       `<div class="s-cat"><i></i><span>${esc(a.cat)}</span></div></div>`;
   }
@@ -111,9 +136,21 @@ export class ShelfView {
   pumpPalettes() {
     while (this.palActive < 3 && this.palQueue.length) {
       const i = this.palQueue.shift(), a = this.items[i]; this.palActive++;
-      loadPalette(this.ctx.backend.imageURL(a, 64)).then(p => { if (p) { a.pal = p; this.setColors(i); } })
+      loadPalette(this.ctx.backend.imageURL(a, 64)).then(p => {
+        if (!p) return;
+        for (const m of a._set || [a]) { m.pal = p; m.palDone = true; const k = this.index.get(m.key); if (k != null) this.setColors(k); }
+      })
         .finally(() => { this.palActive--; this.pumpPalettes(); });
     }
+  }
+
+  // genre families arrive after the shelf is drawn: swap in their symbols
+  refreshGlyphs() {
+    this.items.forEach((a, i) => {
+      const logo = this.books[i] && this.books[i].querySelector('.s-logo'); if (!logo) return;
+      logo.querySelector('svg').innerHTML = glyphOf(a);
+      if (a.family) logo.title = a.family.label;
+    });
   }
 
   // face-out skins show an episode count: fetch each item's list in the background, two at a time
@@ -222,7 +259,7 @@ export class ShelfView {
     const total = kids.reduce((s, t) => s + (t.dur || 0), 0);
     info.style.setProperty('--ia', stageAccent(a.pal));
     const lim = sec.long ? 60 : 12, shown = kids.slice(0, lim);
-    const bits = []; if (a.year) bits.push(a.year); bits.push(kids.length + ' ' + sec.unit);
+    const bits = []; if (a.year) bits.push(a.year); if (a.family) bits.push(a.family.label); bits.push(kids.length + ' ' + sec.unit);
     if (total) bits.push(total >= 7200 ? (total / 3600).toFixed(1) + ' hrs' : Math.round(total / 60) + ' min');
     const pod = sec.kind === 'podcast';
     info.innerHTML =

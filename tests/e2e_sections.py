@@ -23,6 +23,18 @@ async def main():
         counts = await pg.evaluate("Object.fromEntries([...MASS.views].map(([k,v])=>[k,v.count]))")
         check('every section loads from Music Assistant', counts == {'albums': 620, 'podcasts': 8, 'audiobooks': 6, 'radio': 21}, counts)
 
+        # ---- genre symbols and multi-disc sets ----
+        await pg.wait_for_timeout(1500)
+        fam = await pg.evaluate("(()=>{const v=MASS.views.get('albums');return v.items.slice(0,20).map(a=>a.family&&a.family.id)})()")
+        check('albums get a genre family from Music Assistant', all(fam), fam[:6])
+        logo = await pg.evaluate("document.querySelector('.shelf.active .book .s-logo').getAttribute('title')")
+        check('the spine symbol says its genre', logo in ('Rock', 'Jazz', 'Classical', 'Electronic', 'Hip hop & R&B'), logo)
+        books = await pg.evaluate("MASS.views.get('audiobooks').items.map(a=>[a.title,a.family&&a.family.id])")
+        check('audiobooks with a genre get a family, the rest keep an abstract symbol', sum(1 for t, f in books if f) == 3 and {f for t, f in books if f} == {'crime', 'scifi', 'history'}, books)
+        sets = await pg.evaluate("(()=>{const v=MASS.views.get('albums');const d=v.items.filter(a=>/Lantern Years/.test(a.title));return d.map(a=>({t:a.title,v:a.v,font:a.font[0],glyph:a.glyph,pal:a.pal.join(),cat:a.cat}))})()")
+        same = len(sets) == 2 and all(sets[0][k] == sets[1][k] for k in ('v', 'font', 'glyph', 'pal'))
+        check('both discs of a set share one spine design', same and sets[0]['cat'].endswith('/1') and sets[1]['cat'].endswith('/2'), sets)
+
         # ---- radio ----
         await pg.click('#modes button[data-m=radio]'); await pg.wait_for_timeout(800)
         KEYS = "[...document.querySelectorAll('.dial-view .pk span')].map(s=>s.textContent)"

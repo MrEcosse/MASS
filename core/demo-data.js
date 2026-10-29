@@ -2,7 +2,7 @@
 
 export const DEMO_ARTISTS = [
   ["Alder & Vane", ["Slow Weather", "Lantern Years"]], ["Bellwether", ["Copper Hours", "Salt and Signal", "Small Hours Radio"]],
-  ["Calloway Drive", ["Night Freight", "Motel Aurora"]], ["Dust Cartographers", ["Maps of Nowhere", "The Long Way Down", "Parallel Roads"]],
+  ["Calloway Drive", ["Night Freight", "Motel Aurora"]], ["Dust Cartographers", ["Maps of Nowhere", "The Long Way Down", "Parallel Roads (Disc 1)", "Parallel Roads (Disc 2)"]],
   ["Eastbound Ferries", ["Harbour Lights"]], ["Fenwick Hall", ["Winter Rooms", "Open Windows"]],
   ["Gilded Static", ["Neon Gospel", "Afterimage", "Signal Bloom"]], ["Hollow Pines", ["Cedar Smoke", "Under the Canopy"]],
   ["Ivy Marlow", ["Paper Planets"]], ["Jessamy Kane", ["Quiet Fire", "Tidewater"]], ["Kite Season", ["Windward", "Low Sun High Fences"]],

@@ -117,3 +117,5 @@
 .row.played{color:#6f685e}
 .shelf>.empty{margin:auto;align-self:center;font-family:var(--mono);font-size:22px;letter-spacing:.05em;color:var(--mute)}
 .info h1.two{font-size:44px;line-height:1.16}
+.s-disc{flex:none;align-self:center;width:24px;height:24px;margin:-6px 0 6px;border-radius:50%;border:2px solid var(--sac);color:var(--sac);
+  display:grid;place-items:center;font:700 13px/1 var(--mono)}
