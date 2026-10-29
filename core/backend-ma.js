@@ -153,13 +153,19 @@ export class MABackend {
     let changed = false;
     for (const a of items) if (!a.family && a.genres) { a.family = familyOf(kind, a.genres); changed = changed || !!a.family; }
     if (items.every(a => a.family)) return changed;
-    const genres = [];
-    try {
+    // ask for every genre used by this media type (a plain listing returns only Music Assistant's
+    // default music genres, which leaves out audiobook genres); older servers don't know media_type
+    const listGenres = async args => {
+      const out = [];
       for (let off = 0; ; off += PAGE) {
-        const page = await this.cmd('music/genres/library_items', { limit: PAGE, offset: off });
-        genres.push(...(page || [])); if (!page || page.length < PAGE) break;
+        const page = await this.cmd('music/genres/library_items', { ...args, limit: PAGE, offset: off });
+        out.push(...(page || [])); if (!page || page.length < PAGE) break;
       }
-    } catch (e) { return changed; }
+      return out;
+    };
+    let genres;
+    try { genres = await listGenres({ media_type: kind }); }
+    catch (e) { try { genres = await listGenres({}); } catch (e2) { return changed; } }
     const ids = new Map();
     for (const g of genres) {
       const f = familyOf(kind, [g.name, g.translation_key, ...(g.genre_aliases || [])]);
@@ -176,6 +182,8 @@ export class MABackend {
         }
       } catch (e) { /* this server can't filter by genre */ break; }
     }
+    const n = items.filter(a => a.family).length;
+    console.info(`Genres: ${genres.length} ${kind} genres in Music Assistant; ${n} of ${items.length} ${kind}s have a genre symbol`);
     return changed;
   }
 

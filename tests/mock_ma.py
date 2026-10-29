@@ -148,7 +148,11 @@ async def handle_cmd(c, a):
         if a.get("token") != "testtoken": raise ValueError("bad token")
         return {"ok": True}
     if c == "music/albums/library_items": return page(genre_filter(ALB, a, ALBUM_GENRE), a)
-    if c == "music/genres/library_items": return page(GENRES, a)
+    if c == "music/genres/library_items":
+        mt = a.get("media_type")
+        if mt == "album": return page(GENRES[:5], a)
+        if mt == "audiobook": return page(GENRES[5:], a)
+        return page(GENRES[:5], a)   # default genres only: the spoken-word ones from providers are left out
     if c == "music/albums/album_tracks": return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
     if c == "music/radios/library_items": return page(RADIO, a, "radio")
     if c == "music/podcasts/library_items": return page(PODS, a, "podcasts")
