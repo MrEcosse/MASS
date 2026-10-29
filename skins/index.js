@@ -5,11 +5,13 @@
 import * as cd from './cd/cover.js';
 import * as magazine from './magazine/cover.js';
 import * as paperback from './paperback/cover.js';
+import * as newsstand from './newsstand/cover.js';
 
 export const SKINS = {
   'cd':          { name: 'CD case',     view: 'shelf', css: 'skins/cd/style.css',          spineClass: 'cd',  cover: cd.cover,        catalogue: cd.catalogue },
   'magazine':    { name: 'Magazine',    view: 'shelf', css: 'skins/magazine/style.css',    spineClass: 'mag', cover: magazine.cover,  catalogue: magazine.catalogue },
   'paperback':   { name: 'Paperback',   view: 'shelf', css: 'skins/paperback/style.css',   spineClass: 'pb',  cover: paperback.cover, catalogue: paperback.catalogue, spineWidth: paperback.spineWidth, restyle: paperback.restyle },
+  'newsstand':   { name: 'Newsstand',   view: 'shelf', css: 'skins/newsstand/style.css',   spineClass: 'tile', cover: newsstand.cover, catalogue: newsstand.catalogue, spineWidth: newsstand.spineWidth, tile: newsstand.tile, art: newsstand.abstractArt },
   'valve-radio': { name: 'Valve radio', view: 'dial',  css: 'skins/valve-radio/style.css' },
 };
 

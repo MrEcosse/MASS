@@ -75,6 +75,7 @@ export class ShelfView {
   }
 
   spineHTML(a) {
+    if (this.skin.tile) return this.skin.tile(a, this.ctx.backend.imageURL(a, 512));   // face-out (newsstand)
     const [fam, w] = a.font, n = a.artist.length + a.title.length;
     const k = Math.min(1.15, (a._w || SW) / SW);   // wider spines can take slightly bigger type
     let body = '', fs;
@@ -331,6 +332,12 @@ export class ShelfView {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); cancelAnimationFrame(this.anim); el.scrollLeft += e.deltaY; }
     }, { passive: false });
     el.addEventListener('scroll', () => this.updateLetter(), { passive: true });
+    // face-out artwork that fails to load gets generated art instead
+    el.addEventListener('error', e => {
+      const img = e.target; if (!img.matches || !img.matches('.t-art img') || img.dataset.fell) return;
+      const b = img.closest('.book'); img.dataset.fell = '1';
+      if (b && this.skin.art) img.src = this.skin.art(this.items[+b.dataset.i]);
+    }, true);
   }
   key(e) {
     if (this.open < 0) return;
