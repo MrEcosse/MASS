@@ -58,7 +58,7 @@ function radioNow(st, n) {
 
 export const DemoBackend = {
   label: 'Living room · demo library',
-  async connect() {},
+  async connect() { startTicker(); },
   async loadLibrary(kind) {
     return { album: albums, podcast: podcasts, audiobook: audiobooks, radio: radios }[kind]?.() || [];
   },
@@ -86,9 +86,15 @@ function go(dir) {
   bus.emit('player');
 }
 
-// the pretend player moves time on
-let radioTick = 0;
-setInterval(() => {
+// the pretend player moves time on. It runs only when the demo backend is the one in use: with
+// Music Assistant, time and now-playing come from the server alone.
+let radioTick = 0, ticking = false;
+function startTicker() {
+  if (ticking) return;
+  ticking = true;
+  setInterval(tick, 250);
+}
+function tick() {
   const it = player.item;
   if (!it || !player.playing || player.seeking) return;
   const dt = .25 * config.speed;
@@ -111,4 +117,4 @@ setInterval(() => {
     }
   }
   bus.emit('time');
-}, 250);
+}
