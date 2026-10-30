@@ -1,2 +1,2 @@
 cd C:\Users\simon\OneDrive\Documents\GitHub\MASS
-python3 serve.py
+python3 serve.py 8000 --bind 127.0.0.1
