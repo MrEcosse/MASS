@@ -1,7 +1,7 @@
 # MASS architecture review and proposed structure
 
-Status: 30 Oct 2026. The restructure and the cassettes (playlists) are done; the setup screen, more skins and the Pi
-installer are not.
+Status: 30 Oct 2026. The restructure, the cassettes (playlists) and the settings (phone setup and display) are done;
+volume/amp control, grouping, more skins and the Pi installer are not.
 
 ## Where it is now
 
@@ -27,7 +27,7 @@ change to how it looks. Done so far:
 
 1. ~~Playlists as cassettes, played in a cassette deck with turning reels and a mechanical counter.~~ Done (30 Oct 2026).
 2. Skins per section (e.g. 60s car radio, 1980s hi-fi).
-3. A setup screen: Music Assistant server, target player, player grouping, other preferences.
+3. ~~A setup screen: Music Assistant server, target player, other preferences.~~ Done (30 Oct 2026); grouping later.
 4. Optionally run a Sendspin player on the same Pi.
 5. Turning a new Pi 5 into a MASS display with as little technical skill as possible.
 
@@ -67,23 +67,32 @@ A skin is a folder of CSS plus optional artwork, applied to a view through named
 
 ## Setup screen and settings
 
-- Open it from the bottom strip (a small gear, or long-press on the status text) so it can't be hit by accident.
-- Contents: Music Assistant server, target player, grouping, sections on/off, skin per section, radio preset keys, browse timeout, screen sleep schedule.
-- **Volume:** choose *variable* (MASS's volume controls drive the Music Assistant player) or *fixed* (the player
-  outputs at a fixed level). With fixed output, optionally pick a Home Assistant entity (an amp's `media_player`)
-  and MASS's volume controls drive that instead.
-- **Home Assistant connection:** MASS talks to Home Assistant directly (decided 29 Oct 2026), because Music
-  Assistant is unlikely to know about an external amp. Settings hold the Home Assistant URL and a long-lived token
-  (separate from the Music Assistant one), list the `media_player` entities to pick the amp from, and MASS sets
-  its volume (and mute) through Home Assistant's websocket API. To check when built: that a browser page served
-  from the Pi can open Home Assistant's websocket with a token, as other wall-panel dashboards do.
-- **This device:** when Sendspin is installed on the Pi, its player is tied to MASS by the name the installer gives it
-  (stored in the settings), and the player list shows it as "This device" rather than its raw name.
-- **Radio preset keys:** pick up to seven stations for the keys; every station stays on the dial (for now `radio_presets`
-  in `config.js`).
-- Typing a URL and a token on a 2560x720 touch bar is painful. Instead, the Pi shows a QR code that opens a setup page on a phone (`http://mass.local:8000/setup`), protected by a short pairing code shown on the display.
-- Grouping: Music Assistant has temporary sync groups (join/unjoin compatible players while playing), permanent sync groups and universal groups (set up in MA). MASS should list existing groups as targets and offer join/unjoin of compatible players. Exact API command names to be checked against the server source when built.
-- Settings are stored by a small local server on the Pi (a `settings.json`), not only in the browser, so they survive a kiosk profile reset and replace `config.js`. The token is held there rather than in a file served to the page.
+Built (30 Oct 2026), in two parts:
+
+- **On a phone (QR code), for anything that needs typing or is set once:** the Music Assistant address and token
+  (pasted: MASS never handles a password), which Music Assistant players this display may control, which one is
+  "This device", sections on/off, the browse time, and an optional PIN for the display's settings. The page
+  (`setup/index.html`) is served by `serve.py` to the network, and its API only answers with the one-time code from the
+  QR code (30 minutes from last use; a new code replaces the old one). It is never sent the token back.
+- **On the display (hold the gear), by touch:** which of the allowed players to control (switches live), sections
+  on/off, browse time, clearing radio keys, the QR code again, and About. Locked by the PIN when one is set.
+- **First start:** with no Music Assistant connection, the display shows the QR code full screen and carries on by
+  itself once the phone has saved one.
+- **Storage:** `serve.py` keeps `settings.json` next to itself (mode 0600, gitignored) and serves it only to the
+  display (`/api/settings`). The display reports its players and connection back (`/api/report`) so the phone page can
+  list them. It checks `/api/rev` every few seconds and follows changes made on the phone (a new connection reloads).
+- **Upgrading:** a `config.js` from before, and radio keys kept in the browser, are moved into `settings.json` the first
+  time. Started without `serve.py`, MASS still runs from `config.js`, with settings read-only.
+
+Still to do here:
+- **Volume:** *variable* (MASS's volume controls drive the Music Assistant player) or *fixed* (the player outputs at a
+  fixed level), optionally with a Home Assistant entity (an amp's `media_player`) driven instead. MASS talks to Home
+  Assistant directly (decided 29 Oct 2026), with its own Home Assistant address and long-lived token, set on the phone.
+- **Grouping** (left for later, 30 Oct 2026): only some players can be grouped with others. Music Assistant has
+  temporary sync groups, permanent sync groups and universal groups; MASS should list existing groups and offer
+  join/unjoin of compatible players, with the exact API checked against the server source when built.
+- **Skin per section**, once there are alternatives to choose from; best chosen on the display, where you see it.
+- **Screen sleep schedule**, and a settings backup/restore on the phone page.
 
 ## Sendspin player on the same Pi
 
@@ -134,22 +143,25 @@ Two stages:
 
 ```
 index.html
-config.example.js
-core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  bus.js  util.js  sources.js
+serve.py   MASS's server: files, settings.json, the phone setup page and its API
+config.example.js                         (only for running without serve.py)
+core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  settings.js  bus.js  util.js  sources.js  version.js
 sections/  index.js                       (the list of sections)
-views/     shelf.js  shelf.css  deck.js  dial.js  look.js
+views/     shelf.js  shelf.css  deck.js  dial.js  look.js  settings.js
 skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/   (later: car-radio-60s/  hifi-80s/)
-styles/    base.css
+styles/    base.css  settings.css
+setup/     index.html                     (the phone setup page)
 fonts/     the typefaces, served with MASS (Fontsource, SIL Open Font License)
-tests/     mock_ma.py  e2e_albums.py  e2e_sections.py
-planned:   setup/   server/mass_server.py   pi/install.sh
+vendor/    qrcode.js                      (QR codes; qrcode-generator, MIT)
+tests/     mock_ma.py  test_serve.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py
+planned:   pi/install.sh
 ```
 
 ## Suggested order
 
 1. ~~Put the project in a GitHub repository.~~ Done.
 2. ~~Restructure into the layers above without changing the look.~~ Done, with radio, podcasts and audiobooks wired to Music Assistant.
-3. Local server, settings screen and player picker (needed for real use).
+3. ~~Local server, settings screen and player picker (needed for real use).~~ Done (30 Oct 2026); amp volume and grouping to follow.
 4. ~~Try radio, podcasts and audiobooks on a real server; add playlists.~~ Done.
 5. ~~Playlists and the cassette deck.~~ Done.
 6. Skins.

@@ -9,7 +9,7 @@
 //   ?section=podcasts  start on a section (albums, podcasts, audiobooks, radio)   ?open=12  open item 12 of it
 //   older forms still work: ?podcasts&pod=3  ?audiobooks&book=3  ?radio&tune=3
 
-import { config, QP } from './config.js';
+import { config, QP, loadSettings, reportToServer, settingsRev, saveSettings } from './config.js';
 import { bus } from './bus.js';
 import { norm } from './util.js';
 import { player, attachBackend, stop } from './player.js';
@@ -22,13 +22,13 @@ import { DialView } from '../views/dial.js';
 import { DeckView } from '../views/deck.js';
 import { stageAccent } from '../views/look.js';
 import { tierBadge } from './sources.js';
+import { SettingsPanel, showFirstRun } from '../views/settings.js';
 
 const VIEWS = { shelf: ShelfView, dial: DialView, deck: DeckView };
 const $ = id => document.getElementById(id);
 const stage = $('stage'), glow = $('glow'), msgEl = $('msg'), toastEl = $('toast'), pill = $('nowpill');
 
-const backend = config.demo ? DemoBackend : new MABackend(config);
-attachBackend(backend);
+let backend = null;   // made once the settings are loaded (see boot)
 
 /* ---------- screen helpers ---------- */
 let scale = 1;
@@ -52,7 +52,7 @@ const touch = () => { lastActive = Date.now(); };
 ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, touch, { passive: true, capture: true }));
 
 const ctx = {
-  stage, letters: $('letters'), backend, toast, touch, act, setGlow, scale: () => scale,
+  stage, letters: $('letters'), backend: null, toast, touch, act, setGlow, scale: () => scale,
   emptyText: sec => config.demo ? 'Nothing here' : `No ${sec.label.toLowerCase()} in your Music Assistant library yet`,
 };
 
@@ -61,7 +61,12 @@ const views = new Map();      // section id -> view
 let active = null;            // the section on screen
 const viewOf = sec => views.get(sec.id);
 const itemsOf = kind => { const s = sectionForKind(kind); const v = s && views.get(s.id); return v ? v.items : []; };
-backend.items = itemsOf;
+function makeBackend() {
+  backend = config.demo ? DemoBackend : new MABackend(config);
+  attachBackend(backend);
+  backend.items = itemsOf;
+  ctx.backend = backend;
+}
 
 function setSection(id) {
   const sec = visible().find(s => s.id === id); if (!sec || sec === active) return;
@@ -152,16 +157,30 @@ addEventListener('keydown', e => { if (active) viewOf(active).key(e); });
 
 /* ---------- start-up ---------- */
 // only sections that have something in them get a button (albums always, so there is a shelf to show)
-const visible = () => SECTIONS.filter(s => s.id === 'albums' || viewOf(s).count > 0);
+// (and that aren't turned off in the settings; if everything would be hidden, albums stay)
+const shown = s => !(config.settings && config.settings.sections && config.settings.sections[s.id] === false);
+const visible = () => {
+  const v = SECTIONS.filter(s => shown(s) && (s.id === 'albums' || viewOf(s).count > 0));
+  return v.length ? v : SECTIONS.filter(s => s.id === 'albums');
+};
 function buildModes() {
   $('modes').innerHTML = visible().map(s => `<button data-m="${s.id}">${s.label}</button>`).join('');
 }
 
 async function boot() {
+  if (!backend) {
+    await loadSettings();
+    // nothing set up yet: the QR code for the phone setup, until it is done
+    if (config.firstRun) { showFirstRun(stage); return; }
+    makeBackend();
+  }
   showMsg('Opening the shelf', config.demo ? 'Loading the demo library' : 'Connecting to Music Assistant…');
   try { await backend.connect(); }
   catch (err) {
-    showMsg("Can't reach Music Assistant", String(err && err.message || err) + '\n\nTrying again in a few seconds.');
+    const why = String(err && err.message || err);
+    reportToServer({ players: [], status: { connected: false, error: why } });
+    showMsg("Can't reach Music Assistant", why + '\n\nTrying again in a few seconds.' + (config.hasServer ? ' (Hold the gear to change the setup.)' : ''));
+    if (!panel && config.hasServer) panel = new SettingsPanel(stage, $('strip'), app);
     setTimeout(boot, 5000); return;
   }
   for (const sec of SECTIONS) {
@@ -186,9 +205,51 @@ async function boot() {
   const want = startSection();
   setSection(visible().some(s => s.id === want) ? want : 'albums');
   backend.start();
+  if (!panel) panel = new SettingsPanel(stage, $('strip'), app);
+  report();
+  if (config.hasServer && !followT) followT = setInterval(follow, 3000);
   wasOffline = !player.online;
   if (!player.online) toast(backend.playerName + ' is offline. The shelves still work; playback comes back with the player.');
   openFromURL();
+}
+
+/* ---------- settings ---------- */
+let panel = null, followT = 0;
+const app = {
+  get backend() { return backend; }, views, toast, act, touch,
+  applySettings,   // after the display's own settings change
+};
+// tell MASS's server which players there are and how the connection is, for the phone setup page
+function report() {
+  if (!backend || !config.hasServer) return;
+  reportToServer({ players: (backend.players || []).map(p => ({ id: p.id, name: p.name, available: p.available, provider: p.provider })),
+    status: { connected: true, player: backend.queueId, online: player.online } });
+}
+bus.on('players', () => { report(); if (panel) panel.refresh(); });
+bus.on('online', () => report());
+// sections and browse time take effect at once
+function applySettings() {
+  buildModes();
+  if (active && !visible().includes(active)) { const first = visible()[0]; if (active) viewOf(active).deactivate(); active = null; setSection(first.id); }
+  else if (active) document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === active.id));
+}
+// settings changed from the phone: follow them (a new Music Assistant connection means starting again)
+async function follow() {
+  let rev; try { rev = await settingsRev(); } catch (e) { return; }
+  if (rev === config.settings.rev) return;
+  const old = config.settings;
+  let s; try { s = await fetch('api/settings', { cache: 'no-store' }).then(r => r.json()); } catch (e) { return; }
+  if (s.ma.server !== old.ma.server || s.ma.token !== old.ma.token) { location.reload(); return; }
+  Object.assign(config.settings, s);
+  if (!QP.has('browse')) config.browseMs = (s.browseSeconds || 30) * 1000;
+  applySettings();
+  // the player in use may no longer be allowed, or the phone chose another, or "This device" changed
+  const ok = backend.allowed ? backend.allowed() : [];
+  const want = s.player && ok.some(p => p.id === s.player) ? s.player : (ok.some(p => p.id === backend.queueId) ? backend.queueId : (ok[0] && ok[0].id));
+  if (want && want !== backend.queueId) await act(() => backend.setPlayer(want));
+  else if (backend.players) { const p = backend.players.find(x => x.id === backend.queueId); if (p) { backend.playerName = backend.nameOf(p); showStatus(); } }
+  if (panel) panel.refresh();
+  report();
 }
 
 function startSection() {
@@ -214,6 +275,6 @@ window.massDebug = window.spineDebug = async q => {
   return { item: a.title, kind: a.kind, artist: a.artist, image: a.image, url, plainLoad: url ? await test(url, false) : 'no url', corsLoad: url ? await test(url, true) : 'no url' };
 };
 // for the automated tests
-window.MASS = { player, views, get active() { return active && active.id; }, setSection, stop };
+window.MASS = { player, views, config, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
 
 boot();

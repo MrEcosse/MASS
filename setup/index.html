@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>MASS setup</title>
+<style>
+  :root{--bg:#f6f3ee;--card:#fff;--ink:#1d1b18;--mute:#6f675d;--line:#e4ded5;--acc:#c27a12;--acc-ink:#fff;--bad:#b3261e;--good:#2e7d32;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root{--bg:#121110;--card:#1c1a17;--ink:#f2ede5;--mute:#a79e91;--line:#2f2a24;--acc:#f0a93e;--acc-ink:#1a1206;--bad:#ff8a80;--good:#81c784;color-scheme:dark}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px 48px}
+  header{max-width:640px;margin:0 auto;padding:22px 0 10px}
+  header h1{font-size:26px;margin:0}
+  header p{margin:4px 0 0;color:var(--mute)}
+  main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  h2{font-size:18px;margin:0 0 12px}
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  input[type=text],input[type=url],input[type=password],input[type=number],select{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+  .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+  button{font:inherit;font-weight:600;padding:11px 18px;border-radius:10px;border:0;background:var(--acc);color:var(--acc-ink);cursor:pointer}
+  button.plain{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .status{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--bg);margin-top:12px}
+  .status.good{color:var(--good)} .status.bad{color:var(--bad)}
+  .pl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .pl:last-child{border-bottom:0}
+  .pl small{display:block;color:var(--mute)}
+  .pl .me{font-size:14px;color:var(--mute);display:flex;gap:6px;align-items:center;white-space:nowrap}
+  input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--acc)}
+  .sw{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .sw:last-child{border-bottom:0}
+  .saved{color:var(--good);font-size:14px;opacity:0;transition:opacity .3s}
+  .saved.on{opacity:1}
+  .gone{text-align:center;padding:60px 20px}
+  ol{padding-left:20px;margin:6px 0}
+  code{font-family:ui-monospace,monospace;font-size:.92em}
+</style>
+</head>
+<body>
+<header><h1>MASS setup</h1><p>Settings for this display. They are saved on the display itself.</p></header>
+<main id="main"><section><p>Loading…</p></section></main>
+<template id="t-main">
+  <section id="ma">
+    <h2>Music Assistant</h2>
+    <label for="server">Address</label>
+    <input id="server" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://homeassistant.local:8095">
+    <p class="hint">The address you open Music Assistant at, with its port (8095 for the Home Assistant add-on).</p>
+    <label for="token">Token</label>
+    <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a long-lived token">
+    <p class="hint" id="token-hint">In Music Assistant open your profile and create a long-lived token, then paste it here. Consider a separate
+      Music Assistant user for the display, with the User role. You can revoke the token there at any time.</p>
+    <div class="row"><button id="save-ma">Save and connect</button><span class="saved" id="saved-ma">Saved</span></div>
+    <div class="status" id="status">…</div>
+  </section>
+  <section id="players">
+    <h2>Players</h2>
+    <p class="hint" style="margin-top:0">Tick the players this display may control. Choose "This device" for the player that is this display's own
+      (it is then listed first, under that name).</p>
+    <div id="player-list"></div>
+    <div class="row"><button id="save-players">Save players</button><span class="saved" id="saved-players">Saved</span></div>
+  </section>
+  <section id="display">
+    <h2>Display</h2>
+    <div id="sections"></div>
+    <label for="browse">A browsed item goes back after</label>
+    <select id="browse"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+    <div class="row"><button id="save-display">Save</button><span class="saved" id="saved-display">Saved</span></div>
+  </section>
+  <section id="lock">
+    <h2>PIN for the settings</h2>
+    <p class="hint" style="margin-top:0" id="pin-state"></p>
+    <label for="pin">New PIN (4 to 8 digits)</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8">
+    <div class="row"><button id="save-pin">Set PIN</button><button class="plain" id="clear-pin">Remove PIN</button><span class="saved" id="saved-pin">Saved</span></div>
+    <p class="hint">Forgotten it? Run <code>python3 serve.py --reset-pin</code> on the display.</p>
+  </section>
+</template>
+<script>
+(() => {
+  const SECTIONS = [['albums', 'Albums'], ['playlists', 'Playlists'], ['podcasts', 'Podcasts'], ['audiobooks', 'Audiobooks'], ['radio', 'Radio']];
+  const code = new URLSearchParams(location.search).get('k') || '';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let state = null, built = false, playersSig = '', timer = 0;
+
+  async function api(body) {
+    const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { gone(j.error); throw new Error(j.error); }
+    if (!r.ok) throw new Error(j.error || 'Something went wrong');
+    return j;
+  }
+  function gone(msg) {
+    $('main').innerHTML = `<section class="gone"><h2>Scan the code again</h2><p>${esc(msg || 'This setup link has expired.')}</p>
+      <p class="hint">On the display: hold the gear at the bottom right, choose Phone setup, and scan the new code.</p></section>`;
+    clearInterval(timer); timer = 0;
+  }
+  function flash(id) { const el = $('saved-' + id); el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1800); }
+  async function save(id, body) {
+    try { state = await api(body); flash(id); render(); }
+    catch (e) { if (state) alert(e.message); }
+  }
+
+  function render() {
+    if (!built) {
+      $('main').innerHTML = $('t-main').innerHTML; built = true;
+      $('server').value = state.ma.server || '';
+      $('browse').value = String(state.browseSeconds || 30);
+      $('sections').innerHTML = SECTIONS.map(([id, label]) => `<div class="sw"><span>${label}</span><input type="checkbox" data-section="${id}" aria-label="Show ${label}"></div>`).join('');
+      document.querySelectorAll('[data-section]').forEach(c => { c.checked = !(state.sections && state.sections[c.dataset.section] === false); });
+      $('save-ma').onclick = () => {
+        const server = $('server').value.trim(), token = $('token').value.trim();
+        if (!server) return alert('Enter the Music Assistant address');
+        if (!token && !state.ma.tokenSet) return alert('Paste a token');
+        save('ma', { ma: { server, token } }).then(() => { $('token').value = ''; });
+      };
+      $('save-players').onclick = () => {
+        const ticks = [...document.querySelectorAll('[data-allow]')];
+        const allowed = ticks.filter(c => c.checked).map(c => c.dataset.allow);
+        if (ticks.length && !allowed.length) return alert('Tick at least one player');
+        const me = document.querySelector('[name=me]:checked');
+        save('players', { players: { allowed: ticks.length && allowed.length === ticks.length ? null : allowed, thisDevice: me && me.value ? me.value : null } });
+      };
+      $('save-display').onclick = () => {
+        const sections = {}; document.querySelectorAll('[data-section]').forEach(c => { sections[c.dataset.section] = c.checked; });
+        if (!Object.values(sections).some(Boolean)) return alert('Leave at least one section on');
+        save('display', { sections, browseSeconds: +$('browse').value });
+      };
+      $('save-pin').onclick = () => { const p = $('pin').value.trim(); if (!/^\d{4,8}$/.test(p)) return alert('A PIN is 4 to 8 digits'); save('pin', { pin: p }).then(() => { $('pin').value = ''; }); };
+      $('clear-pin').onclick = () => save('pin', { pin: '' });
+    }
+    $('token').placeholder = state.ma.tokenSet ? 'Saved (paste a new one to change it)' : 'Paste a long-lived token';
+    $('pin-state').textContent = state.pinSet ? 'The settings on the display are locked with a PIN.' : 'No PIN: anyone at the display can open the settings.';
+    // what the display says about its connection
+    const rep = state.report || {}, st = rep.status, age = rep.at ? Date.now() / 1000 - rep.at : 1e9, el = $('status');
+    el.className = 'status';
+    if (!state.configured) el.textContent = 'Not connected yet: enter the address and token.';
+    else if (!st || age > 600) el.textContent = 'Waiting for the display to connect…';
+    else if (st.connected) { el.classList.add('good'); el.textContent = `Connected · ${(rep.players || []).length} players in Music Assistant`; }
+    else { el.classList.add('bad'); el.textContent = 'The display could not connect: ' + (st.error || 'unknown error'); }
+    // the players (only redrawn when the list changes, so ticks in progress aren't lost)
+    const players = rep.players || [], sig = JSON.stringify(players.map(p => [p.id, p.name, p.available])) + JSON.stringify(state.players);
+    if (sig !== playersSig) {
+      playersSig = sig;
+      const allowed = state.players.allowed, me = state.players.thisDevice;
+      $('player-list').innerHTML = players.length ? players.map(p => `<div class="pl">
+          <input type="checkbox" data-allow="${esc(p.id)}" ${!allowed || allowed.includes(p.id) ? 'checked' : ''} aria-label="Use ${esc(p.name)}">
+          <div>${esc(p.name)}<small>${esc(p.provider || '')}${p.available ? '' : ' · offline'}${state.player === p.id ? ' · in use' : ''}</small></div>
+          <label class="me"><input type="radio" name="me" value="${esc(p.id)}" ${me === p.id ? 'checked' : ''}>This device</label></div>`).join('')
+        + `<div class="pl"><span></span><div class="hint" style="margin:0">No player is this display's own</div><label class="me"><input type="radio" name="me" value="" ${me ? '' : 'checked'}>None</label></div>`
+        : '<p class="hint">The players appear here once the display has connected to Music Assistant.</p>';
+    }
+  }
+
+  async function refresh() { try { state = await api(); render(); } catch (e) { /* shown already */ } }
+  if (!code) gone('This page needs the code from the QR code on the display.');
+  else { refresh(); timer = setInterval(refresh, 3000); }
+})();
+</script>
+</body>
+</html>
