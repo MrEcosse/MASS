@@ -4,8 +4,9 @@ A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar 
 Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
-> Status: early. It works with a real Music Assistant server for albums; radio, podcasts and audiobooks
-> are wired up and tested against a mock server but not yet against a real one. No setup screen yet.
+> Status (30 Oct 2026): early, but in daily use. Albums, playlists (the cassette deck), podcasts, audiobooks and
+> radio all work with a real Music Assistant server. There is no setup screen yet (settings go in `config.js`), and
+> no Pi installer.
 
 ## What it does
 - **Album spines** end in a colour bar for each source the album is on (light blue Music Assistant, green Spotify, grey
@@ -150,5 +151,6 @@ Restart the mock between runs (it keeps its playback state).
 ## Tested / not tested
 Tested in desktop Chromium against the mock server, which follows the message shapes of the Music Assistant
 client and server (login, paged summary listings, album tracks, podcast episodes, audiobook chapters and resume,
-radio stream titles, queue events, playback started elsewhere). Albums have also been used against a real server.
-Not yet tested: radio, podcasts and audiobooks against a real server; a Pi; a touch panel.
+radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
+service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server (30 Oct 2026).
+Not yet tested: a Pi; a touch panel.
