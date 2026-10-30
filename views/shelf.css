@@ -7,9 +7,9 @@
   box-shadow:0 10px 30px rgba(0,0,0,.6)}
 
 /* ---------- a book: spine, cover, info ---------- */
-.book{flex:none;position:relative;width:var(--sw);height:var(--sh);perspective:2400px;
-  transition:width .85s var(--ease);cursor:pointer}
-.book.open{width:1500px;cursor:default}
+.book{flex:none;position:relative;width:var(--sw);height:var(--bh,var(--sh));perspective:2400px;
+  transition:width .85s var(--ease),height .6s var(--ease);cursor:pointer}
+.book.open{width:1500px;height:var(--sh);cursor:default}
 .book.far{content-visibility:hidden;contain-intrinsic-size:var(--sw) 600px}
 
 .spine{position:absolute;left:0;top:0;width:var(--sw);height:100%;transform-origin:0 50%;
@@ -113,6 +113,11 @@
 .tracks.long{columns:auto;column-count:auto;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain;
   -webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
 .tracks.long::-webkit-scrollbar{display:none}
+/* an album with more than 12 tracks: two columns (1-n/2 on the left) that scroll together */
+.tracks.scroll{columns:auto;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows),34px);column-gap:44px;
+  overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.tracks.scroll::-webkit-scrollbar{display:none}
 .tracks.long .row{grid-template-columns:56px 1fr auto}
 .row.played{color:#6f685e}
 .shelf>.empty{margin:auto;align-self:center;font-family:var(--mono);font-size:22px;letter-spacing:.05em;color:var(--mute)}

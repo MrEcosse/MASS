@@ -1,11 +1,13 @@
 """Mock Music Assistant server for tests: python3 tests/mock_ma.py [port]
 
-Usage: python3 tests/mock_ma.py [port] [empty sections...]
+Usage: python3 tests/mock_ma.py [port] [empty sections...] [offline]
 Serves the app at http://127.0.0.1:<port>/app/index.html with a generated config pointing at
 itself (token: testtoken). It answers the websocket commands MASS uses, with the message shapes
 of the real server (summary listings, partial results, queue events), for albums, radio
 stations, podcasts and audiobooks. Test hooks: /_test/play?uri=... starts something "from a
-phone", /_test/log returns the last commands received.
+phone", /_test/log returns the last commands received, /_test/next skips a track, /_test/online brings
+an offline player back, /_test/flag?no_origin=1 makes later playlist tracks arrive without their origin
+(as some players report them).
 """
 import asyncio, json, random, sys, pathlib, time
 from aiohttp import web, WSMsgType
@@ -13,6 +15,8 @@ from aiohttp import web, WSMsgType
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8097
 EMPTY = set(sys.argv[2:])   # sections to leave empty, e.g.: python3 tests/mock_ma.py 8097 audiobooks podcasts
+OFFLINE = 'offline' in EMPTY   # the player is switched off at start
+FLAGS = {"no_origin": False}
 
 random.seed(4)
 names = ["Amber", "Hollow", "Velvet", "Paper", "Midnight", "Copper", "Silver", "Quiet", "Wild", "Slow"]
@@ -43,6 +47,9 @@ def tracks(i):
     r = random.Random(i); n = 8 + r.randint(0, 4)
     return [{"name": f"{r.choice(names)} {r.choice(nouns)}", "duration": 150 + r.randint(0, 180), "disc_number": 1, "track_number": k + 1} for k in range(n)]
 TR = {}
+# a long album: 20 tracks
+ALB[12].update(name="Long Player", artists=[{"name": "Alder Vane", "item_id": "x", "provider": "library"}])
+TR[12] = [{"name": f"Side {'AB'[k // 10]} Song {k + 1}", "duration": 200 + k, "disc_number": 1, "track_number": k + 1} for k in range(20)]
 
 # ---- radio stations ----
 STATIONS = ["Harbour FM", "Northern Gold", "Jazz Lantern", "Talk Coast", "Copper Rock", "Velvet Soul", "Morning Classics", "Wild Country",
@@ -74,7 +81,8 @@ def audiobook_full(i):
         d = 600 + r.randint(0, 1500); ch.append({"position": k, "name": f"Chapter {k}", "start": start, "end": start + d}); start += d
     return {**AB[i], "duration": int(start), "resume_position_ms": int(ch[2]["start"] * 1000) + 5000, "fully_played": False, "metadata": {**AB[i]["metadata"], "chapters": ch}}
 
-Q = {"queue_id": "player1", "active": True, "display_name": "Living Room", "available": True, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0, "current_item": None}
+Q = {"queue_id": "player1", "active": True, "display_name": "Living Room", "available": not OFFLINE, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0,
+     "current_item": None, "shuffle_enabled": False, "is_dynamic": False, "sources": []}
 VOL = 40
 LOG = []
 clients = set()
@@ -92,21 +100,37 @@ async def push(event, oid, data):
         except Exception: pass
 
 # ---- playlists: tracks taken from the albums ----
-MIXES = ["Sunday Drive", "Night Shift", "Kitchen Disco", "Rainy Day", "Road Trip", "Radio Mix (dynamic)"]
-PLAYLISTS = [{"item_id": str(i), "provider": "library", "media_type": "playlist", "name": n, "owner": "Simon", "uri": f"library://playlist/{i}",
-              "is_dynamic": n.endswith("(dynamic)"), "metadata": imgs(f"pl{i}")} for i, n in enumerate(MIXES)]
+# (name, service, its id there, made by you)
+MIXES = [("Sunday Drive", "builtin", "7", True), ("Night Shift", "spotify", "37i9night", True), ("Kitchen Disco", "spotify", "37i9disco", False),
+         ("Rainy Day", "tidal", "td-rain", False), ("Road Trip", "builtin", "9", True), ("Random tracks", "builtin", "random_tracks", False)]
+PLAYLISTS = [{"item_id": str(i), "provider": "library", "media_type": "playlist", "name": n, "owner": "Simon" if made else ("Music Assistant" if svc == "builtin" else svc.title()),
+              "uri": f"library://playlist/{i}", "is_editable": made, "is_dynamic": False, "metadata": imgs(f"pl{i}"),
+              "provider_mappings": [{"item_id": pid, "provider_domain": svc, "provider_instance": svc + ("--abc" if svc != "builtin" else ""), "available": True}]}
+             for i, (n, svc, pid, made) in enumerate(MIXES)]
+SYSTEM = 5   # Music Assistant's "Random tracks": a sample list, but the queue plays other tracks
 def playlist_tracks(i):
     r = random.Random(300 + i); out = []
     for k in range(8 + i * 2):
         a = r.randrange(N); t = TR.setdefault(a, tracks(a))[r.randrange(len(TR[a]))]
         out.append({"name": t["name"], "duration": t["duration"], "artists": ALB[a]["artists"], "album_id": a, "uri": f"library://track/{a}_{k}"})
     return out
+def system_tracks():
+    r = random.Random(999); out = []
+    for k in range(25):
+        a = r.randrange(N); t = TR.setdefault(a, tracks(a))[r.randrange(len(TR[a]))]
+        out.append({"name": "Random " + t["name"], "duration": t["duration"], "artists": ALB[a]["artists"], "album_id": a})
+    return out
 def playlist_item(i, k):
-    t = playlist_tracks(i)[k]; a = ALB[t["album_id"]]
-    # the track's own album is one of ours too: the queue's origin says it was started from the playlist
-    return {"queue_id": "player1", "queue_item_id": f"qp{k}", "name": t["name"], "duration": t["duration"], "index": k,
-            "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]},
-            "origin": {"container": {"uri": PLAYLISTS[i]["uri"]}}}
+    t = (system_tracks() if i == SYSTEM else playlist_tracks(i))[k]; a = ALB[t["album_id"]]
+    # the track's own album is one of ours too: the queue's origin says it was started from the playlist.
+    # Music Assistant's own playlists are named by the builtin provider's id, not the library's.
+    m = PLAYLISTS[i]["provider_mappings"][0]
+    container = ({"uri": f"builtin://playlist/{m['item_id']}", "media_type": "playlist", "item_id": m["item_id"], "provider": "builtin", "name": PLAYLISTS[i]["name"]}
+                 if i == SYSTEM else {"uri": PLAYLISTS[i]["uri"], "media_type": "playlist", "item_id": str(i), "provider": "library", "name": PLAYLISTS[i]["name"]})
+    item = {"queue_id": "player1", "queue_item_id": f"qp{k}", "name": t["name"], "duration": t["duration"], "index": k,
+            "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]}}
+    if not (FLAGS["no_origin"] and k > 0): item["origin"] = {"container": container}
+    return item
 
 def album_item(i, k):
     t = TR.setdefault(i, tracks(i))[k]; a = ALB[i]
@@ -125,7 +149,7 @@ async def start(kind, ident, ep=None, elapsed=0):
     cur.update(kind=kind, id=ident, ep=ep, n=0)
     Q["state"] = "playing"; Q["elapsed_time"] = elapsed; Q["current_index"] = 0; Q["items"] = 1
     if kind == "playlist":
-        Q["items"] = len(playlist_tracks(ident)); Q["current_item"] = playlist_item(ident, 0)
+        Q["items"] = len(system_tracks() if ident == SYSTEM else playlist_tracks(ident)); Q["current_item"] = playlist_item(ident, 0)
     elif kind == "album":
         TR.setdefault(ident, tracks(ident)); Q["items"] = len(TR[ident]); Q["current_item"] = album_item(ident, 0)
     elif kind == "radio": Q["current_item"] = radio_item(ident)
@@ -176,7 +200,7 @@ async def handle_cmd(c, a):
     if c == "music/albums/album_tracks": return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
     if c == "music/playlists/library_items": return page(PLAYLISTS, a, "playlists")
     if c == "music/playlists/playlist_tracks":
-        i = int(a["item_id"]); t = [] if PLAYLISTS[i]["is_dynamic"] else playlist_tracks(i)
+        i = int(a["item_id"]); t = playlist_tracks(i)   # for the system playlist this is only a sample: the queue plays others
         o = a.get("offset") or 0; return t[o:o + (a.get("limit") or 500)]
     if c == "music/radios/library_items": return page(RADIO, a, "radio")
     if c == "music/podcasts/library_items": return page(PODS, a, "podcasts")
@@ -185,14 +209,20 @@ async def handle_cmd(c, a):
     if c == "music/audiobooks/library_items": return page(genre_filter(AB, a, lambda i: BOOK_GENRE.get(i)), a, "audiobooks")
     if c == "music/audiobooks/get": return audiobook_full(int(a["item_id"]))
     if c == "player_queues/all": return [dict(Q)]   # elapsed_time_last_updated says how old elapsed_time is
-    if c == "players/all": return [{"player_id": "player1", "volume_level": VOL}]
+    if c == "players/all": return [{"player_id": "player1", "display_name": "Living Room", "available": Q["available"], "volume_level": VOL}]
+    if c.startswith("player_queues/") and c != "player_queues/all" and not Q["available"]:
+        raise ValueError("Queue player1 is not available")
     if c == "player_queues/play_media":
         await play_uri(a["media"]); return None
+    if c == "player_queues/shuffle":
+        if Q["is_dynamic"]: raise ValueError("Cannot change shuffle while the queue is in dynamic mode")
+        Q["shuffle_enabled"] = bool(a["shuffle_enabled"]); await push("queue_updated", "player1", dict(Q)); return None
     if c == "player_queues/play_pause":
         Q["state"] = "paused" if Q["state"] == "playing" else "playing"; await push("queue_updated", "player1", dict(Q)); return None
     if c in ("player_queues/next", "player_queues/previous", "player_queues/play_index"):
         if cur["kind"] not in ("album", "playlist"): return None
         k = {"player_queues/next": (Q["current_index"] or 0) + 1, "player_queues/previous": max(0, (Q["current_index"] or 0) - 1)}.get(c, a.get("index"))
+        if c == "player_queues/next" and Q["shuffle_enabled"]: k = random.randrange(Q["items"])
         Q["state"] = "playing"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], Q["current_index"]); Q["elapsed_time"] = 0
         await push("queue_updated", "player1", dict(Q)); return None
     if c == "player_queues/seek":
@@ -236,8 +266,16 @@ async def remote_play(req):
     await play_uri(uri); return web.Response(text="ok")
 async def log(req): return web.json_response(LOG[-60:])
 async def remote_next(req): await handle_cmd("player_queues/next", {}); return web.Response(text="ok")
+async def remote_online(req):
+    Q["available"] = True
+    await push("player_updated", "player1", {"player_id": "player1", "available": True, "volume_level": VOL})
+    await push("queue_updated", "player1", dict(Q)); return web.Response(text="ok")
+async def remote_flag(req):
+    for k in FLAGS: 
+        if k in req.query: FLAGS[k] = req.query[k] == "1"
+    return web.Response(text="ok")
 async def on_start(app): app["t"] = asyncio.create_task(ticker())
 app = web.Application(); app.on_startup.append(on_start)
 app.add_routes([web.get("/ws", ws_handler), web.get("/imageproxy/{pid}", img), web.get("/app/config.js", cfgjs),
-                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/log", log), web.static("/app", str(ROOT))])
+                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.static("/app", str(ROOT))])
 web.run_app(app, port=PORT, print=None)

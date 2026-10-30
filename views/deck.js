@@ -3,10 +3,14 @@
 // plays when you press Play or tap a track. The counter shows minutes and seconds of the current
 // track; the hubs turn and the tape moves from one reel to the other through the playlist; the VU
 // meters are simulated (MASS doesn't receive the audio), moving together while it plays.
+// A playlist you made is a home-made tape with a handwritten label; one a music service put together
+// is a shop-bought tape with a printed label. The colour of the case says which service it is from
+// (core/sources.js). Music Assistant's own system playlists pick tracks as they play: no track list.
 
 import { esc } from '../core/util.js';
-import { player, childElapsed, play, jump, next, prev, toggle, stop, setVolume } from '../core/player.js';
-import { styleItem, loadPalette } from './look.js';
+import { player, childElapsed, play, jump, next, prev, toggle, stop, setVolume, setShuffle } from '../core/player.js';
+import { styleItem } from './look.js';
+import { serviceOf } from '../core/sources.js';
 import { cover as abstractArt } from '../skins/cd/cover.js';
 
 // a compact cassette is 100.4 x 63.8 mm, drawn at 6 px per mm; the spindle holes are 42.5 mm apart
@@ -20,7 +24,13 @@ function hubSVG(cx, cls) {
     <circle cx="${cx}" cy="${CY}" r="40" fill="none" stroke="#b9b4a8" stroke-width="2"/></g>`;
 }
 function cassetteSVG(a) {
-  const band = a.pal[2], wx = CX1 - 58, ww = CX2 - CX1 + 116, wy = CY - 46;
+  const svc = serviceOf(a.source), band = svc.colour[0], bandInk = svc.colour[1], wx = CX1 - 58, ww = CX2 - CX1 + 116, wy = CY - 46;
+  const brand = a.made || !svc.name ? 'MASS CHROMIUM · C90' : svc.name.toUpperCase() + ' · STEREO';
+  const t = a.title.length > 34 ? a.title.slice(0, 33) + '…' : a.title;
+  // home-made: the name in marker pen; shop-bought: printed
+  const label = a.made
+    ? `<text x="${8 * MM}" y="${13.9 * MM}" font-family="Permanent Marker" font-size="${a.title.length > 22 ? 24 : 32}" fill="#1b1b1b" transform="rotate(-1.2 ${8 * MM} ${13.6 * MM})">${esc(t)}</text>`
+    : `<text x="${CW / 2}" y="${13.6 * MM}" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="${a.title.length > 24 ? 22 : 30}" letter-spacing="1.5" fill="#1b1b1b">${esc(t.toUpperCase())}</text>`;
   const screws = [[3.2, 3.2], [CW / MM - 3.2, 3.2], [3.2, CH / MM - 3.2], [CW / MM - 3.2, CH / MM - 3.2], [CW / MM / 2, CH / MM - 14.5]];
   return `<svg viewBox="0 0 ${CW} ${CH}" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="dk-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6066" stop-opacity=".92"/><stop offset="1" stop-color="#2e3236" stop-opacity=".95"/></linearGradient>
@@ -29,11 +39,11 @@ function cassetteSVG(a) {
   <rect x="2" y="2" width="${CW - 4}" height="${CH - 4}" rx="${3 * MM}" fill="url(#dk-sh)" stroke="#111" stroke-width="3"/>
   <rect x="${5 * MM}" y="${4 * MM}" width="${CW - 10 * MM}" height="${CH - 17 * MM}" rx="${1.5 * MM}" fill="#f4efe1"/>
   <rect x="${5 * MM}" y="${4 * MM}" width="${CW - 10 * MM}" height="${4.2 * MM}" fill="${band}"/>
-  <text x="${7 * MM}" y="${7.3 * MM}" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="2" fill="#fff">MASS CHROMIUM · C90</text>
-  <rect x="${CW - 12.5 * MM}" y="${4.4 * MM}" width="${5.5 * MM}" height="${3.4 * MM}" rx="3" fill="#fff"/>
+  <text x="${7 * MM}" y="${7.3 * MM}" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="2" fill="${bandInk}">${esc(brand)}</text>
+  <rect x="${CW - 12.5 * MM}" y="${4.4 * MM}" width="${5.5 * MM}" height="${3.4 * MM}" rx="3" fill="${bandInk}"/>
   <text x="${CW - 9.75 * MM}" y="${7.3 * MM}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="${band}">A</text>
-  <line x1="${7 * MM}" y1="${14.6 * MM}" x2="${CW - 7 * MM}" y2="${14.6 * MM}" stroke="#a9b8d3" stroke-width="1.4"/>
-  <text x="${8 * MM}" y="${13.9 * MM}" font-family="Permanent Marker" font-size="${a.title.length > 22 ? 24 : 32}" fill="#1b1b1b" transform="rotate(-1.2 ${8 * MM} ${13.6 * MM})">${esc(a.title.length > 34 ? a.title.slice(0, 33) + '…' : a.title)}</text>
+  ${a.made ? `<line x1="${7 * MM}" y1="${14.6 * MM}" x2="${CW - 7 * MM}" y2="${14.6 * MM}" stroke="#a9b8d3" stroke-width="1.4"/>` : ''}
+  ${label}
   <g clip-path="url(#dk-w)">
     <rect x="0" y="0" width="${CW}" height="${CH}" fill="#1c1e21"/>
     <circle class="packL" cx="${CX1}" cy="${CY}" r="${PACK_MAX}" fill="#4a3324" stroke="#6b4a33" stroke-width="2"/>
@@ -48,6 +58,11 @@ function cassetteSVG(a) {
   ${screws.map(([x, y]) => `<circle cx="${x * MM}" cy="${y * MM}" r="7" fill="#9aa0a6" stroke="#333" stroke-width="1.5"/><path d="M${x * MM - 4} ${y * MM} h8" stroke="#333" stroke-width="1.5"/>`).join('')}
   </svg>`;
 }
+// a loop of tape that spills out under the cassette, in the deck's own coordinates
+const SPILL = `<svg class="dk-spill" viewBox="0 0 420 200" aria-hidden="true">
+  <path pathLength="1" d="M210 4 C190 34 120 20 128 62 S206 104 172 128 S70 126 84 92 S170 70 196 112 S236 186 286 160 S300 96 262 92 S214 132 250 150 S346 150 360 118"/>
+  <path class="hi" pathLength="1" d="M210 4 C190 34 120 20 128 62 S206 104 172 128 S70 126 84 92 S170 70 196 112 S236 186 286 160 S300 96 262 92 S214 132 250 150 S346 150 360 118"/></svg>`;
+
 const VU_FACE = `<svg viewBox="0 0 120 96"><path d="M14 40 A60 60 0 0 1 106 40" fill="none" stroke="#3a3a3a" stroke-width="1.5"/>
   <path d="M84 30 A60 60 0 0 1 106 40" fill="none" stroke="#c0261d" stroke-width="4"/>
   <text x="60" y="64" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="14" fill="#5a4a1a">VU</text></svg>`;
@@ -72,6 +87,7 @@ export class DeckView {
       <div class="dk-brand"><span class="dk-logo">MASS</span>
       <span class="dk-stripes"><i style="background:#ff5a36"></i><i style="background:#ffb347"></i><i style="background:#ffe36b"></i><i style="background:#3fb6c9"></i></span></div>
       <span class="dk-model">STEREO CASSETTE DECK · MS-2560</span>
+      <div class="dk-led"><i></i><span class="dk-lbl">Play</span></div>
       <div class="dk-col"><span class="dk-lbl">Eject</span><button class="dk-eject" data-act="eject" aria-label="Eject">⏏</button>
         <span class="dk-lbl" style="margin-top:16px">Rec · Off · Play</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">Power</span><div class="dk-pw"></div></div>
       <div class="dk-door"><div class="dk-window empty"><div class="dk-cass"></div><div class="dk-tint"></div></div><div class="dk-motto dk-lbl">Chromium Logic Control</div></div>
@@ -81,7 +97,9 @@ export class DeckView {
         <button data-act="stop" aria-label="Stop"><b></b><span>■</span></button>
         <button data-act="play" aria-label="Play"><b></b><span>▶</span></button>
         <button data-act="next" aria-label="Next track"><b></b><span>▶▶</span></button>
+        <button data-act="shuffle" class="dk-shuf" aria-label="Shuffle" aria-pressed="false"><b><u></u></b><span>SHUFFLE</span></button>
       </div>
+      ${SPILL}
       <div class="dk-right">
         <div><div class="dk-lbl">Tape counter</div><div class="dk-counter" style="margin-top:6px"></div></div>
         <div><div class="dk-lbl">Tape</div><div class="dk-tapes" style="margin-top:6px"><span><u></u>NORMAL</span><span class="on"><u></u>CHROMIUM</span><span><u></u>METAL</span></div>
@@ -95,7 +113,8 @@ export class DeckView {
     const q = s => this.root.querySelector(s);
     this.r = { win: q('.dk-window'), cass: q('.dk-cass'), counter: q('.dk-counter'), nl: q('.nl'), nr: q('.nr'), vol: q('.dk-vol input'),
       inlay: q('.dk-inlay'), h1: q('.dk-inlay h1'), who: q('.dk-inlay .who'), ol: q('.dk-inlay ol'), hint: q('.dk-inlay .hint'), rack: q('.dk-rack'),
-      keys: Object.fromEntries([...this.root.querySelectorAll('.dk-keys button')].map(b => [b.dataset.act, b])) };
+      keys: Object.fromEntries([...this.root.querySelectorAll('.dk-keys button')].map(b => [b.dataset.act, b])),
+      led: q('.dk-led'), spill: q('.dk-spill') };
     this.r.counter.innerHTML = '<b><span></span><span></span></b><b><span></span><span></span></b><i></i><b><span></span><span></span></b><b><span></span><span></span></b>';
     this.drums = [...this.r.counter.querySelectorAll('b')];
     this.setCounter(0);
@@ -104,22 +123,20 @@ export class DeckView {
 
   /* ---------- items ---------- */
   setItems(items) {
-    items.forEach(a => { styleItem(a); a._sort = this.section.sort(a); });
+    items.forEach(a => {
+      styleItem(a); a._sort = this.section.sort(a);
+      const c = serviceOf(a.source).colour; a.pal = [c[0], c[1], c[0]];   // the case's colour is the service's
+    });
     items.sort((x, y) => x._sort.localeCompare(y._sort));
     this.items = items;
     this.index = new Map(items.map((a, i) => [a.key, i]));
-    this.r.rack.innerHTML = items.map((a, i) => `<div class="tsp" data-i="${i}" role="button" aria-label="${esc(a.title)}" style="--j:${a.pal[0]};--t:${a.pal[1]};--b:${a.pal[2]}">
-      <div class="j"><i></i><i></i><span>${esc(a.title)}</span><small>C90 · ${String(i + 1).padStart(2, '0')}</small></div></div>`).join('');
+    this.r.rack.innerHTML = items.map((a, i) => {
+      const svc = serviceOf(a.source), kind = a.made ? 'made' : 'shop';
+      return `<div class="tsp ${kind}" data-i="${i}" role="button" aria-label="${esc(a.title)}${svc.name ? ' · ' + esc(svc.name) : ''}" style="--j:${svc.colour[0]};--t:${svc.colour[1]}">
+      <div class="j"><i></i><span>${esc(a.title)}</span><small>${esc((svc.name || 'C90').toUpperCase())}</small></div></div>`;
+    }).join('');
     this.spines = [...this.r.rack.querySelectorAll('.tsp')];
     if (!items.length) this.r.rack.insertAdjacentHTML('afterend', `<div class="dk-empty">${esc(this.ctx.emptyText(this.section))}</div>`);
-    // colours from playlist artwork, three at a time
-    const todo = items.map((a, i) => i).filter(i => items[i].image);
-    const run = async () => { while (todo.length) { const i = todo.shift(), a = items[i]; const p = await loadPalette(this.ctx.backend.imageURL(a, 64)); if (p) { a.pal = p; this.colour(i); } } };
-    run(); run(); run();
-  }
-  colour(i) {
-    const a = this.items[i], s = this.spines[i]; if (!s) return;
-    s.style.setProperty('--j', a.pal[0]); s.style.setProperty('--t', a.pal[1]); s.style.setProperty('--b', a.pal[2]);
   }
   get count() { return this.items.length; }
   find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }
@@ -157,17 +174,22 @@ export class DeckView {
   }
 
   fillInlay(a) {
-    const kids = this.children;
+    const kids = this.children, svc = serviceOf(a.source);
     this.r.inlay.classList.remove('blank');
+    this.r.inlay.classList.toggle('printed', !a.made);
+    this.r.inlay.style.setProperty('--j', svc.colour[0]); this.r.inlay.style.setProperty('--t', svc.colour[1]);
     this.r.h1.textContent = a.title;
     const mins = Math.round(kids.reduce((s, t) => s + (t.dur || 0), 0) / 60);
-    this.r.who.textContent = [a.artist, kids.length ? kids.length + ' tracks' : '', mins ? mins + ' min' : ''].filter(Boolean).join(' · ');
+    this.r.who.textContent = [a.made ? a.artist : svc.name || a.artist, kids.length ? kids.length + ' tracks' : '', mins ? mins + ' min' : ''].filter(Boolean).join(' · ');
     this.r.ol.innerHTML = kids.length ? kids.slice(0, 300).map((t, k) => `<li data-track="${k}"><em>${k + 1}.</em>${esc(t.title)}${t.artist ? ` <span class="ar">– ${esc(t.artist)}</span>` : ''}</li>`).join('')
-      : `<li style="cursor:default">${a.dynamic ? 'This one changes every time it plays.' : 'No tracks on this tape.'}</li>`;
+      : `<li class="np" style="cursor:default"></li><li class="note" style="cursor:default">${this.noList(a)}</li>`;
     this.r.ol.scrollTop = 0; this.lastNow = null;
   }
+  noList(a) {
+    return a.system || a.dynamic ? 'Music Assistant picks each track as it plays, so there is no track list. Skip to hear another.' : 'No tracks on this tape.';
+  }
   blankInlay() {
-    this.r.inlay.classList.add('blank');
+    this.r.inlay.classList.add('blank'); this.r.inlay.classList.remove('printed');
     this.r.h1.textContent = 'Pick a tape from the rack';
     this.r.who.textContent = ''; this.r.ol.innerHTML = ''; this.r.hint.textContent = '';
   }
@@ -177,10 +199,18 @@ export class DeckView {
     const isPlay = this.open >= 0 && this.open === this.playIdx();
     this.r.keys.play.classList.toggle('down', isPlay && player.playing);
     this.r.keys.pause.classList.toggle('down', isPlay && !player.playing);
-    const rows = this.r.ol.children;
+    this.r.led.classList.toggle('on', isPlay && player.playing);
+    this.r.led.classList.toggle('paused', isPlay && !player.playing);
+    const sh = this.r.keys.shuffle;
+    sh.classList.toggle('down', player.shuffle || player.shuffleLocked);
+    sh.classList.toggle('locked', player.shuffleLocked);
+    sh.setAttribute('aria-pressed', String(player.shuffle || player.shuffleLocked));
+    const a = this.open >= 0 && this.items[this.open];
+    const listed = a && this.children.length;
+    const rows = listed ? this.r.ol.children : [];
     for (let k = 0; k < rows.length; k++) {
       rows[k].classList.toggle('now', isPlay && k === player.index);
-      rows[k].classList.toggle('done', isPlay && k < player.index);
+      rows[k].classList.toggle('done', isPlay && !player.shuffle && k < player.index);
     }
     const now = isPlay && rows[player.index];
     if (now && now !== this.lastNow) {
@@ -189,13 +219,13 @@ export class DeckView {
       if (top < ol.scrollTop || top > ol.scrollTop + ol.clientHeight - 40) ol.scrollTop = Math.max(0, top - 38);
     }
     if (isPlay) this.r.hint.textContent = '';
-    const a = this.open >= 0 && this.items[this.open];
-    if (a && (a.dynamic || !this.children.length)) {
-      const q = isPlay && player.queue;
-      const first = this.r.ol.firstElementChild;
-      if (first) first.innerHTML = q && q.title ? `<em>▶</em>${esc(q.title)}${q.artist ? ` <span class="ar">– ${esc(q.artist)}</span>` : ''}`
-        : (a.dynamic ? 'This one changes every time it plays.' : 'No tracks on this tape.');
-      if (first) first.classList.toggle('now', !!(q && q.title));
+    if (a && !listed) {
+      // no list (a system playlist): what is playing now
+      const q = isPlay && player.queue, np = this.r.ol.querySelector('.np');
+      if (np) {
+        np.innerHTML = q && q.title ? `<em>▶</em>${esc(q.title)}${q.artist ? ` <span class="ar">– ${esc(q.artist)}</span>` : ''}` : '';
+        np.classList.toggle('now', !!(q && q.title)); np.hidden = !(q && q.title);
+      }
     }
     this.renderTime(); this.loop();
   }
@@ -207,7 +237,7 @@ export class DeckView {
       let p = 0;
       if (isPlay) {
         const kids = this.children, total = kids.reduce((s, t) => s + (t.dur || 0), 0), q = player.queue;
-        if (total && !this.items[this.open].dynamic && (!q || !q.count || q.count === kids.length)) {
+        if (total && !player.shuffle && !this.items[this.open].dynamic && (!q || !q.count || q.count === kids.length)) {
           // by running time through the playlist's own list
           const before = kids.slice(0, player.index).reduce((s, t) => s + (t.dur || 0), 0);
           p = Math.min(1, (before + childElapsed()) / total);
@@ -244,10 +274,11 @@ export class DeckView {
       this.raf = 0;
       const active = this.root.classList.contains('active');
       const playing = active && this.open >= 0 && this.open === this.playIdx() && player.playing;
+      const winding = active && this.hubs && now < (this.windUntil || 0);
       const dt = this.lastFrame ? Math.min(.1, (now - this.lastFrame) / 1000) : 0; this.lastFrame = now;
-      if (playing && this.hubs) {
+      if ((playing || winding) && this.hubs) {
         // tape runs past the head at a steady speed, so the smaller reel turns faster
-        const v = 120;   // px of tape per second, for the look of it
+        const v = winding ? 900 : 120;   // px of tape per second, for the look of it
         this.angle = (this.angle || 0) + dt * v;
         const [rl, rr] = this.radii || [PACK_MAX, PACK_MIN];
         this.hubAngles = this.hubAngles || [0, 0];
@@ -266,9 +297,17 @@ export class DeckView {
       const ang = l => (-40 + 72 * Math.max(0, Math.min(1.05, l))).toFixed(1);
       this.r.nl.style.transform = `rotate(${ang(this.level + j())}deg)`;
       this.r.nr.style.transform = `rotate(${ang(this.level + j())}deg)`;
-      if (active && (playing || this.level > .005)) this.raf = requestAnimationFrame(step); else this.lastFrame = 0;
+      if (active && (playing || winding || this.level > .005)) this.raf = requestAnimationFrame(step); else this.lastFrame = 0;
     };
     this.raf = requestAnimationFrame(step);
+  }
+  // shuffle on a cassette deck: the tape spills out, then is wound back in
+  spill() {
+    const el = this.r.spill; if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.classList.remove('go'); void el.getBoundingClientRect(); el.classList.add('go');
+    clearTimeout(this.spillT);
+    this.spillT = setTimeout(() => { this.windUntil = performance.now() + 700; this.loop(); }, 750);
+    setTimeout(() => el.classList.remove('go'), 1600);
   }
   renderVolume() { if (this.r) this.r.vol.value = player.volume; }
   hint(left) {
@@ -306,6 +345,10 @@ export class DeckView {
         else if (a === 'stop') { if (isPlay) ctx.act(() => stop()); }
         else if (a === 'next') { if (isPlay) ctx.act(next); }
         else if (a === 'prev') { if (isPlay) ctx.act(prev); }
+        else if (a === 'shuffle') {
+          if (player.shuffleLocked) ctx.toast('Music Assistant is choosing the tracks for this one');
+          else { const on = !player.shuffle; if (on && this.open >= 0) this.spill(); ctx.act(() => setShuffle(on)); }
+        }
         return;
       }
       const row = e.target.closest('[data-track]');

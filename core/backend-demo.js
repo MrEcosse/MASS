@@ -29,11 +29,18 @@ const MIXES = ['Sunday Drive', 'Night Shift', 'Kitchen Disco', 'Rainy Day', 'Gym
   'Summer 89', 'Focus', 'Dinner Party', 'Throwbacks', 'Long Walks', 'Sunday Morning'];
 function playlists(all) {
   const pool = all.flatMap(a => a.children.map(t => ({ title: t.title, artist: a.artist, dur: t.dur })));
-  return MIXES.map(title => {
-    const seed = hash('mix|' + title), r = rng(seed), n = 9 + Math.floor(r() * 8);
-    return { key: 'demo:playlist:' + seed, uri: 'demo://playlist/' + seed, kind: 'playlist', title, artist: 'Mixtape', seed, image: null,
-      children: Array.from({ length: n }, () => pick(r, pool)) };
+  // a mix of home-made tapes and ones from services, so the rack shows every kind
+  const SRC = ['builtin', 'spotify', 'builtin', 'tidal', 'spotify', 'builtin', 'qobuz', 'spotify', 'builtin', 'apple_music', 'deezer', 'builtin', 'spotify', 'builtin'];
+  const out = MIXES.map((title, i) => {
+    const seed = hash('mix|' + title), r = rng(seed), n = 9 + Math.floor(r() * 8), source = SRC[i % SRC.length];
+    const made = source === 'builtin' || i % 3 === 1;
+    return { key: 'demo:playlist:' + seed, uri: 'demo://playlist/' + seed, kind: 'playlist', title, artist: made ? 'Mixtape' : 'Editorial', seed, image: null,
+      source, made, system: false, children: Array.from({ length: n }, () => pick(r, pool)) };
   });
+  const seed = hash('mix|random');
+  out.push({ key: 'demo:playlist:' + seed, uri: 'demo://playlist/' + seed, kind: 'playlist', title: 'Random tracks', artist: 'Music Assistant', seed, image: null,
+    source: 'builtin', made: false, system: true, dynamic: true, children: [] });
+  return out;
 }
 
 function podcasts() {
@@ -92,6 +99,7 @@ export const DemoBackend = {
   async seek(sec) { player.elapsed = sec; bus.emit('time'); },
   async toggle() {},
   async stop() {},
+  async setShuffle() {},
   async setVolume() {},
   start() {},
 };

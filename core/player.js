@@ -9,6 +9,7 @@
 //   'time'            elapsed time moved on
 //   'player-changed'  a different item is now loaded: { prev } (views decide whether to follow it)
 //   'volume'          volume changed
+//   'online'          the player went offline or came back: { online, name }
 
 import { bus } from './bus.js';
 
@@ -22,6 +23,10 @@ export const player = {
   seeking: false,    // while the user drags a seek bar
   stream: null,      // { title, artist } now playing on a radio station, when the station says
   queue: null,       // { index, count, dur, title, artist }: where the server's queue is (it can differ from the item's list: shuffle, dynamic playlists)
+  shuffle: false,    // the queue plays in random order
+  shuffleLocked: false,   // Music Assistant is choosing the tracks itself (a dynamic mix): shuffle can't be changed
+  online: true,      // the player can be reached
+  name: '',          // its name
 };
 
 let backend = null;
@@ -69,7 +74,10 @@ export function chapterAt(children, sec) {
 /* ---------- actions ---------- */
 function changed(prev) { bus.emit('player-changed', { prev }); bus.emit('player'); }
 
+const offline = () => new Error((player.name || 'The player') + ' is offline');
+
 export async function play(item, k = null) {
+  if (!player.online) throw offline();
   const children = item.kind === 'radio' ? [] : await backend.children(item);
   const prev = player.item;
   player.item = item; player.children = children; player.stream = null;
@@ -132,6 +140,14 @@ export async function stop() {
   return p;
 }
 
+export async function setShuffle(on) {
+  if (player.shuffleLocked || !backend.setShuffle) return;
+  if (!player.online) throw offline();
+  player.shuffle = !!on; bus.emit('player');
+  try { await backend.setShuffle(player.shuffle); }
+  catch (e) { player.shuffle = !on; bus.emit('player'); throw e; }
+}
+
 export function setVolume(v) {
   player.volume = Math.round(v); bus.emit('volume');
   backend.setVolume(player.volume);
@@ -184,6 +200,18 @@ export function applyTime(sec) {
     if (k !== player.index) { player.index = k; bus.emit('player'); }
   }
   bus.emit('time');
+}
+
+export function applyShuffle(q) {
+  const sh = !!q.shuffle_enabled, lock = !!q.is_dynamic;
+  if (sh === player.shuffle && lock === player.shuffleLocked) return;
+  player.shuffle = sh; player.shuffleLocked = lock; bus.emit('player');
+}
+
+export function applyOnline(on, name) {
+  player.online = !!on; player.name = name;
+  if (!on) { pendingUntil = 0; if (player.item) clear(); }
+  bus.emit('online', { online: player.online, name });
 }
 
 export function applyVolume(v) {

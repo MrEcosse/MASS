@@ -53,7 +53,9 @@ Adding a section is mostly configuration. Sections can be switched on/off in set
 Only three interaction models are needed:
 - **Shelf**: spines that open in place to a cover and a list (exists).
 - **Dial**: tuning scale, needle, presets, knobs (exists).
-- **Deck** (new): a playlist opens into a cassette deck. Reel sizes and the counter are computed from position in the playlist (elapsed vs total), so they stay correct after a seek or a skip.
+- **Deck** (new): a playlist opens into a cassette deck. Reel sizes and the counter are computed from position in the playlist (elapsed vs total), so they stay correct after a seek or a skip. With shuffle on, or for Music Assistant's own system playlists, the reels follow the place in the play queue instead.
+- **Where a playlist comes from** (`core/sources.js`): a playlist you made (editable, in Music Assistant or on a service) is a home-made tape with a handwritten label; one a service put together is shop-bought, with a printed label. The case is the service's colour. Music Assistant's system playlists (random tracks, infinite mix...) are recognised by their builtin ids and show no track list, because the list Music Assistant gives isn't what plays.
+- **An offline player** doesn't stop MASS: the library loads, the status line shows the player offline, and playback comes back when Music Assistant reports the player available again.
 
 ### 4. Skins (how it looks)
 A skin is a folder of CSS plus optional artwork, applied to a view through named parts and CSS variables (`--cabinet`, `.knob`, `.preset-key`, `.dial-window`, `.spine`...). Skins change appearance only, never behaviour. So "60s car radio" is the dial view with chrome push-buttons, and "80s hi-fi" can skin both the dial (tuner) and the deck. Chosen per section in settings.
@@ -97,7 +99,7 @@ Two stages:
 ```
 index.html
 config.example.js
-core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  bus.js  util.js
+core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  bus.js  util.js  sources.js
 sections/  index.js                       (the list of sections)
 views/     shelf.js  shelf.css  deck.js  dial.js  look.js
 skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/   (later: car-radio-60s/  hifi-80s/)

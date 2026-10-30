@@ -12,11 +12,15 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
   episodes newest first, or chapters). Tapping only browses; music starts from the play button, the cover,
   or a row. Podcast skip buttons go back 15 s / forward 30 s; audiobook skip buttons move between chapters,
   and an audiobook resumes where you left it.
-- **Playlists:** cassette cases in a rack beside a silver 80s tape deck. Tap a case and the cassette goes into the
+- **Playlists:** cassette cases in a rack beside a silver 80s tape deck. Playlists you made are home-made tapes with
+  handwritten labels; ones from a music service are shop-bought, with printed labels and a printed inlay card. The colour of
+  the case says which service it's from (light blue for Music Assistant, green for Spotify, and so on). Music Assistant's own
+  random and mix playlists show only what's playing now, not a track list, since they pick tracks as they go. Tap a case and the cassette goes into the
   deck, with its handwritten label, and the inlay card beside the deck lists the tracks; nothing plays until you press
   Play (or tap a track). The mechanical counter shows minutes and seconds of the current track, the hubs turn and the
   tape moves from one reel to the other through the playlist, and the VU meters move while it plays (simulated: MASS
-  doesn't receive the audio). Eject stops the tape and puts it back on the rack.
+  doesn't receive the audio). The red LED is lit while it plays. Shuffle (impossible on a real cassette, so the tape spills
+  out when you press it) turns Music Assistant's shuffle on and off. Eject stops the tape and puts it back on the rack.
 - **Radio:** a valve radio. Every station is printed along a glowing tuning scale. Drag the dial (or the tuning
   knob) and rest on a station to tune in, tap a station's name, or press one of seven preset keys. To save a station on a key, tune to it and hold the key down for a moment;
   empty keys are blank. Saved keys are kept in the browser on this display (they'll move to the settings page). The plate shows the station's logo and what it says is
@@ -25,6 +29,8 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
   doesn't stop playback, and the button in the bottom strip jumps back to what's playing. Something started
   from your phone shows up by itself, unless you're in the middle of browsing.
 - A browsed item that isn't played goes back after 30 seconds without a touch.
+- **Player switched off?** The shelves still load. The status line (bottom right) shows the player as offline, and it comes
+  back by itself when Music Assistant sees the player again.
 
 ## Try it on a PC
 MASS is a set of plain files with no build step, but browsers only run its modules over http, so serve the folder:
@@ -79,6 +85,8 @@ python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing butto
 python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
 python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
 python3 tests/e2e_playlists.py 8097   # the cassette deck
+# the player switched off at start (a separate mock):
+# python3 tests/mock_ma.py 8099 offline &  then  python3 tests/e2e_offline.py 8099
 # sections with nothing in them are hidden (start a mock with empty sections first):
 # python3 tests/mock_ma.py 8098 audiobooks podcasts &  then  python3 tests/e2e_empty.py 8098
 ```

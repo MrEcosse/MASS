@@ -37,6 +37,19 @@ async def main():
         same = len(sets) == 2 and all(sets[0][k] == sets[1][k] for k in ('v', 'font', 'glyph', 'pal'))
         check('both discs of a set share one spine design', same and sets[0]['cat'].endswith('/1') and sets[1]['cat'].endswith('/2'), sets)
 
+        # ---- a long album lists every track; audiobooks stand at different heights ----
+        k = await pg.evaluate("MASS.views.get('albums').items.findIndex(a=>a.title==='Long Player')")
+        await pg.evaluate(f"MASS.views.get('albums').openItem({k})"); await pg.wait_for_timeout(1800)
+        rows = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row').length")
+        more = await pg.evaluate(f"document.querySelectorAll('{OPEN}.more').length")
+        scrolls = await pg.evaluate(f"(()=>{{const l=document.querySelector('{OPEN}.tracks');return l.classList.contains('scroll')&&l.scrollHeight>l.clientHeight+20}})()")
+        check('an album with 20 tracks lists all 20, in a list that scrolls', rows == 20 and more == 0 and scrolls, (rows, more, scrolls))
+        cols = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row')].map(r=>Math.round(r.getBoundingClientRect().left))")
+        check('in two columns, 1-10 on the left and 11-20 on the right', len(set(cols)) == 2 and cols[9] < cols[10], sorted(set(cols)))
+        await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(600)
+        hs = await pg.evaluate("[...document.querySelectorAll('.shelf')].find(s=>s.getAttribute('aria-label')==='Audiobooks').querySelectorAll('.book').length && MASS.views.get('audiobooks').items.map(a=>a._h)")
+        check('audiobooks are not all the same height', len(set(hs)) >= 3 and min(hs) >= 500 and max(hs) <= 600, hs)
+
         # ---- radio ----
         await pg.click('#modes button[data-m=radio]'); await pg.wait_for_timeout(800)
         KEYS = "[...document.querySelectorAll('.dial-view .pk span')].map(s=>s.textContent)"
