@@ -37,11 +37,15 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
   back by itself when Music Assistant sees the player again.
 
 ## Try it on a PC
-MASS is a set of plain files with no build step, but browsers only run its modules over http, so serve the folder:
+MASS is a set of plain files with no build step, but browsers only run its modules over http, so serve the folder
+with the small server that comes with it:
 
 ```
-python3 -m http.server 8000 --bind 127.0.0.1
+python3 serve.py
 ```
+
+(`python3 -m http.server 8000 --bind 127.0.0.1` works too, but the browser may then keep old copies of MASS's files
+after an update, so you see a mix of new and old until you clear its cache. `serve.py` makes it check for newer files.)
 
 Then open `http://localhost:8000/?demo` for the demo library, or create `config.js` (below) and open
 `http://localhost:8000/` for your own Music Assistant.
@@ -64,8 +68,8 @@ To avoid this, in Music Assistant open **Settings → Providers**, open the stre
 opens straight away, and it starts playing without waiting on the service.
 
 ## Privacy and security
-MASS is a web page that runs in a browser on your display. It has no server of its own, no accounts, no analytics and
-no tracking, and it doesn't phone home.
+MASS is a web page that runs in a browser on your display. Its only server is `serve.py`, which hands MASS's own files
+to the browser on the same computer. It has no accounts, no analytics and no tracking, and it doesn't phone home.
 
 **What it connects to**
 - **Your Music Assistant server, and nothing else of yours.** It talks to Music Assistant over Music Assistant's
@@ -105,7 +109,7 @@ the settings page when it exists.
 ## Setup on the Pi (manual for now; an installer is planned)
 1. Copy the folder to the Pi, e.g. `~/mass`, and create `config.js` as above.
 2. Serve it locally, bound to localhost so the token isn't exposed on your network:
-   `python3 -m http.server 8000 --bind 127.0.0.1 --directory ~/mass`
+   `python3 ~/mass/serve.py`
 3. Open it full screen: `chromium --kiosk --noerrdialogs --disable-infobars http://localhost:8000`
    (`chromium-browser` on older Raspberry Pi OS).
 4. Run steps 2 and 3 at boot (a systemd service for the server, an autostart entry for Chromium).
@@ -123,6 +127,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 
 | Folder | What's in it |
 |---|---|
+| `serve.py` | The small local server that hands MASS's files to the browser (and makes it check for newer ones) |
 | `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
 | `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
 | `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |

@@ -17,11 +17,14 @@ export const SKINS = {
 };
 
 const loaded = new Set();
+const STARTED = Date.now().toString(36);
 export function loadSkinCSS(name) {
   const skin = SKINS[name];
   if (!skin || loaded.has(name)) return;
   loaded.add(name);
   const link = document.createElement('link');
-  link.rel = 'stylesheet'; link.href = skin.css;
+  // a skin's stylesheet is added after the page has loaded, when a refresh may still take it from the browser's
+  // cache: ask for it afresh each time MASS starts, so new code never meets an old stylesheet
+  link.rel = 'stylesheet'; link.href = skin.css + '?v=' + STARTED;
   document.head.appendChild(link);
 }
