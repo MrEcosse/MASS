@@ -26,6 +26,7 @@ export const player = {
   shuffle: false,    // the queue plays in random order
   order: null,       // when shuffled: the queue's tracks in the order they will play [{ title, artist, dur }]
   shuffleLocked: false,   // Music Assistant is choosing the tracks itself (a dynamic mix): shuffle can't be changed
+  starting: false,   // asked to play, and Music Assistant hasn't started it yet (a slow service can take a while)
   online: true,      // the player can be reached
   name: '',          // its name
 };
@@ -43,7 +44,7 @@ export function startClock() {
   setInterval(() => {
     const it = player.item;
     if (!it || it.kind === 'radio') return;
-    if (!player.playing || player.seeking) { syncedElapsed = player.elapsed; syncedAt = performance.now(); return; }
+    if (!player.playing || player.seeking || player.starting) { syncedElapsed = player.elapsed; syncedAt = performance.now(); return; }
     let el = syncedElapsed + (performance.now() - syncedAt) / 1000;
     if (it.kind !== 'audiobook') { const d = childDuration(); if (d) el = Math.min(el, d); }   // the server moves us to the next track
     player.elapsed = el;
@@ -77,18 +78,32 @@ function changed(prev) { bus.emit('player-changed', { prev }); bus.emit('player'
 
 const offline = () => new Error((player.name || 'The player') + ' is offline');
 
+// an item's list, without waiting long: a slow service's list arrives later and is filled in then.
+// wait: how long it is worth waiting (podcasts and audiobooks need theirs to play; albums and playlists don't)
+async function listSoon(item, wait = 2500) {
+  if (item.kind === 'radio') return [];
+  if (item.children) return item.children;
+  const p = backend.children(item);
+  p.then(list => {
+    if (player.item !== item || player.children === list) return;
+    player.children = list; matchIndex(item); bus.emit('player');
+  }).catch(() => {});
+  return Promise.race([p.catch(() => []), new Promise(r => setTimeout(() => r(null), wait))]).then(v => v || []);
+}
+
 export async function play(item, k = null) {
   if (!player.online) throw offline();
-  const children = item.kind === 'radio' ? [] : await backend.children(item);
+  const children = await listSoon(item, item.kind === 'album' || item.kind === 'playlist' ? 0 : 2500);
   const prev = player.item;
-  player.item = item; player.children = children; player.stream = null;
+  player.item = item; player.children = children; player.stream = null; player.starting = true;
   player.index = k ?? 0;
   sync(isBook() && k != null ? (children[k] && children[k].start) || 0 : 0);
   if (isBook() && k == null && item.resume) { sync(item.resume); player.index = chapterAt(children, item.resume); }
   player.playing = true;
-  pendingUntil = Date.now() + 6000;
+  // until the server has it, queue updates still describe what played before: don't let them replace it
+  pendingUntil = Infinity;
   if (!prev || prev.key !== item.key) changed(prev); else bus.emit('player');
-  try { await backend.play(item, k, children); }
+  try { await backend.play(item, k, children); pendingUntil = Date.now() + 6000; }
   catch (e) { pendingUntil = 0; clear(); throw e; }
 }
 
@@ -156,7 +171,7 @@ export function setVolume(v) {
 
 export function clear() {
   const prev = player.item;
-  Object.assign(player, { item: null, children: [], index: 0, elapsed: 0, playing: false, stream: null });
+  Object.assign(player, { item: null, children: [], index: 0, elapsed: 0, playing: false, stream: null, starting: false });
   if (prev) changed(prev); else bus.emit('player');
 }
 
@@ -169,11 +184,24 @@ export async function applyRemote(r) {
   const tok = ++applyToken;
   let prev = null, isNew = false;
   if (!player.item || r.item.key !== player.item.key) {
-    const children = r.item.kind === 'radio' ? [] : await backend.children(r.item).catch(() => []);
+    const children = await listSoon(r.item);
     if (tok !== applyToken) return;
     prev = player.item; isNew = true;
     player.item = r.item; player.children = children;
   }
+  player.starting = false; lastRemote = r;
+  matchIndex(r.item, r);
+  player.playing = !!r.playing;
+  if (!player.seeking) sync(r.elapsed || 0);
+  player.stream = r.stream || null;
+  player.queue = r.queue || null;
+  if (isNew) changed(prev); else bus.emit('player');
+}
+
+// which of the item's tracks / episodes / chapters is playing (r: the last word from the server)
+let lastRemote = null;
+function matchIndex(item, r = lastRemote) {
+  if (!r || !r.item || r.item.key !== item.key) return;
   const ch = player.children;
   if (r.item.kind === 'audiobook') player.index = chapterAt(ch, r.elapsed || 0);
   else if (r.item.kind === 'podcast') { const k = ch.findIndex(c => c.uri && c.uri === r.childUri); if (k >= 0) player.index = k; }
@@ -186,11 +214,6 @@ export async function applyRemote(r) {
     else { k = ch.findIndex(same); if (k < 0) k = Math.min(qi, Math.max(0, ch.length - 1)); }
     player.index = k;
   }
-  player.playing = !!r.playing;
-  if (!player.seeking) sync(r.elapsed || 0);
-  player.stream = r.stream || null;
-  player.queue = r.queue || null;
-  if (isNew) changed(prev); else bus.emit('player');
 }
 
 export function applyTime(sec) {

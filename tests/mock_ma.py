@@ -47,7 +47,8 @@ for i, a in enumerate(ALB):
     if i % 5 == 0:
         TRACK_FORMAT[i] = a["provider_mappings"][0]["audio_format"]
         a["provider_mappings"][0]["audio_format"] = {"content_type": "?", "sample_rate": 44100, "bit_depth": 16}
-STUCK = {13}   # a Spotify album whose tracks Music Assistant never gets
+STUCK = {13}   # a Spotify album that Music Assistant only gets after a long wait (Spotify is rate-limiting it)
+SLOW = 12       # seconds
 ALB[13].update(name="Black Cherry", artists=[{"name": "Goldfrapp", "item_id": "x", "provider": "library"}],
                provider_mappings=[{"item_id": "sp-13", "provider_domain": "spotify", "provider_instance": "spotify--x", "available": True, "audio_format": {"content_type": "unknown"}}])
 # a two-disc set
@@ -226,7 +227,7 @@ async def handle_cmd(c, a):
         return page(GENRES[:5], a)   # default genres only: the spoken-word ones from providers are left out
     if c == "music/albums/album_tracks":
         i = int(a["item_id"])
-        if i in STUCK: await asyncio.sleep(60)   # the service never answers
+        if i in STUCK: await asyncio.sleep(SLOW)   # the service makes Music Assistant wait
         t = TR.setdefault(i, tracks(i))
         if i in TRACK_FORMAT:
             t = [{**x, "provider_mappings": [{"item_id": f"t{i}_{k}", "provider_domain": "filesystem_local", "provider_instance": "filesystem_local", "available": True, "audio_format": TRACK_FORMAT[i]}]} for k, x in enumerate(t)]
@@ -246,6 +247,7 @@ async def handle_cmd(c, a):
     if c.startswith("player_queues/") and c != "player_queues/all" and not Q["available"]:
         raise ValueError("Queue player1 is not available")
     if c == "player_queues/play_media":
+        if a["media"] in ("library://album/%d" % i for i in STUCK): await asyncio.sleep(SLOW)   # it has to list the album first
         await play_uri(a["media"]); return None
     if c == "player_queues/shuffle":
         if Q["is_dynamic"]: raise ValueError("Cannot change shuffle while the queue is in dynamic mode")

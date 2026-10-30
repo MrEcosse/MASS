@@ -51,6 +51,17 @@ Then open `http://localhost:8000/?demo` for the demo library, or create `config.
    and optionally `player_id` (otherwise the player that's playing, or the first available one, is used).
    `config.js` is ignored by git, so your token isn't committed.
 
+### Recommended: import album tracks from streaming services
+By default, when Music Assistant adds an album from a streaming service such as Spotify to your library, it imports only
+the album, not its tracks. Every time that album is opened or played, Music Assistant then has to ask the service for
+the track list. Services limit how often Music Assistant may ask, and when the limit is reached Music Assistant waits
+(up to a couple of minutes at a time) before trying again. In MASS the album opens with "Getting the tracks…" and is slow
+to start; in Music Assistant's own screens it keeps loading.
+
+To avoid this, in Music Assistant open **Settings → Providers**, open the streaming service (e.g. Spotify), and set
+**Import album tracks** so the tracks are imported along with the album. The tracks are then in your library, the album
+opens straight away, and it starts playing without waiting on the service.
+
 ## Setup on the Pi (manual for now; an installer is planned)
 1. Copy the folder to the Pi, e.g. `~/mass`, and create `config.js` as above.
 2. Serve it locally, bound to localhost so the token isn't exposed on your network:

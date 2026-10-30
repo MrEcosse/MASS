@@ -137,13 +137,24 @@ async def main():
         s = await pg.evaluate(P); h1 = await pg.text_content('.dial-view h1')
         check('a station started elsewhere brings up the radio', s['kind'] == 'radio' and s['active'] == 'radio' and h1 == 'Talk Coast', (s, h1))
 
-        # an album whose tracks never arrive (a Spotify album Music Assistant can't list) still opens
-        await pg.goto(BASE + '/app/index.html?browse=60'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1000)
+        # a Spotify album that Music Assistant takes a long time to list (Spotify rate-limiting it)
+        asked = [x for c, x in log() if c == 'music/albums/album_tracks' and x.get('item_id') == '13']
+        check('nothing asks a streaming service for tracks in the background', not asked, asked)
+        await pg.goto(BASE + '/app/index.html?browse=90'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1000)
         k = await pg.evaluate("MASS.views.get('albums').items.findIndex(a=>a.title==='Black Cherry')")
-        await pg.evaluate(f"MASS.views.get('albums').openItem({k})"); await pg.wait_for_timeout(16500)
+        await pg.evaluate(f"MASS.views.get('albums').openItem({k})"); await pg.wait_for_timeout(3500)
         txt = await pg.evaluate(f"(document.querySelector('{OPEN}.tracks')||{{}}).textContent")
-        check('an album whose tracks never come still opens, and says so', txt and "couldn't get the tracks" in txt, txt)
-        errs[:] = [e for e in errs if 'Could not load' not in e]   # that one is expected
+        check('it opens straight away and says the tracks are on their way', txt and 'Getting the tracks from Spotify' in txt, txt)
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(2000)
+        pm = last('player_queues/play_media'); eb = await pg.text_content(OPEN + '.eyebrow'); el0 = await pg.evaluate("MASS.player.elapsed")
+        check('Play is sent at once, and says it is starting', pm and pm['media'] == 'library://album/13' and eb.startswith('Starting'), (pm, eb))
+        await pg.wait_for_timeout(2000)
+        check('the clock waits until it really starts', await pg.evaluate("MASS.player.elapsed") == el0 == 0)
+        await pg.wait_for_timeout(10000)
+        rows = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row').length"); eb = await pg.text_content(OPEN + '.eyebrow')
+        s = await pg.evaluate(P)
+        check('the tracks appear when Music Assistant has them', rows >= 8, rows)
+        check('and it plays', s['kind'] == 'album' and s['title'] == 'Black Cherry' and s['playing'] and eb.startswith('Now playing'), (s, eb))
 
         print('console problems:', [e for e in errs if 'config.js' not in e])
         print('ALL OK' if ok else 'SOME FAILED')
