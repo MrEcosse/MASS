@@ -50,8 +50,9 @@ export function playlistOrigin(raw) {
 }
 
 // the audio quality of an album's best copy, for the spine: 'FLAC 24/96', 'FLAC 16/44.1', 'OGG 320', 'MP3 256'
-const LOSSLESS = new Set(['flac', 'alac', 'wav', 'aiff', 'aif', 'wv', 'ape', 'pcm', 'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le']);
-const DSD = new Set(['dsf', 'dff', 'dsd']);
+// Music Assistant's lossless types (ContentType.is_lossless)
+const LOSSLESS = new Set(['flac', 'alac', 'wav', 'aiff', 'aif', 'wavpack', 'wv', 'tak', 'ape', 'wmalossless', 'truehd', 'ra_144']);
+const DSD = new Set(['dsf', 'dff', 'dsd', 'dsd_lsbf', 'dsd_msbf', 'dsd_lsbf_planar', 'dsd_msbf_planar']);
 function scoreOf(f) {
   if (!f || !f.content_type || f.content_type === 'unknown' || f.content_type === '?') return -1;   // Music Assistant writes an unknown type as '?'
   const ct = String(f.content_type).toLowerCase();
@@ -75,18 +76,58 @@ export function bestOf(maps) {
   const ok = (maps || []).filter(m => m && m.provider_domain && scoreOf(m.audio_format) >= 0);
   if (!ok.length) return null;
   ok.sort((x, y) => scoreOf(y.audio_format) - scoreOf(x.audio_format));
-  return { domain: ok[0].provider_domain, label: qualityLabel(ok[0].audio_format) };
+  return { domain: ok[0].provider_domain, label: qualityLabel(ok[0].audio_format), tier: qualityTier(ok[0].audio_format) };
 }
 // raw: a Music Assistant album. Returns { sources: [service domains, the best copy's first], quality }
 export function albumOrigin(raw) {
   const maps = [...(raw.provider_mappings || [])].filter(m => m && m.provider_domain);
-  if (!maps.length) return { sources: raw.provider && raw.provider !== 'library' ? [String(raw.provider).replace(/--.*$/, '')] : [], quality: '' };
+  if (!maps.length) return { sources: raw.provider && raw.provider !== 'library' ? [String(raw.provider).replace(/--.*$/, '')] : [], quality: '', tier: null };
   maps.sort((x, y) => scoreOf(y.audio_format) - scoreOf(x.audio_format));
   const sources = [...new Set(maps.map(m => m.provider_domain))];
-  return { sources, quality: qualityLabel(maps[0].audio_format) };
+  return { sources, quality: qualityLabel(maps[0].audio_format), tier: qualityTier(maps[0].audio_format) };
 }
 
 // sources that are files you have (asking them for an album's tracks is quick and costs nothing);
 // a streaming service is rate-limited, so MASS never asks it for anything in the background
 const OWN = new Set(['plex', 'jellyfin', 'subsonic', 'opensubsonic', 'emby', 'builtin']);
 export const isOwnSource = d => !!d && (d.startsWith('filesystem') || OWN.has(d));
+
+/* ---------- quality tiers, as Music Assistant shows them (LQ / SQ / HQ / HR) ---------- */
+// colours as in Music Assistant's web app (orange, light green, green, cyan)
+export const TIERS = {
+  low:      { rank: 1, label: 'LQ', colour: '#ff9800', name: 'Low quality (lossy, under 256 kbps)' },
+  standard: { rank: 2, label: 'SQ', colour: '#8bc34a', name: 'Standard quality (lossy, 256 kbps or more)' },
+  lossless: { rank: 3, label: 'HQ', colour: '#4caf50', name: 'Lossless (CD quality)' },
+  hi_res:   { rank: 4, label: 'HR', colour: '#00bcd4', name: 'Hi-res (more than 16 bit or 48 kHz)' },
+};
+// the tier of an audio format, by Music Assistant's own rule (streams/audio_processing.py get_audio_quality)
+export function qualityTier(f) {
+  if (!f) return null;
+  const known = t => t && t !== 'unknown' && t !== '?';
+  const ct = String(known(f.codec_type) ? f.codec_type : f.content_type || '').toLowerCase();
+  if (!known(ct)) return null;
+  if (LOSSLESS.has(ct) || DSD.has(ct) || ct.startsWith('pcm')) return (f.bit_depth || 16) > 16 || (f.sample_rate || 44100) > 48000 ? 'hi_res' : 'lossless';
+  if (!f.bit_rate) return null;
+  const kbps = f.bit_rate >= 10000 ? f.bit_rate / 1000 : f.bit_rate;
+  return kbps >= 256 ? 'standard' : 'low';
+}
+// what Music Assistant reports for the stream that is playing: { min, max } tiers (they differ when grouped
+// players get different quality), from the queue item's stream details
+export function streamTier(sd) {
+  const ap = sd && sd.audio_processing;
+  const ok = q => q && TIERS[q];
+  if (ap) {
+    const outs = (ap.outputs || []).map(o => o && o.fidelity && o.fidelity.quality).filter(ok);
+    if (outs.length) { outs.sort((x, y) => TIERS[x].rank - TIERS[y].rank); return { min: outs[0], max: outs[outs.length - 1] }; }
+    const q = ap.input_fidelity && ap.input_fidelity.quality;
+    if (ok(q)) return { min: q, max: q };
+  }
+  return null;
+}
+// the badge: a coloured dot and LQ / SQ / HQ / HR ("LQ-HQ" for a range)
+export function tierBadge(min, max = min, cls = '') {
+  const a = TIERS[min], b = TIERS[max];
+  if (!b) return '';
+  const label = a && min !== max ? a.label + '-' + b.label : b.label;
+  return `<span class="qb ${cls}" style="--qc:${b.colour}" title="${b.name}"><i></i>${label}</span>`;
+}

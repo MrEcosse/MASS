@@ -10,7 +10,7 @@
 import { esc } from '../core/util.js';
 import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor } from '../core/player.js';
 import { styleItem } from './look.js';
-import { serviceOf } from '../core/sources.js';
+import { serviceOf, tierBadge } from '../core/sources.js';
 import { cover as abstractArt } from '../skins/cd/cover.js';
 
 // a compact cassette is 100.4 x 63.8 mm, drawn at 6 px per mm; the spindle holes are 42.5 mm apart
@@ -101,7 +101,7 @@ export class DeckView {
       </div>
       ${SPILL}
       <div class="dk-right">
-        <div><div class="dk-lbl">Tape counter</div><div class="dk-counter" style="margin-top:6px"></div></div>
+        <div><div class="dk-lbl">Tape counter</div><div class="dk-cq"><div class="dk-counter" style="margin-top:6px"></div><div class="dk-q"></div></div></div>
         <div><div class="dk-lbl">Tape</div><div class="dk-tapes" style="margin-top:6px"><span><u></u>NORMAL</span><span class="on"><u></u>CHROMIUM</span><span><u></u>METAL</span></div>
           <div class="dk-fine" style="margin-top:6px">Optimised for Chromium.<br>Other browsers may hiss.</div></div>
         <div class="dk-vu"><div>${VU_FACE}<i class="nl"></i><span>L</span></div><div>${VU_FACE}<i class="nr"></i><span>R</span></div></div>
@@ -114,7 +114,7 @@ export class DeckView {
     this.r = { win: q('.dk-window'), cass: q('.dk-cass'), counter: q('.dk-counter'), nl: q('.nl'), nr: q('.nr'), vol: q('.dk-vol input'),
       inlay: q('.dk-inlay'), h1: q('.dk-inlay h1'), who: q('.dk-inlay .who'), ol: q('.dk-inlay ol'), hint: q('.dk-inlay .hint'), rack: q('.dk-rack'),
       keys: Object.fromEntries([...this.root.querySelectorAll('.dk-keys button')].map(b => [b.dataset.act, b])),
-      led: q('.dk-led'), spill: q('.dk-spill') };
+      led: q('.dk-led'), spill: q('.dk-spill'), q: q('.dk-q') };
     this.r.counter.innerHTML = '<b><span></span><span></span></b><b><span></span><span></span></b><i></i><b><span></span><span></span></b><b><span></span><span></span></b>';
     this.drums = [...this.r.counter.querySelectorAll('b')];
     this.setCounter(0);
@@ -214,6 +214,8 @@ export class DeckView {
     this.r.keys.play.classList.toggle('down', isPlay && player.playing);
     this.r.keys.pause.classList.toggle('down', isPlay && !player.playing);
     this.r.led.classList.toggle('on', isPlay && player.playing);
+    const qb = isPlay && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
+    if (this.r.q.innerHTML !== qb) this.r.q.innerHTML = qb;
     this.r.led.classList.toggle('paused', isPlay && !player.playing);
     const sh = this.r.keys.shuffle;
     sh.classList.toggle('down', player.shuffle || player.shuffleLocked);
