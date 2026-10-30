@@ -148,3 +148,6 @@
 .dk-inlay.shuffled .shuf{display:block}
 .dk-inlay.printed .shuf{font-family:'Oswald',sans-serif;font-weight:600;font-size:18px;letter-spacing:.08em;text-transform:uppercase;transform:none;top:38px;
   padding:2px 8px;border:2px solid #b3261e;border-radius:3px}
+/* the quality of what is playing, beside the counter */
+.dk-cq{display:flex;align-items:center;gap:14px}
+.dk-q .qb{margin-top:6px}

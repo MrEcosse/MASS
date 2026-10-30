@@ -2,6 +2,7 @@
 // what is on, a tuning knob, a volume knob, and preset keys. Rest on a station (or press its key,
 // or tap its name) and it tunes in. Used by radio; the valve-radio skin gives it its look.
 
+import { tierBadge } from '../core/sources.js';
 import { esc, norm } from '../core/util.js';
 import { config } from '../core/config.js';
 import { getSetting, setSetting } from '../core/settings.js';
@@ -189,7 +190,9 @@ export class DialView {
         if (img) img.onerror = () => { this.r.logo.classList.remove('has-img'); this.r.logo.innerHTML = markHTML; };
       }
       this.r.h1.textContent = L.title;
-      this.r.eye.textContent = here ? (on ? 'On air · ' : 'Switched off · ') + L.genre : 'Tuning in… · ' + L.genre;
+      // the line above the name, with the quality Music Assistant reports while it plays
+      const q = here && on && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
+      this.r.eye.innerHTML = esc(here ? (on ? 'On air · ' : 'Switched off · ') + L.genre : 'Tuning in… · ' + L.genre) + q;
       const st = player.stream;
       if (here && on && st && st.title) this.r.now.innerHTML = `<b>${esc(st.title)}</b>${st.live ? '<em>Live</em>' : esc(st.artist || '')}`;
       else if (here && on) this.r.now.textContent = 'On air';

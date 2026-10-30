@@ -8,7 +8,7 @@ import { hash, norm, sleep } from './util.js';
 import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock } from './player.js';
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
-import { playlistOrigin, albumOrigin, bestOf, isOwnSource } from './sources.js';
+import { playlistOrigin, albumOrigin, bestOf, isOwnSource, streamTier } from './sources.js';
 
 const PAGE = 500;
 const IMG_SIZES = [80, 160, 256, 512, 1024];   // the image proxy only serves these sizes (0 = original)
@@ -228,7 +228,7 @@ export class MABackend {
       // Music Assistant often knows the format only for the tracks, not the album: take it from them
       if (!item.quality) {
         const best = bestOf((r || []).flatMap(t => [...(t.provider_mappings || [])]));
-        if (best) { item.quality = best.label; if (!item.sources || !item.sources.length) item.sources = [best.domain]; }
+        if (best) { item.quality = best.label; item.tier = best.tier; if (!item.sources || !item.sources.length) item.sources = [best.domain]; }
       }
     } else if (item.kind === 'playlist' && item.system) {
       item.children = [];
@@ -324,7 +324,7 @@ export class MABackend {
     let elapsed = q.elapsed_time || 0;
     const age = q.elapsed_time_last_updated ? Date.now() / 1000 - q.elapsed_time_last_updated : 0;
     if (playing && age > 0 && age < 6 * 3600) elapsed += age * (q.playback_speed || 1);
-    const base = { elapsed, playing };
+    const base = { elapsed, playing, quality: streamTier(it.streamdetails) };   // the LQ / SQ / HQ / HR Music Assistant reports
     if (type === 'podcast_episode') {
       applyRemote({ ...base, item: this.match('podcast', mi.podcast), childUri: mi.uri });
     } else if (type === 'audiobook') {

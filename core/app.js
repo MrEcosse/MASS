@@ -21,6 +21,7 @@ import { ShelfView } from '../views/shelf.js';
 import { DialView } from '../views/dial.js';
 import { DeckView } from '../views/deck.js';
 import { stageAccent } from '../views/look.js';
+import { tierBadge } from './sources.js';
 
 const VIEWS = { shelf: ShelfView, dial: DialView, deck: DeckView };
 const $ = id => document.getElementById(id);
@@ -95,6 +96,9 @@ function updatePill() {
     if (it.pal) pill.style.setProperty('--ia', stageAccent(it.pal));
   }
   pill.classList.toggle('playing', player.playing);
+  // the quality Music Assistant reports for the stream (LQ / SQ / HQ / HR), as in its own player bar
+  const qb = player.quality ? tierBadge(player.quality.min, player.quality.max) : '', qs = pill.querySelector('.np-q');
+  if (qs.innerHTML !== qb) qs.innerHTML = qb;
   const sec = sectionForKind(it.kind);
   pill.classList.toggle('here', !!(sec && active === sec && viewOf(sec).open === viewOf(sec).playIdx?.()));
 }

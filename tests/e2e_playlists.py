@@ -45,6 +45,8 @@ async def main():
         check('Play plays the playlist', pm and pm['media'].startswith('library://playlist/') and s['kind'] == 'playlist' and s['playing'], (pm, s))
         check('the playlist is recognised from the queue, not its tracks\' albums', s['title'] == title, (s['title'], title))
         check('the red LED lights while it plays', await pg.evaluate(f"document.querySelector('{D}.dk-led').classList.contains('on')"))
+        dq = await pg.evaluate(f"(document.querySelector('{D}.dk-q .qb')||{{}}).textContent")
+        check('the deck shows the stream quality by the counter', dq in ('HQ', 'HR'), dq)
         c0 = await pg.evaluate(CTR); h0 = await pg.evaluate(HUB); n0 = await pg.evaluate(NEEDLE)
         await pg.wait_for_timeout(2600)
         c1 = await pg.evaluate(CTR); h1 = await pg.evaluate(HUB); n1 = await pg.evaluate(NEEDLE)

@@ -22,6 +22,7 @@ export const player = {
   volume: 55,
   seeking: false,    // while the user drags a seek bar
   stream: null,      // { title, artist } now playing on a radio station, when the station says
+  quality: null,     // { min, max }: the quality tier Music Assistant reports for the stream (core/sources.js TIERS)
   queue: null,       // { index, count, dur, title, artist }: where the server's queue is (it can differ from the item's list: shuffle, dynamic playlists)
   shuffle: false,    // the queue plays in random order
   order: null,       // when shuffled: the queue's tracks in the order they will play [{ title, artist, dur }]
@@ -95,7 +96,7 @@ export async function play(item, k = null) {
   if (!player.online) throw offline();
   const children = await listSoon(item, item.kind === 'album' || item.kind === 'playlist' ? 0 : 2500);
   const prev = player.item;
-  player.item = item; player.children = children; player.stream = null; player.starting = true;
+  player.item = item; player.children = children; player.stream = null; player.starting = true; player.quality = null;
   player.index = k ?? 0;
   sync(isBook() && k != null ? (children[k] && children[k].start) || 0 : 0);
   if (isBook() && k == null && item.resume) { sync(item.resume); player.index = chapterAt(children, item.resume); }
@@ -171,7 +172,7 @@ export function setVolume(v) {
 
 export function clear() {
   const prev = player.item;
-  Object.assign(player, { item: null, children: [], index: 0, elapsed: 0, playing: false, stream: null, starting: false });
+  Object.assign(player, { item: null, children: [], index: 0, elapsed: 0, playing: false, stream: null, starting: false, quality: null });
   if (prev) changed(prev); else bus.emit('player');
 }
 
@@ -195,6 +196,7 @@ export async function applyRemote(r) {
   if (!player.seeking) sync(r.elapsed || 0);
   player.stream = r.stream || null;
   player.queue = r.queue || null;
+  player.quality = r.quality || null;
   if (isNew) changed(prev); else bus.emit('player');
 }
 

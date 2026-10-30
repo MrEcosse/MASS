@@ -4,7 +4,7 @@
 
 import { esc, fmt, norm, lum } from '../core/util.js';
 import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor } from '../core/player.js';
-import { serviceOf, isOwnSource } from '../core/sources.js';
+import { serviceOf, isOwnSource, tierBadge } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf } from './look.js';
 import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
@@ -119,9 +119,15 @@ export class ShelfView {
       `<div class="s-logo"${a.family ? ` title="${esc(a.family.label)}"` : ''}><svg viewBox="0 0 28 28" fill="currentColor">${glyphOf(a)}</svg></div>` +
       (a._set ? `<div class="s-disc" aria-label="Disc ${a._disc || 1}">${a._disc || 1}</div>` : '') +
       `<div class="s-body">${body}</div>` +
-      `<div class="s-cat${a.sources ? ' src' : ''}">${this.footBars(a)}<span>${esc(a.cat)}</span></div></div>`;
+      this.footHTML(a) + `</div>`;
   }
 
+  // the foot of the spine: albums show a bar per source and the quality badge (LQ / SQ / HQ / HR);
+  // other items their catalogue line
+  footHTML(a) {
+    if (!a.sources) return `<div class="s-cat"><i></i><span>${esc(a.cat)}</span></div>`;
+    return `<div class="s-cat src"${a.quality ? ` title="${esc(a.quality)}"` : ''}>${this.footBars(a)}${tierBadge(a.tier, a.tier, 'sm')}</div>`;
+  }
   // a bar in each source's colour (the copy that plays first), or the spine's accent
   footBars(a) {
     if (!a.sources) return '<i></i>';
@@ -220,7 +226,7 @@ export class ShelfView {
   showQuality(i) {
     const a = this.items[i], foot = this.books[i] && this.books[i].querySelector('.s-cat'); if (!a || !foot || !a.quality) return;
     a.cat = a.quality;
-    foot.outerHTML = `<div class="s-cat src">${this.footBars(a)}<span>${esc(a.cat)}</span></div>`;
+    foot.outerHTML = this.footHTML(a);
   }
 
   // genre families arrive after the shelf is drawn: swap in their symbols
@@ -364,7 +370,7 @@ export class ShelfView {
     const pod = sec.kind === 'podcast';
     info.innerHTML =
       `<button class="close" data-act="close" aria-label="Shelve">${ICON.close}<span class="cl">Shelve</span></button>` +
-      `<p class="eyebrow"></p>` +
+      `<div class="ebrow"><p class="eyebrow"></p><span class="qslot"></span></div>` +
       `<h1>${esc(a.title)}</h1><h2>${esc(a.artist)}</h2>` +
       `<ol class="tracks"></ol>` +
       `<div class="transport"><div class="bar"><span class="el">0:00</span><div class="seek"><div class="rail"><div class="fill"><div class="knob"></div></div></div></div><span class="rem">0:00</span></div>` +
@@ -376,7 +382,7 @@ export class ShelfView {
     this.el = { root: info, fill: info.querySelector('.fill'), el: info.querySelector('.el'), rem: info.querySelector('.rem'),
       rows: [...info.querySelectorAll('.row')], seek: info.querySelector('.seek'), vol: info.querySelector('.vol input'),
       eyebrow: info.querySelector('.eyebrow'), hint: info.querySelector('.hint'), closeLbl: info.querySelector('.cl'), meta: bits.join(' · '),
-      list: info.querySelector('.tracks'), rowsSig: null };
+      list: info.querySelector('.tracks'), rowsSig: null, qslot: info.querySelector('.qslot'), q: '' };
     this.fillRows(a);
     this.el.vol.style.setProperty('--v', player.volume + '%');
   }
@@ -411,6 +417,8 @@ export class ShelfView {
     e.root.classList.toggle('browse', !isPlay);
     e.root.classList.toggle('is-playing', isPlay && player.playing);
     e.closeLbl.textContent = isPlay ? 'Stop & shelve' : 'Shelve';
+    const qb = isPlay && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
+    if (qb !== e.q) { e.q = qb; e.qslot.innerHTML = qb; }
     e.eyebrow.textContent = (isPlay ? (player.starting ? 'Starting…' : view.shuffled ? 'Now playing · shuffled' : 'Now playing') : 'Browsing') + ' · ' + e.meta;
     if (isPlay) {
       e.rows.forEach((r, k) => { r.classList.toggle('now', k === view.now); r.classList.toggle('done', this.section.kind !== 'podcast' && k < view.now); });

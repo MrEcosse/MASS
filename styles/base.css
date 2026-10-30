@@ -65,3 +65,12 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
   .book,.spine,.cover,.info,#glow{transition-duration:.01s!important;transition-delay:0s!important}
   .eq b{animation:none!important}
 }
+
+/* the quality badge (LQ / SQ / HQ / HR), styled after Music Assistant's: a light pill with a coloured dot */
+.qb{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;background:#ece8e1;color:#1d1b18;
+  font-family:var(--body);font-weight:700;font-size:14px;letter-spacing:.02em;line-height:1;vertical-align:middle;white-space:nowrap;flex:none}
+.qb i{display:block;width:8px;height:8px;border-radius:50%;background:var(--qc)}
+.qb.sm{height:17px;padding:0 5px;gap:3px;border-radius:4px;font-size:10.5px}
+.qb.sm i{width:5px;height:5px}
+.np-q:empty{display:none}
+.np-q .qb{height:24px;font-size:13px}

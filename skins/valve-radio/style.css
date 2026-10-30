@@ -96,3 +96,4 @@
 .pk.saved u{animation:pk-saved .4s ease-in-out 4}
 @keyframes pk-saved{50%{background:#ffb347;box-shadow:0 0 12px 4px rgba(255,170,60,.9)}}
 .pk:active{transform:translateY(6px);box-shadow:0 1px 0 #7d6e49,0 3px 6px rgba(0,0,0,.6)}
+.d-eye .qb{margin-left:14px;height:22px;font-size:12px;transform:translateY(-2px)}
