@@ -1,5 +1,9 @@
-// Settings for this display. For now they come from config.js (window.MASS_CONFIG) and the URL;
-// a setup screen and a settings file on the Pi will replace config.js later.
+// Settings for this display.
+//
+// With MASS's own server (serve.py) the settings live in settings.json on the Pi: loadSettings() fetches them
+// before the app starts, and saveSettings() changes them (the phone setup page changes them too). Without it
+// (plain `python3 -m http.server`, or the tests' mock server) they come from config.js as before.
+// URL options still win: ?demo, ?speed=, ?browse=.
 
 const CFG = window.MASS_CONFIG || window.SPINE_CONFIG || {};   // SPINE_CONFIG still accepted so older config.js files keep working
 export const QP = new URLSearchParams(location.search);
@@ -12,4 +16,55 @@ export const config = {
   radioPresets: Array.isArray(CFG.radio_presets) ? CFG.radio_presets : [],   // station names for the preset keys, in order
   speed: +QP.get('speed') || 1,                       // demo playback speed
   browseMs: (+QP.get('browse') || 30) * 1000,         // idle time before a browsed item goes back
+  hasServer: false,      // MASS's own server is there: settings can be changed and are kept on the Pi
+  settings: null,        // what it holds (see serve.py DEFAULTS)
+  firstRun: false,       // it has no Music Assistant connection yet: show the phone setup QR code
 };
+
+const API = 'api/';
+async function call(path, body) {
+  const r = await fetch(API + path, body === undefined ? { cache: 'no-store' }
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'MASS server: ' + r.status);
+  return j;
+}
+
+function apply(s) {
+  config.settings = s;
+  config.server = String(s.ma.server || '').replace(/\/+$/, '');
+  config.token = s.ma.token || '';
+  config.playerId = s.player || '';
+  if (!QP.has('browse')) config.browseMs = (s.browseSeconds || 30) * 1000;
+  config.firstRun = !s.configured;
+  config.demo = QP.has('demo');
+}
+
+export async function loadSettings() {
+  if (QP.has('demo')) return config;
+  let s;
+  try { s = await call('settings'); } catch (e) { return config; }   // no MASS server: config.js as before
+  config.hasServer = true;
+  // the first time with MASS's server: bring over what config.js and this browser held
+  const patch = {};
+  if (!s.configured && CFG.mode === 'music-assistant' && CFG.server && CFG.token && !/PASTE_TOKEN/.test(CFG.token))
+    Object.assign(patch, { ma: { server: CFG.server, token: CFG.token }, player: CFG.player_id || s.player || null });
+  if (s.radioPresets == null) {
+    try { const old = JSON.parse(localStorage.getItem('mass.radio.presets')); if (Array.isArray(old)) patch.radioPresets = old; } catch (e) { /* nothing kept */ }
+  }
+  if (Object.keys(patch).length) { try { s = await call('settings', patch); } catch (e) { console.warn('Settings:', e); } }
+  apply(s);
+  return config;
+}
+
+// change some settings; returns the saved settings
+export async function saveSettings(patch) {
+  if (!config.hasServer) throw new Error('Settings can only be changed when MASS is started with serve.py');
+  const s = await call('settings', patch);
+  apply(s);
+  return s;
+}
+export const settingsRev = () => call('rev').then(r => r.rev);
+export const reportToServer = body => config.hasServer ? call('report', body).catch(() => null) : Promise.resolve(null);
+export const newSetupCode = () => call('pair', {});
+export const checkPin = pin => call('pin', { pin }).then(r => r.ok);

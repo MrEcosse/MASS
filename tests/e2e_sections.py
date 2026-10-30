@@ -17,7 +17,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 2560, 'height': 720})
         errs = []
-        pg.on('console', lambda m: errs.append(m.text) if m.type in ('error', 'warning') and 'ERR_TUNNEL' not in m.text and 'fonts.g' not in m.text else None)
+        pg.on('console', lambda m: errs.append(m.text) if m.type in ('error', 'warning') and 'ERR_TUNNEL' not in m.text and '404 (Not Found)' not in m.text and 'fonts.g' not in m.text else None)
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
         await pg.goto(BASE + '/app/index.html?browse=3'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1000)
         counts = await pg.evaluate("Object.fromEntries([...MASS.views].map(([k,v])=>[k,v.count]))")

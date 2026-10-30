@@ -1,0 +1,233 @@
+// Settings on the display, and the first-run setup screen.
+//
+// The display only offers what is done by touch: which player to use, which sections to show, how long a
+// browsed item stays out, clearing radio keys, and the QR code that opens the phone setup page (for anything
+// that needs typing: the Music Assistant address and token, which players this display may use, the PIN).
+// Opened by holding the gear in the bottom strip; locked by an optional PIN (set on the phone).
+
+import { esc } from '../core/util.js';
+import { config, saveSettings, newSetupCode, checkPin, settingsRev } from '../core/config.js';
+import { setSetting } from '../core/settings.js';
+import { player } from '../core/player.js';
+import { SECTIONS } from '../sections/index.js';
+import { VERSION } from '../core/version.js';
+import qrcode from '../vendor/qrcode.js';
+
+const HOLD_MS = 700, IDLE_CLOSE_MS = 120000;
+const TABS = [['player', 'Player'], ['sections', 'Sections'], ['radio', 'Radio keys'], ['phone', 'Phone setup'], ['about', 'About']];
+
+// a QR code as an SVG (dark on light, with a quiet zone, as phone cameras like it)
+export function qrSVG(text, px = 360) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 4, size = n + m * 2;
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m} ${y + m}h1v1h-1z`;
+  return `<svg class="qr" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR code">
+    <rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
+}
+
+export class SettingsPanel {
+  // app: { backend, views, toast, act, touch, applySettings }
+  constructor(stage, strip, app) {
+    this.app = app; this.tab = 'player'; this.openNow = false;
+    this.root = document.createElement('div');
+    this.root.id = 'settings'; this.root.className = 'st'; this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-label', 'Settings');
+    stage.appendChild(this.root);
+    // the gear: held down for a moment, so a passing elbow doesn't open it
+    const gear = this.gear = document.createElement('button');
+    gear.id = 'gear'; gear.setAttribute('aria-label', 'Settings (hold)');
+    gear.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 4.7.1-1.2-.1-1.2 2-1.6-2-3.4-2.4 1a8 8 0 0 0-2-1.2L15.4 3h-4l-.4 2.6a8 8 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6-.1 1.2.1 1.2-2 1.6 2 3.4 2.4-1a8 8 0 0 0 2 1.2l.4 2.6h4l.4-2.6a8 8 0 0 0 2-1.2l2.4 1 2-3.4z"/></svg><i></i>';
+    strip.querySelector('#status').prepend(gear);
+    let t = 0, held = false;
+    const down = e => { e.preventDefault(); held = false; gear.classList.add('holding'); t = setTimeout(() => { held = true; gear.classList.remove('holding'); this.open(); }, HOLD_MS); };
+    const up = () => { clearTimeout(t); if (gear.classList.contains('holding') && !held) app.toast('Hold the gear to open the settings'); gear.classList.remove('holding'); };
+    gear.addEventListener('pointerdown', down);
+    gear.addEventListener('pointerup', up); gear.addEventListener('pointerleave', () => { clearTimeout(t); gear.classList.remove('holding'); });
+    gear.addEventListener('contextmenu', e => e.preventDefault());
+    this.root.addEventListener('click', e => this.click(e));
+    this.root.addEventListener('pointerdown', () => { this.lastTouch = Date.now(); });
+    setInterval(() => { if (this.openNow && Date.now() - this.lastTouch > IDLE_CLOSE_MS) this.close(); }, 5000);
+  }
+
+  /* ---------- opening (with the PIN, when one is set) ---------- */
+  open() {
+    this.lastTouch = Date.now();
+    if (config.hasServer && config.settings && config.settings.pinSet) this.showPin();
+    else this.show();
+  }
+  showPin() {
+    this.pin = '';
+    this.root.innerHTML = `<div class="st-pin"><h2>Enter the PIN</h2><div class="st-dots"></div>
+      <div class="st-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-d="${n}">${n}</button>`).join('')}<button data-d="back" aria-label="Delete">⌫</button><button data-d="0">0</button><button data-d="ok">OK</button></div>
+      <button class="st-x" data-act="close">Cancel</button>
+      <p class="st-note">Forgotten it? Run <code>python3 serve.py --reset-pin</code> on the Pi.</p></div>`;
+    this.root.classList.add('on'); this.openNow = true; this.dots();
+  }
+  dots() { const d = this.root.querySelector('.st-dots'); if (d) d.innerHTML = Array.from({ length: Math.max(4, this.pin.length) }, (_, i) => `<i class="${i < this.pin.length ? 'on' : ''}"></i>`).join(''); }
+  async tryPin() {
+    const ok = await checkPin(this.pin).catch(() => false);
+    if (ok) this.show();
+    else { this.pin = ''; this.dots(); const p = this.root.querySelector('.st-pin'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
+  }
+  show() {
+    this.root.innerHTML = `<nav class="st-nav"><h2>Settings</h2>
+      ${TABS.map(([id, label]) => `<button data-tab="${id}">${label}</button>`).join('')}
+      <button class="st-x" data-act="close">Close</button></nav><section class="st-body"></section>`;
+    this.root.classList.add('on'); this.openNow = true;
+    this.render();
+  }
+  close() {
+    this.root.classList.remove('on'); this.openNow = false;
+    clearTimeout(this.codeT);
+    setTimeout(() => { if (!this.openNow) this.root.innerHTML = ''; }, 400);
+  }
+
+  /* ---------- the tabs ---------- */
+  render() {
+    if (!this.openNow || !this.root.querySelector('.st-body')) return;
+    this.root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
+    const body = this.root.querySelector('.st-body');
+    body.innerHTML = this['tab_' + this.tab]();
+    if (this.tab === 'phone') this.loadCode();
+  }
+  needsServer() {
+    return `<p class="st-note big">These settings are kept by MASS's server on the Pi. Start MASS with <code>python3 serve.py</code>
+      (instead of <code>python3 -m http.server</code>) to change them here and from a phone.</p>`;
+  }
+
+  tab_player() {
+    const b = this.app.backend, list = b.allowed ? b.allowed() : [];
+    const cards = list.map(p => {
+      const cur = p.id === b.queueId, me = config.settings && config.settings.players && config.settings.players.thisDevice === p.id;
+      return `<button class="st-pl${cur ? ' on' : ''}${p.available ? '' : ' off'}" data-player="${esc(p.id)}">
+        <b>${esc(b.nameOf(p))}</b><span>${me ? esc(p.name) + ' · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · offline'}</span>${cur ? '<em>In use</em>' : ''}</button>`;
+    }).join('');
+    return `<h3>Which player this display controls</h3>
+      <div class="st-grid">${cards || '<p class="st-note">No players to choose from.</p>'}</div>
+      <p class="st-note">${config.hasServer ? 'Which players appear here is set in the phone setup.' : ''} Playing music carries on on the old player; this display then shows and controls the new one.</p>`;
+  }
+
+  tab_sections() {
+    if (!config.hasServer) return this.needsServer();
+    const on = id => !(config.settings.sections && config.settings.sections[id] === false);
+    const rows = SECTIONS.map(s => {
+      const v = this.app.views.get(s.id), n = v ? v.count : 0;
+      return `<button class="st-row" data-section="${s.id}"><span><b>${s.label}</b><small>${n} ${s.noun}${n ? '' : ' · hidden while empty'}</small></span><i class="st-sw${on(s.id) ? ' on' : ''}"></i></button>`;
+    }).join('');
+    const b = config.settings.browseSeconds || 30;
+    return `<div class="st-cols"><div><h3>Sections in the bottom strip</h3>${rows}</div>
+      <div><h3>A browsed item goes back after</h3><div class="st-chips">${[15, 30, 60, 120, 300].map(x => `<button data-browse="${x}" class="${x === b ? 'on' : ''}">${x < 60 ? x + ' s' : x / 60 + ' min'}</button>`).join('')}</div>
+      <p class="st-note">How long something you opened but didn't play stays out before the display goes back to what is playing.</p></div></div>`;
+  }
+
+  tab_radio() {
+    const v = this.app.views.get('radio');
+    if (!v || !v.slots) return '<p class="st-note">No radio stations.</p>';
+    const rows = v.slots.map((sl, n) => {
+      const i = v.slotIdx(n), name = i >= 0 ? v.items[i].title : '';
+      return `<div class="st-row"><span><b>Key ${n + 1}</b><small>${name ? esc(name) : 'Empty'}</small></span>${name ? `<button class="st-btn" data-clear="${n}">Clear</button>` : ''}</div>`;
+    }).join('');
+    return `<div class="st-cols"><div><h3>Radio preset keys</h3>${rows}</div>
+      <div><h3>Saving a station</h3><p class="st-note">Tune to a station on the radio, then hold a key down for a moment.</p>
+      <button class="st-btn" data-clear="all">Clear all keys</button></div></div>`;
+  }
+
+  tab_phone() {
+    if (!config.hasServer) return this.needsServer();
+    return `<div class="st-phone"><div class="st-qr"></div><div><h3>Set up on your phone</h3>
+      <ol><li>Join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
+      <li>Paste your Music Assistant address and token, choose the players this display may use, and set a PIN if you like.</li></ol>
+      <p class="st-url"></p><p class="st-note">The code works for 30 minutes, and only from your network.</p></div></div>`;
+  }
+  async loadCode() {
+    clearTimeout(this.codeT);
+    try {
+      const c = await newSetupCode();
+      const box = this.root.querySelector('.st-qr'); if (!box) return;
+      box.innerHTML = qrSVG(c.url, 380);
+      this.root.querySelector('.st-url').textContent = c.url;
+      this.codeT = setTimeout(() => { if (this.openNow && this.tab === 'phone') this.loadCode(); }, 25 * 60000);
+    } catch (e) { const box = this.root.querySelector('.st-qr'); if (box) box.textContent = 'Could not make a code: ' + e.message; }
+  }
+
+  tab_about() {
+    const b = this.app.backend, s = config.settings;
+    const rows = [
+      ['MASS', VERSION],
+      ['Music Assistant', config.demo ? 'Demo library' : config.server || 'Not set'],
+      ['Player', (b.playerName || '—') + (player.online ? '' : ' (offline)')],
+      ['Settings kept', config.hasServer ? 'On this Pi (settings.json)' : 'In config.js (start MASS with serve.py to change them here)'],
+      ['PIN', config.hasServer ? (s && s.pinSet ? 'On (change it in the phone setup)' : 'Off (set one in the phone setup)') : '—'],
+    ];
+    return `<h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  }
+
+  /* ---------- touches ---------- */
+  async click(e) {
+    const t = e.target.closest('button'); if (!t) return;
+    const app = this.app; this.lastTouch = Date.now();
+    if (t.dataset.d) {
+      const d = t.dataset.d;
+      if (d === 'back') this.pin = this.pin.slice(0, -1);
+      else if (d === 'ok') return this.tryPin();
+      else if (this.pin.length < 8) this.pin += d;
+      this.dots();
+      return;
+    }
+    if (t.dataset.act === 'close') return this.close();
+    if (t.dataset.tab) { this.tab = t.dataset.tab; return this.render(); }
+    if (t.dataset.player) {
+      const id = t.dataset.player;
+      await app.act(async () => {
+        await app.backend.setPlayer(id);
+        if (config.hasServer) await saveSettings({ player: id });
+      });
+      return this.render();
+    }
+    if (t.dataset.section) {
+      const id = t.dataset.section, cur = Object.assign({}, config.settings.sections);
+      cur[id] = cur[id] === false;
+      if (SECTIONS.every(s => cur[s.id] === false)) { app.toast('At least one section stays on'); return; }
+      await app.act(() => saveSettings({ sections: cur }));
+      app.applySettings(); return this.render();
+    }
+    if (t.dataset.browse) {
+      await app.act(() => saveSettings({ browseSeconds: +t.dataset.browse }));
+      app.applySettings(); return this.render();
+    }
+    if (t.dataset.clear) {
+      const v = app.views.get('radio');
+      if (t.dataset.clear === 'all') v.slots = v.slots.map(() => null); else v.slots[+t.dataset.clear] = null;
+      setSetting('radio.presets', v.slots); v.renderKeys();
+      return this.render();
+    }
+  }
+
+  // something changed elsewhere (a player came or went, the phone saved settings): redraw if open
+  refresh() { if (this.openNow && this.root.querySelector('.st-body') && this.tab !== 'phone') this.render(); }
+}
+
+// First start with nothing set up: a full-screen QR code for the phone setup. Reloads once it's done.
+export async function showFirstRun(stage) {
+  const el = document.createElement('div');
+  el.className = 'st on first';
+  el.innerHTML = `<div class="st-phone"><div class="st-qr"></div><div>
+    <h1>Set up MASS</h1>
+    <ol><li>On your phone, join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
+    <li>Paste your Music Assistant address and token. This display carries on by itself when it's done.</li></ol>
+    <p class="st-url"></p><p class="st-note">The code works for 30 minutes and is replaced before then. Only devices on your network can use it.</p></div></div>`;
+  stage.appendChild(el);
+  const code = async () => {
+    try { const c = await newSetupCode(); el.querySelector('.st-qr').innerHTML = qrSVG(c.url, 440); el.querySelector('.st-url').textContent = c.url; }
+    catch (e) { el.querySelector('.st-url').textContent = 'Could not make a setup code: ' + e.message; }
+  };
+  await code();
+  setInterval(code, 25 * 60000);
+  const rev0 = config.settings.rev;
+  setInterval(async () => {
+    try {
+      const r = await settingsRev();
+      if (r !== rev0) { const s = await fetch('api/settings', { cache: 'no-store' }).then(x => x.json()); if (s.configured) location.reload(); }
+    } catch (e) { /* the server is restarting */ }
+  }, 2000);
+}
