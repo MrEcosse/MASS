@@ -41,6 +41,12 @@ for i, a in enumerate(ALB):
     a["provider_mappings"] = [{"item_id": f"{d}-{i}", "provider_domain": d, "provider_instance": d, "available": True, "audio_format": f}]
     if i % 7 == 0:   # also on Spotify
         a["provider_mappings"].append({"item_id": f"sp-{i}", "provider_domain": "spotify", "provider_instance": "spotify--x", "available": True, "audio_format": FORMATS[2][1]})
+# like many real libraries: local albums whose own format is unknown ('?'); their tracks know theirs
+TRACK_FORMAT = {}
+for i, a in enumerate(ALB):
+    if i % 5 == 0:
+        TRACK_FORMAT[i] = a["provider_mappings"][0]["audio_format"]
+        a["provider_mappings"][0]["audio_format"] = {"content_type": "?", "sample_rate": 44100, "bit_depth": 16}
 STUCK = {13}   # a Spotify album whose tracks Music Assistant never gets
 ALB[13].update(name="Black Cherry", artists=[{"name": "Goldfrapp", "item_id": "x", "provider": "library"}],
                provider_mappings=[{"item_id": "sp-13", "provider_domain": "spotify", "provider_instance": "spotify--x", "available": True, "audio_format": {"content_type": "unknown"}}])
@@ -219,8 +225,12 @@ async def handle_cmd(c, a):
         if mt == "audiobook": return page(GENRES[5:], a)
         return page(GENRES[:5], a)   # default genres only: the spoken-word ones from providers are left out
     if c == "music/albums/album_tracks":
-        if int(a["item_id"]) in STUCK: await asyncio.sleep(60)   # the service never answers
-        return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
+        i = int(a["item_id"])
+        if i in STUCK: await asyncio.sleep(60)   # the service never answers
+        t = TR.setdefault(i, tracks(i))
+        if i in TRACK_FORMAT:
+            t = [{**x, "provider_mappings": [{"item_id": f"t{i}_{k}", "provider_domain": "filesystem_local", "provider_instance": "filesystem_local", "available": True, "audio_format": TRACK_FORMAT[i]}]} for k, x in enumerate(t)]
+        return t
     if c == "music/playlists/library_items": return page(PLAYLISTS, a, "playlists")
     if c == "music/playlists/playlist_tracks":
         i = int(a["item_id"]); t = playlist_tracks(i)   # for the system playlist this is only a sample: the queue plays others
@@ -268,9 +278,7 @@ async def handle_cmd(c, a):
 async def ws_handler(req):
     ws = web.WebSocketResponse(); await ws.prepare(req); clients.add(ws)
     await ws.send_str(json.dumps({"server_id": "mock", "server_version": "2.x", "schema_version": 30, "min_supported_schema_version": 24, "sdk_version": "1", "base_url": "http://x"}))
-    async for m in ws:
-        if m.type != WSMsgType.TEXT: continue
-        msg = json.loads(m.data)
+    async def answer(msg):
         try:
             res = await handle_cmd(msg["command"], msg.get("args") or {})
             # big results arrive in parts, like the real server
@@ -280,7 +288,15 @@ async def ws_handler(req):
             else:
                 await ws.send_str(json.dumps({"message_id": msg["message_id"], "result": res}))
         except Exception as e:
-            await ws.send_str(json.dumps({"message_id": msg["message_id"], "error_code": 999, "details": str(e)}))
+            try: await ws.send_str(json.dumps({"message_id": msg["message_id"], "error_code": 999, "details": str(e)}))
+            except Exception: pass
+    tasks = set()
+    async for m in ws:
+        if m.type != WSMsgType.TEXT: continue
+        msg = json.loads(m.data)
+        # like the real server, a slow command doesn't hold up the others (commands that change the
+        # queue still run in the order they arrive: they don't wait on anything)
+        t = asyncio.create_task(answer(msg)); tasks.add(t); t.add_done_callback(tasks.discard)
     clients.discard(ws); return ws
 
 async def img(req):
