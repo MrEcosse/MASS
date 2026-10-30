@@ -47,7 +47,10 @@ for i, a in enumerate(ALB):
     if i % 5 == 0:
         TRACK_FORMAT[i] = a["provider_mappings"][0]["audio_format"]
         a["provider_mappings"][0]["audio_format"] = {"content_type": "?", "sample_rate": 44100, "bit_depth": 16}
-STUCK = {13}   # a Spotify album that Music Assistant only gets after a long wait (Spotify is rate-limiting it)
+STUCK = {13, 16}   # Spotify albums that Music Assistant only gets after a long wait (Spotify is rate-limiting it)
+IMPORTED = {16}    # ...but this one's tracks are already imported into the library
+ALB[16].update(name="Hot Fuss", artists=[{"name": "The Killers", "item_id": "x", "provider": "library"}],
+               provider_mappings=[{"item_id": "sp-16", "provider_domain": "spotify", "provider_instance": "spotify--x", "available": True, "audio_format": {"content_type": "ogg", "bit_rate": 320}}])
 SLOW = 12       # seconds
 ALB[13].update(name="Black Cherry", artists=[{"name": "Goldfrapp", "item_id": "x", "provider": "library"}],
                provider_mappings=[{"item_id": "sp-13", "provider_domain": "spotify", "provider_instance": "spotify--x", "available": True, "audio_format": {"content_type": "unknown"}}])
@@ -227,6 +230,8 @@ async def handle_cmd(c, a):
         return page(GENRES[:5], a)   # default genres only: the spoken-word ones from providers are left out
     if c == "music/albums/album_tracks":
         i = int(a["item_id"])
+        if a.get("in_library_only"):   # only what is in the library: no service is asked
+            return TR.setdefault(i, tracks(i)) if i in IMPORTED else ([] if i in STUCK else TR.setdefault(i, tracks(i)))
         if i in STUCK: await asyncio.sleep(SLOW)   # the service makes Music Assistant wait
         t = TR.setdefault(i, tracks(i))
         if i in TRACK_FORMAT:
