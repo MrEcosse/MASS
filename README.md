@@ -62,6 +62,46 @@ To avoid this, in Music Assistant open **Settings → Providers**, open the stre
 **Import album tracks** so the tracks are imported along with the album. The tracks are then in your library, the album
 opens straight away, and it starts playing without waiting on the service.
 
+## Privacy and security
+MASS is a web page that runs in a browser on your display. It has no server of its own, no accounts, no analytics and
+no tracking, and it doesn't phone home.
+
+**What it connects to**
+- **Your Music Assistant server, and nothing else of yours.** It talks to Music Assistant over Music Assistant's
+  official websocket API (the one its own web app and Home Assistant integration use), at the address in `config.js`.
+  Cover art and station logos come through Music Assistant's own image proxy, so the browser doesn't fetch them from
+  the internet.
+- **Google Fonts, for now.** The page loads its typefaces from fonts.googleapis.com and fonts.gstatic.com, so the
+  browser makes requests to Google when the page loads (which tells Google your IP address and that the fonts were
+  requested). Bundling the fonts with MASS, so it makes no internet requests at all, is planned.
+- **Not Home Assistant.** MASS doesn't connect to Home Assistant. A planned option to control an amplifier through
+  Home Assistant would need its own Home Assistant address and token. It will be off unless you set it up, and this
+  section will say what it uses.
+- **Not your music services.** MASS never sees your Spotify (or other) login. Music Assistant holds those, and MASS only
+  asks Music Assistant for your library.
+
+**What it does with Music Assistant**
+It reads your library (albums, playlists, podcasts, audiobooks, radio stations, genres) and the state of the one player it
+controls. It sends only playback commands to that player: play, pause, skip, seek, stop, shuffle and volume. It doesn't
+add, edit or delete anything in your library, and it doesn't change any Music Assistant settings.
+
+**Your token**
+- MASS signs in with a long-lived Music Assistant token that you create in your Music Assistant profile. You can
+  revoke it there at any time, and MASS stops working until you give it a new one.
+- The token can do whatever the user it belongs to can do. If your Music Assistant has user roles, consider making a
+  separate user for the display with the **User** role (not Administrator) and creating the token as that user.
+- The token is stored in plain text in `config.js` on the display. `config.js` is listed in `.gitignore`, so it isn't
+  committed, but anyone who can read the display's files can read it.
+- Serve MASS bound to `127.0.0.1` (as in the setup steps) so only the display itself can load `config.js`. Use the
+  display's browser only for MASS: other web pages opened in that browser could load `config.js` from it.
+- If Music Assistant is at an `http://` address, the connection (including the token when MASS signs in) isn't
+  encrypted on your network. This is the same as using Music Assistant's own web app over `http://`. Use an `https://`
+  address if Music Assistant offers one and the network isn't one you trust.
+
+**What it keeps on the display**
+Only your radio preset keys, in the browser's local storage on that display. Nothing is sent anywhere. Those will move to
+the settings page when it exists.
+
 ## Setup on the Pi (manual for now; an installer is planned)
 1. Copy the folder to the Pi, e.g. `~/mass`, and create `config.js` as above.
 2. Serve it locally, bound to localhost so the token isn't exposed on your network:
