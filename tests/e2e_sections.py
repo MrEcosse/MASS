@@ -155,6 +155,12 @@ async def main():
         s = await pg.evaluate(P)
         check('the tracks appear when Music Assistant has them', rows >= 8, rows)
         check('and it plays', s['kind'] == 'album' and s['title'] == 'Black Cherry' and s['playing'] and eb.startswith('Now playing'), (s, eb))
+        # a Spotify album whose tracks are imported opens at once, without waiting on Spotify
+        k = await pg.evaluate("MASS.views.get('albums').items.findIndex(a=>a.title==='Hot Fuss')")
+        await pg.evaluate(f"MASS.views.get('albums').openItem({k})"); await pg.wait_for_timeout(1500)
+        rows = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row').length")
+        asked = [x for c, x in log() if c == 'music/albums/album_tracks' and x.get('item_id') == '16']
+        check('an imported Spotify album opens at once from the library', rows >= 8 and all(x.get('in_library_only') for x in asked), (rows, asked))
 
         print('console problems:', [e for e in errs if 'config.js' not in e])
         print('ALL OK' if ok else 'SOME FAILED')

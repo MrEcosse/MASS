@@ -8,7 +8,7 @@ import { hash, norm, sleep } from './util.js';
 import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock } from './player.js';
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
-import { playlistOrigin, albumOrigin, bestOf } from './sources.js';
+import { playlistOrigin, albumOrigin, bestOf, isOwnSource } from './sources.js';
 
 const PAGE = 500;
 const IMG_SIZES = [80, 160, 256, 512, 1024];   // the image proxy only serves these sizes (0 = original)
@@ -215,7 +215,14 @@ export class MABackend {
   async loadChildren(item) {
     const id = { item_id: item.itemId, provider_instance_id_or_domain: item.provider };
     if (item.kind === 'album') {
-      const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 300000);
+      // Music Assistant lists an album by asking each service it is on (kept for 15 minutes). For an album on a
+      // streaming service, ask for the tracks already in the library first: that doesn't touch the service, so
+      // an album whose tracks are imported opens at once even while the service is limiting Music Assistant
+      let r = null;
+      if ((item.sources || []).some(d => !isOwnSource(d))) {
+        try { r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: true }, 15000); } catch (e) { r = null; }
+      }
+      if (!r || !r.length) r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 300000);
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
         .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0) }));
       // Music Assistant often knows the format only for the tracks, not the album: take it from them
