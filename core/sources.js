@@ -53,7 +53,7 @@ export function playlistOrigin(raw) {
 const LOSSLESS = new Set(['flac', 'alac', 'wav', 'aiff', 'aif', 'wv', 'ape', 'pcm', 'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le']);
 const DSD = new Set(['dsf', 'dff', 'dsd']);
 function scoreOf(f) {
-  if (!f || !f.content_type || f.content_type === 'unknown') return -1;
+  if (!f || !f.content_type || f.content_type === 'unknown' || f.content_type === '?') return -1;   // Music Assistant writes an unknown type as '?'
   const ct = String(f.content_type).toLowerCase();
   if (DSD.has(ct)) return 9e6;
   if (LOSSLESS.has(ct) || ct.startsWith('pcm')) return 1e6 + (f.bit_depth || 16) * 1e4 + (f.sample_rate || 44100) / 10;
@@ -69,6 +69,13 @@ export function qualityLabel(f) {
   }
   const name = { m4a: 'AAC', mp4: 'AAC', vorbis: 'OGG' }[ct] || ct.toUpperCase();
   return f.bit_rate ? `${name} ${Math.round(f.bit_rate)}` : name;
+}
+// the best quality among some provider mappings (an album's tracks, say): { domain, label } or null
+export function bestOf(maps) {
+  const ok = (maps || []).filter(m => m && m.provider_domain && scoreOf(m.audio_format) >= 0);
+  if (!ok.length) return null;
+  ok.sort((x, y) => scoreOf(y.audio_format) - scoreOf(x.audio_format));
+  return { domain: ok[0].provider_domain, label: qualityLabel(ok[0].audio_format) };
 }
 // raw: a Music Assistant album. Returns { sources: [service domains, the best copy's first], quality }
 export function albumOrigin(raw) {

@@ -50,6 +50,11 @@ async def main():
         check('an album spine shows its quality and where it comes from', foot[0] == 'OGG 320' and foot[1] == ['Spotify'], foot)
         both = await pg.evaluate("(()=>{const v=MASS.views.get('albums');const i=v.items.findIndex(a=>a.itemId==='21');const b=v.books[i];return [b.querySelector('.s-cat span').textContent,[...b.querySelectorAll('.s-cat .bars i')].map(i=>i.title)]})()")
         check('an album on two services shows a bar for each, best copy first', both[0] == 'FLAC 24/96' and both[1] == ['Local files', 'Spotify'], both)
+        unk = await pg.evaluate("MASS.views.get('albums').items.filter(a=>+a.itemId%5===0).slice(0,40).map(a=>[a.itemId,a.cat])")
+        txt = await pg.evaluate("[...document.querySelectorAll('.shelf.active .s-cat span')].map(s=>s.textContent)")
+        check('an unknown format shows no "?"', all('?' not in t for t in txt), [t for t in txt if '?' in t][:3])
+        filled = [c for i, c in unk if c]
+        check('albums near the view get their quality from their tracks', len(filled) >= 2 and all(c in ('FLAC 16/44.1', 'OGG 320') for c in filled) and 'FLAC 16/44.1' in filled, unk[:6])
         # an album played shuffled lists the tracks in the order they will play
         await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1200)
         await pg.evaluate("import('/app/core/player.js').then(m=>m.setShuffle(true))"); await pg.wait_for_timeout(1500)

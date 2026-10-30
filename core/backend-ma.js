@@ -8,7 +8,7 @@ import { hash, norm, sleep } from './util.js';
 import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock } from './player.js';
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
-import { playlistOrigin, albumOrigin } from './sources.js';
+import { playlistOrigin, albumOrigin, bestOf } from './sources.js';
 
 const PAGE = 500;
 const IMG_SIZES = [80, 160, 256, 512, 1024];   // the image proxy only serves these sizes (0 = original)
@@ -212,6 +212,11 @@ export class MABackend {
       const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 15000);
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
         .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0) }));
+      // Music Assistant often knows the format only for the tracks, not the album: take it from them
+      if (!item.quality) {
+        const best = bestOf((r || []).flatMap(t => [...(t.provider_mappings || [])]));
+        if (best) { item.quality = best.label; if (!item.sources || !item.sources.length) item.sources = [best.domain]; }
+      }
     } else if (item.kind === 'playlist' && item.system) {
       item.children = [];
     } else if (item.kind === 'playlist') {

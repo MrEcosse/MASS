@@ -38,7 +38,7 @@ export class ShelfView {
     this.io = new IntersectionObserver(entries => {
       for (const en of entries) {
         en.target.classList.toggle('far', !en.isIntersecting && !en.target.classList.contains('open'));
-        if (en.isIntersecting) this.wantPalette(+en.target.dataset.i);
+        if (en.isIntersecting) { this.wantPalette(+en.target.dataset.i); this.wantQuality(+en.target.dataset.i); }
       }
     }, { root: this.root, rootMargin: '0px 1600px' });
     this.bindInput();
@@ -156,6 +156,25 @@ export class ShelfView {
     }
   }
 
+  // album quality that the listing didn't say: ask for the tracks of albums near the viewport, two at a time
+  wantQuality(i) {
+    const a = this.items[i];
+    if (!a || this.section.kind !== 'album' || a.quality || a._qAsked || a.children) return;
+    a._qAsked = true; (this.qQueue = this.qQueue || []).push(i); this.pumpQuality();
+  }
+  pumpQuality() {
+    this.qActive = this.qActive || 0;
+    while (this.qActive < 2 && this.qQueue.length) {
+      const i = this.qQueue.shift(), a = this.items[i]; this.qActive++;
+      this.ctx.backend.children(a).then(() => this.showQuality(i)).catch(() => {}).finally(() => { this.qActive--; this.pumpQuality(); });
+    }
+  }
+  showQuality(i) {
+    const a = this.items[i], foot = this.books[i] && this.books[i].querySelector('.s-cat'); if (!a || !foot || !a.quality) return;
+    a.cat = a.quality;
+    foot.outerHTML = `<div class="s-cat src">${this.footBars(a)}<span>${esc(a.cat)}</span></div>`;
+  }
+
   // genre families arrive after the shelf is drawn: swap in their symbols
   refreshGlyphs() {
     this.items.forEach((a, i) => {
@@ -237,6 +256,7 @@ export class ShelfView {
     catch (e) { children = []; failed = e; console.warn('Could not load ' + this.section.unit + ' of ' + a.title + ':', e); }
     if (tok !== this.openToken) return;
     a._failed = failed ? (/Timed out/.test(failed.message) ? 'took too long' : failed.message) : null;
+    if (this.section.kind === 'album' && a.quality && a.cat !== a.quality) this.showQuality(i);
     if (this.open >= 0) this.closeOpen(true);
     const b = this.books[i];
     this.open = i; this.children = children;

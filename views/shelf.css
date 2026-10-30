@@ -130,4 +130,5 @@
 .s-cat i.none{opacity:0}
 .tracks .more{white-space:normal;line-height:1.4}
 .s-cat.src{height:100px}
-.s-cat.src span{white-space:nowrap;font-size:9.5px;letter-spacing:.04em}
+.s-cat.src{height:118px}
+.s-cat.src span{white-space:nowrap;font-size:12.5px;font-weight:500;letter-spacing:.02em;opacity:.85}
