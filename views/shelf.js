@@ -38,7 +38,7 @@ export class ShelfView {
     this.io = new IntersectionObserver(entries => {
       for (const en of entries) {
         en.target.classList.toggle('far', !en.isIntersecting && !en.target.classList.contains('open'));
-        if (en.isIntersecting) { this.wantPalette(+en.target.dataset.i); this.wantQuality(+en.target.dataset.i); }
+        if (en.isIntersecting) { this.wantPalette(+en.target.dataset.i); this.wantQuality(+en.target.dataset.i); this.wantFit(+en.target.dataset.i); }
       }
     }, { root: this.root, rootMargin: '0px 1600px' });
     this.bindInput();
@@ -154,6 +154,52 @@ export class ShelfView {
       })
         .finally(() => { this.palActive--; this.pumpPalettes(); });
     }
+  }
+
+  /* ---------- fitting the spine text ---------- */
+  // A title that is too long for its spine would end in '...'. Once the fonts have loaded, measure it and,
+  // step by step: set the type smaller (down to a size that is still readable), try a narrow typeface,
+  // put artist and title on separate lines, then let the title run onto a second line.
+  wantFit(i) {
+    const a = this.items[i], b = this.books[i];
+    if (!a || !b || this.skin.tile || b._fitted) return;
+    b._fitted = true;
+    // measure with the real fonts: the spine's own, and the narrow one the fitter may switch to
+    if (!this.fontsReady) {
+      const f = document.fonts;
+      this.fontsReady = f ? Promise.all([f.load("500 20px 'Barlow Condensed'"), f.load("700 20px 'Barlow Condensed'")]).then(() => f.ready).catch(() => {}) : Promise.resolve();
+    }
+    this.fontsReady.then(() => this.fitSpine(i));
+  }
+  fitSpine(i) {
+    const a = this.items[i], b = this.books[i]; if (!a || !b) return;
+    let sp = b.querySelector('.spine'); if (!sp || b.classList.contains('open')) return;
+    const texts = () => [...sp.querySelectorAll('.s-txt>div,.s-t,.s-a')];
+    const over = el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+    const tooLong = () => texts().some(over);
+    if (!tooLong()) return;
+    const MIN = 12, start = parseFloat(sp.style.fontSize) || 16;
+    const shrink = () => {
+      // the main text first; v2's small artist line has its own size
+      for (let fs = start; fs >= MIN && tooLong(); fs -= 0.5) sp.style.fontSize = fs + 'px';
+      const sa = sp.querySelector('.s-a');
+      if (sa && over(sa)) { let f = parseFloat(getComputedStyle(sa).fontSize); while (f > 9.5 && over(sa)) { f -= 0.5; sa.style.fontSize = f + 'px'; } }
+      return !tooLong();
+    };
+    if (shrink()) return;
+    // a narrow typeface
+    sp.style.fontFamily = "'Barlow Condensed','Oswald','Arial Narrow',sans-serif"; sp.style.fontSize = start + 'px';
+    if (shrink()) return;
+    // artist and title on one line: give them a line each
+    if (a.v === 0) {
+      const v = a.v; a.v = 1; const html = this.spineHTML(a); a.v = v;
+      sp.outerHTML = html; sp = b.querySelector('.spine');
+      sp.style.fontFamily = "'Barlow Condensed','Oswald','Arial Narrow',sans-serif";
+      for (let fs = parseFloat(sp.style.fontSize) || 16; fs >= MIN && tooLong(); fs -= 0.5) sp.style.fontSize = fs + 'px';
+      if (!tooLong()) return;
+    }
+    // last: the title may take two lines
+    for (const el of texts()) if (over(el)) { el.style.whiteSpace = 'normal'; el.style.lineHeight = '1.02'; el.style.maxWidth = (a._w || SW) - 10 + 'px'; }
   }
 
   // album quality that the listing didn't say: ask for the tracks of albums near the viewport, two at a time

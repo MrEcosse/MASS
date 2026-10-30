@@ -30,6 +30,15 @@ ALB = []
 for i in range(N):
     ALB.append({"item_id": str(i), "provider": "library", "media_type": "album", "name": f"{random.choice(names)} {random.choice(nouns)} {i}", "year": 1990 + i % 35,
                 "uri": f"library://album/{i}", "artists": [{"name": random.choice(arts), "item_id": "x", "provider": "library"}], "metadata": imgs(f"a{i}")})
+# long names, near the start of the shelf
+LONG = [("Aardvark Orchestral Manoeuvres in the Dark", "The Punishment of Luxury (Deluxe Edition, Remastered)"),
+        ("Abbey Road Philharmonic and the Very Long Ensemble", "Symphony No. 2 in C Minor \"Resurrection\""),
+        ("Absent Friends", "History of Modern Electronic Dance Music, Volume Three"),
+        ("Acoustic Ladyland", "Last Chance Disco and Other Very Long Stories"),
+        ("Adrian Younge Presents Twelve Reasons to Die", "The Night Comes Down Again Tonight"),
+        ("Aeroplane Mode", "English Electric")]
+for k, (ar, t) in enumerate(LONG):
+    ALB[30 + k].update(name=t, artists=[{"name": ar, "item_id": "x", "provider": "library"}])
 # where each album comes from, and its quality
 FORMATS = [("filesystem_local", {"content_type": "flac", "sample_rate": 44100, "bit_depth": 16}),
            ("filesystem_local", {"content_type": "flac", "sample_rate": 96000, "bit_depth": 24}),

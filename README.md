@@ -71,9 +71,8 @@ no tracking, and it doesn't phone home.
   official websocket API (the one its own web app and Home Assistant integration use), at the address in `config.js`.
   Cover art and station logos come through Music Assistant's own image proxy, so the browser doesn't fetch them from
   the internet.
-- **Google Fonts, for now.** The page loads its typefaces from fonts.googleapis.com and fonts.gstatic.com, so the
-  browser makes requests to Google when the page loads (which tells Google your IP address and that the fonts were
-  requested). Bundling the fonts with MASS, so it makes no internet requests at all, is planned.
+- **Nothing on the internet.** The typefaces are part of MASS (the `fonts` folder), so the page makes no requests to
+  Google Fonts or anywhere else, and it works on a display with no internet access.
 - **Not Home Assistant.** MASS doesn't connect to Home Assistant. A planned option to control an amplifier through
   Home Assistant would need its own Home Assistant address and token. It will be off unless you set it up, and this
   section will say what it uses.
@@ -128,6 +127,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 | `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
 | `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
+| `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
 | `tests/` | A mock Music Assistant server and end-to-end tests |
 
 ## Tests
