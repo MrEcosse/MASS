@@ -26,5 +26,12 @@ export function spineWidth(a) {
   return 60 + Math.min(secs / 3600, 20) / 20 * 36;
 }
 
+// books on a shelf are not all the same height: each book keeps its own, from a few paperback sizes
+const HEIGHTS = [600, 584, 566, 548, 530];
+export function spineHeight(a) {
+  const h = (a.seed >>> 0) || 0;
+  return HEIGHTS[h % HEIGHTS.length] - ((h >>> 8) % 3) * 4;
+}
+
 // paperback spines set author and title apart (never run together on one line)
 export function restyle(a) { if (a.v === 0) a.v = 2; }

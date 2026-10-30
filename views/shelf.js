@@ -49,7 +49,8 @@ export class ShelfView {
     this.groupSets(items);
     items.forEach(a => { styleItem(a); this.skin.restyle?.(a); a._sort = sec.sort(a); a._letter = letterOf(sec.letter(a)); });
     items.sort((x, y) => x._sort.localeCompare(y._sort));
-    items.forEach((a, i) => { a.cat = a._set && a._set[0] !== a ? '' : this.skin.catalogue(a, i); a._w = Math.round(this.skin.spineWidth ? this.skin.spineWidth(a) : SW); });
+    items.forEach((a, i) => { a.cat = a._set && a._set[0] !== a ? '' : this.skin.catalogue(a, i); a._w = Math.round(this.skin.spineWidth ? this.skin.spineWidth(a) : SW);
+      a._h = this.skin.spineHeight ? Math.round(this.skin.spineHeight(a)) : 0; });
     // the discs of a set share the first disc's catalogue number, with the disc number added
     items.forEach(a => { if (a._set && a._set[0] !== a) a.cat = (a._set[0].cat || '') + '/' + (a._set.indexOf(a) + 1); });
     if (items.some(a => a._set && a._set[0] === a)) items.forEach(a => { if (a._set && a._set[0] === a) a.cat += '/1'; });
@@ -90,7 +91,7 @@ export class ShelfView {
     }
     this.books = this.items.map((a, i) => {
       const b = document.createElement('div');
-      b.className = 'book'; b.dataset.i = i; b.style.setProperty('--sw', a._w + 'px'); b.setAttribute('role', 'button'); b.setAttribute('aria-label', a.artist + ' — ' + a.title);
+      b.className = 'book'; b.dataset.i = i; b.style.setProperty('--sw', a._w + 'px'); if (a._h) b.style.setProperty('--bh', a._h + 'px'); b.setAttribute('role', 'button'); b.setAttribute('aria-label', a.artist + ' — ' + a.title);
       b.innerHTML = this.spineHTML(a) + '<div class="cover"><img alt="" draggable="false"></div><div class="info"></div>';
       this.root.appendChild(b); this.setColors(i, b); this.io.observe(b);
       return b;
@@ -258,7 +259,8 @@ export class ShelfView {
     const sec = this.section, kids = this.children, info = b.querySelector('.info');
     const total = kids.reduce((s, t) => s + (t.dur || 0), 0);
     info.style.setProperty('--ia', stageAccent(a.pal));
-    const lim = sec.long ? 60 : 12, shown = kids.slice(0, lim);
+    // up to 12 tracks fit in two columns; a longer album lists them all, in two columns that scroll
+    const lim = sec.long ? 60 : 300, shown = kids.slice(0, lim), scroll = !sec.long && kids.length > 12;
     const bits = []; if (a.year) bits.push(a.year); if (a.family) bits.push(a.family.label); bits.push(kids.length + ' ' + sec.unit);
     if (total) bits.push(total >= 7200 ? (total / 3600).toFixed(1) + ' hrs' : Math.round(total / 60) + ' min');
     const pod = sec.kind === 'podcast';
@@ -266,7 +268,7 @@ export class ShelfView {
       `<button class="close" data-act="close" aria-label="Shelve">${ICON.close}<span class="cl">Shelve</span></button>` +
       `<p class="eyebrow"></p>` +
       `<h1>${esc(a.title)}</h1><h2>${esc(a.artist)}</h2>` +
-      `<ol class="tracks${sec.long ? ' long' : ''}">${shown.map((t, k) => `<li class="row${t.played ? ' played' : ''}" data-track="${k}"><span class="n"><em>${t.n || k + 1}</em><i class="eq"><b></b><b></b><b></b></i></span><span class="tt">${esc(t.title)}</span><span class="d">${t.dur ? fmt(t.dur) : ''}</span></li>`).join('')}` +
+      `<ol class="tracks${sec.long ? ' long' : ''}${scroll ? ' scroll' : ''}"${scroll ? ` style="--rows:${Math.ceil(shown.length / 2)}"` : ''}>${shown.map((t, k) => `<li class="row${t.played ? ' played' : ''}" data-track="${k}"><span class="n"><em>${t.n || k + 1}</em><i class="eq"><b></b><b></b><b></b></i></span><span class="tt">${esc(t.title)}</span><span class="d">${t.dur ? fmt(t.dur) : ''}</span></li>`).join('')}` +
       (kids.length > lim ? `<li class="more">+ ${kids.length - lim} more ${sec.unit}</li>` : '') + `</ol>` +
       `<div class="transport"><div class="bar"><span class="el">0:00</span><div class="seek"><div class="rail"><div class="fill"><div class="knob"></div></div></div></div><span class="rem">0:00</span></div>` +
       `<div class="btns"><button class="b-skip" data-act="prev" aria-label="${pod ? 'Back 15 seconds' : 'Previous'}">${pod ? ICON.back15 : ICON.prev}</button>` +
@@ -291,7 +293,7 @@ export class ShelfView {
       e.rows.forEach((r, k) => { r.classList.toggle('now', k === player.index); r.classList.toggle('done', this.section.kind !== 'podcast' && k < player.index); });
       // keep the playing row in sight in a long list
       const nowRow = e.rows[player.index];
-      if (this.section.long && nowRow && nowRow !== this.lastNowRow) {
+      if (nowRow && nowRow !== this.lastNowRow && nowRow.parentElement.matches('.long,.scroll')) {
         this.lastNowRow = nowRow;
         const list = nowRow.parentElement, top = nowRow.offsetTop - list.offsetTop;
         if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 40) list.scrollTop = Math.max(0, top - 34);
@@ -367,7 +369,7 @@ export class ShelfView {
       cancelAnimationFrame(this.anim);
       const sk = e.target.closest('.seek');
       if (sk && this.el && this.open === this.playIdx()) { player.seeking = true; this.seeking = true; sk.setPointerCapture(e.pointerId); seekFrom(e); return; }
-      if (e.pointerType !== 'mouse' || e.target.closest('input,button,.tracks.long')) return;
+      if (e.pointerType !== 'mouse' || e.target.closest('input,button,.tracks.long,.tracks.scroll')) return;
       this.drag = { x: e.clientX, left: el.scrollLeft, moved: false };
     });
     addEventListener('pointermove', e => {
@@ -386,7 +388,7 @@ export class ShelfView {
     });
     el.addEventListener('touchstart', () => cancelAnimationFrame(this.anim), { passive: true });
     el.addEventListener('wheel', e => {
-      if (e.target.closest('.tracks.long')) return;   // let a long list scroll itself
+      if (e.target.closest('.tracks.long,.tracks.scroll')) return;   // let a long list scroll itself
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); cancelAnimationFrame(this.anim); el.scrollLeft += e.deltaY; }
     }, { passive: false });
     el.addEventListener('scroll', () => this.updateLetter(), { passive: true });

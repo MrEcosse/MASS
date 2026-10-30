@@ -100,3 +100,46 @@
 .tsp.out{background:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
 .tsp.out .j{display:none}
 .dk-empty{position:absolute;left:1810px;right:48px;top:280px;font-family:'DM Mono',monospace;font-size:20px;color:#8f867a;line-height:1.6}
+
+/* ---------- the play LED, the shuffle key, and tape spilling out ---------- */
+.dk-led{position:absolute;left:1000px;top:38px;display:flex;align-items:center;gap:10px}
+.dk-led i{display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a3a35,#3a0f0c 70%);
+  box-shadow:inset 0 0 0 1px #2a0806,0 0 0 3px #9da1a5,0 0 0 4px #7d8084;transition:background .15s,box-shadow .15s}
+.dk-led.on i{background:radial-gradient(circle at 35% 30%,#ffd0c8,#ff3b2b 45%,#b3110a 80%);
+  box-shadow:inset 0 0 0 1px #6d0a05,0 0 0 3px #9da1a5,0 0 0 4px #7d8084,0 0 14px 4px rgba(255,50,30,.75)}
+.dk-led.paused i{animation:dk-blink 1.2s steps(2,start) infinite}
+@keyframes dk-blink{50%{background:radial-gradient(circle at 35% 30%,#ffd0c8,#ff3b2b 45%,#b3110a 80%);box-shadow:inset 0 0 0 1px #6d0a05,0 0 0 3px #9da1a5,0 0 0 4px #7d8084,0 0 12px 3px rgba(255,50,30,.6)}}
+.dk-shuf{margin-left:16px}
+.dk-shuf b{position:relative}
+.dk-shuf b u{position:absolute;left:50%;top:8px;width:10px;height:5px;margin-left:-5px;border-radius:2px;background:#6e5a2c}
+.dk-shuf.down b u{background:#ffb347;box-shadow:0 0 8px 2px rgba(255,170,60,.9)}
+.dk-shuf.locked{opacity:.75}
+.dk-spill{position:absolute;left:296px;top:452px;width:420px;height:200px;z-index:5;pointer-events:none;overflow:visible;visibility:hidden}
+.dk-spill path{fill:none;stroke:#4a3324;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;
+  filter:drop-shadow(0 4px 3px rgba(0,0,0,.45))}
+.dk-spill path.hi{stroke:#8a6040;stroke-width:2.5;filter:none;opacity:.8}
+.dk-spill.go{visibility:visible}
+.dk-spill.go path{animation:dk-spill 1.5s cubic-bezier(.3,.6,.3,1) forwards}
+@keyframes dk-spill{0%{stroke-dashoffset:1}45%{stroke-dashoffset:0}55%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
+
+/* ---------- home-made and shop-bought tapes ---------- */
+.tsp .j{background:var(--j)}
+.tsp .j i{background:var(--t);opacity:.22}
+.tsp.shop .j span{color:var(--t)}
+.tsp.made .j span{margin:10px 0 8px;padding:12px 2px;border-radius:2px;background:#f4efe1;color:#1b1b1b;
+  font-family:'Permanent Marker',cursive;font-weight:400;font-size:22px;letter-spacing:0;text-transform:none;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.tsp .j small{color:var(--t)}
+/* a printed inlay card for shop-bought tapes */
+.dk-inlay.printed{background:#f7f5ef;color:#202124;font-family:'Barlow Condensed',sans-serif;font-weight:500}
+.dk-inlay.printed::before{left:0;right:0;top:0;bottom:auto;width:auto;height:18px;background:var(--j);border-radius:4px 4px 0 0}
+.dk-inlay.printed h1{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.03em;font-size:38px;transform:none;margin-left:0;margin-top:8px}
+.dk-inlay.printed .who{margin-left:0;font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#5b5f66}
+.dk-inlay.printed .side{color:var(--j);font-family:'Oswald',sans-serif;font-weight:600;top:30px}
+.dk-inlay.printed li{margin-left:0;font-size:23px;line-height:36px;border-bottom:1px solid #e3e0d8}
+.dk-inlay.printed li .ar{color:#6b7078}
+.dk-inlay.printed li.now{color:#b3261e}
+.dk-inlay.printed li.done{color:#9aa0a8}
+.dk-inlay.printed .hint{margin-left:0}
+.dk-inlay li.note{white-space:normal;line-height:1.35;color:#6a6a6a;padding-top:10px}
+.dk-inlay.printed li.note{border:0;font-size:22px}

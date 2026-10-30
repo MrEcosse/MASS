@@ -69,9 +69,14 @@ function setSection(id) {
   document.body.dataset.view = sec.view;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === id));
   viewOf(sec).activate();
-  const v = viewOf(sec);
-  setStatus(true, backend.label + ' · ' + v.count + ' ' + sec.noun);
+  showStatus();
   updatePill();
+}
+
+// bottom right: which player, and how many things are in this section. Red while the player is offline.
+function showStatus() {
+  if (!active) return;
+  setStatus(player.online, backend.label + ' · ' + viewOf(active).count + ' ' + active.noun);
 }
 
 /* ---------- the now playing button ---------- */
@@ -105,7 +110,15 @@ bus.on('player', renderAll);
 bus.on('time', () => { if (active) viewOf(active).renderTime(); });
 bus.on('volume', () => { for (const v of views.values()) v.renderVolume(); });
 bus.on('toast', toast);
-bus.on('status', s => setStatus(s.ok, s.text));
+bus.on('status', s => { if (s.ok) showStatus(); else setStatus(false, s.text); });
+let wasOffline = false;
+bus.on('online', ({ online, name }) => {
+  showStatus();
+  if (!views.size) return;   // still starting up: the status line says it
+  if (!online) toast(name + ' is offline. The shelves still work; playback comes back with the player.');
+  else if (wasOffline) toast(name + ' is back');
+  wasOffline = !online;
+});
 bus.on('player-changed', ({ prev }) => {
   for (const v of views.values()) v.onPlayerChanged(prev);
   // something else started playing (from a phone, say): show it, unless you are in the middle of something
@@ -169,6 +182,8 @@ async function boot() {
   const want = startSection();
   setSection(visible().some(s => s.id === want) ? want : 'albums');
   backend.start();
+  wasOffline = !player.online;
+  if (!player.online) toast(backend.playerName + ' is offline. The shelves still work; playback comes back with the player.');
   openFromURL();
 }
 
