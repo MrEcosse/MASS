@@ -24,6 +24,7 @@ export const player = {
   stream: null,      // { title, artist } now playing on a radio station, when the station says
   queue: null,       // { index, count, dur, title, artist }: where the server's queue is (it can differ from the item's list: shuffle, dynamic playlists)
   shuffle: false,    // the queue plays in random order
+  order: null,       // when shuffled: the queue's tracks in the order they will play [{ title, artist, dur }]
   shuffleLocked: false,   // Music Assistant is choosing the tracks itself (a dynamic mix): shuffle can't be changed
   online: true,      // the player can be reached
   name: '',          // its name
@@ -206,6 +207,27 @@ export function applyShuffle(q) {
   const sh = !!q.shuffle_enabled, lock = !!q.is_dynamic;
   if (sh === player.shuffle && lock === player.shuffleLocked) return;
   player.shuffle = sh; player.shuffleLocked = lock; bus.emit('player');
+}
+
+export function applyOrder(list) {
+  player.order = list && list.length ? list : null;
+  bus.emit('player');
+}
+
+// the rows to show for an item: its own list, or, while it plays shuffled, the order it will play in.
+// Each row says which queue position to play (q) when tapped.
+export function rowsFor(item, children) {
+  if (isLoaded(item) && (item.kind === 'album' || item.kind === 'playlist') && player.shuffle && player.order)
+    return { shuffled: true, rows: player.order.map((t, q) => ({ ...t, q })), now: player.queue ? player.queue.index : -1 };
+  return { shuffled: false, rows: children.map((t, k) => ({ ...t, q: k })), now: isLoaded(item) ? player.index : -1 };
+}
+
+// play a position in the queue (a row of the shuffled order)
+export async function jumpQueue(q) {
+  if (!player.item) return;
+  if (player.queue) player.queue.index = q;
+  player.playing = true; sync(0); bus.emit('player');
+  return backend.playIndex(q);
 }
 
 export function applyOnline(on, name) {

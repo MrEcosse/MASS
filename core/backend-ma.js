@@ -5,10 +5,10 @@
 // items, so full details (audiobook chapters) are fetched when an item is opened.
 
 import { hash, norm, sleep } from './util.js';
-import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, startClock } from './player.js';
+import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock } from './player.js';
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
-import { playlistOrigin } from './sources.js';
+import { playlistOrigin, albumOrigin } from './sources.js';
 
 const PAGE = 500;
 const IMG_SIZES = [80, 160, 256, 512, 1024];   // the image proxy only serves these sizes (0 = original)
@@ -54,11 +54,11 @@ export class MABackend {
       };
     });
   }
-  cmd(command, args = {}) {
+  cmd(command, args = {}, wait = 30000) {
     return new Promise((resolve, reject) => {
       if (!this.ws || this.ws.readyState !== 1) { reject(new Error('Not connected')); return; }
       const id = Date.now().toString(36) + (++this.seq);
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('Timed out: ' + command)); }, 30000);
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('Timed out: ' + command)); }, wait);
       this.pending.set(id, { resolve: v => { clearTimeout(timer); resolve(v); }, reject: e => { clearTimeout(timer); reject(e); }, acc: null });
       this.ws.send(JSON.stringify({ message_id: id, command, args }));
     });
@@ -148,7 +148,7 @@ export class MABackend {
     const base = { key: uri, uri, kind, itemId: raw.item_id, provider: raw.provider, title: raw.name || 'Untitled', image, seed: hash(uri),
       favorite: !!raw.favorite, children: null, genres: g && g.length !== 0 ? [...g] : null };
     const names = list => (list || []).map(a => typeof a === 'string' ? a : a && a.name).filter(Boolean);
-    if (kind === 'album') return { ...base, artist: names(raw.artists)[0] || 'Various Artists', year: raw.year || null };
+    if (kind === 'album') return { ...base, artist: names(raw.artists)[0] || 'Various Artists', year: raw.year || null, ...albumOrigin(raw) };
     if (kind === 'playlist') { const o = playlistOrigin(raw); return { ...base, artist: raw.owner || '', dynamic: !!raw.is_dynamic, ...o, _maps: !!(raw.provider_mappings && raw.provider_mappings.length) }; }
     if (kind === 'podcast') return { ...base, artist: raw.publisher || '', total: raw.total_episodes || null };
     if (kind === 'audiobook') return { ...base, artist: names(raw.authors).join(', ') || 'Unknown author', narrators: names(raw.narrators),
@@ -209,7 +209,7 @@ export class MABackend {
     if (item.children) return item.children;
     const id = { item_id: item.itemId, provider_instance_id_or_domain: item.provider };
     if (item.kind === 'album') {
-      const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false });
+      const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 15000);
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
         .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0) }));
     } else if (item.kind === 'playlist' && item.system) {
@@ -219,8 +219,8 @@ export class MABackend {
       const all = [];
       for (let off = 0; ; off += PAGE) {
         let r;
-        try { r = await this.cmd('music/playlists/playlist_tracks', { ...id, limit: PAGE, offset: off }); }
-        catch (e) { if (off) break; r = await this.cmd('music/playlists/playlist_tracks', id); all.push(...(r || [])); break; }
+        try { r = await this.cmd('music/playlists/playlist_tracks', { ...id, limit: PAGE, offset: off }, 15000); }
+        catch (e) { if (off) break; if (/Timed out/.test(e.message)) throw e; r = await this.cmd('music/playlists/playlist_tracks', id, 15000); all.push(...(r || [])); break; }
         all.push(...(r || [])); if (!r || r.length < PAGE) break;
       }
       const names = list => (list || []).map(a => typeof a === 'string' ? a : a && a.name).filter(Boolean);
@@ -284,7 +284,8 @@ export class MABackend {
       if (typeof d.available === 'boolean') this.setOnline(d.available);
       if (d.display_name) this.playerName = d.display_name;
       if (this.online) this.applyQueue(d);
-    } else if (m.event === 'queue_time_updated') applyTime(d);
+    } else if (m.event === 'queue_items_updated' && d) this.refreshOrder(d, true);
+    else if (m.event === 'queue_time_updated') applyTime(d);
     else if ((m.event === 'player_updated' || m.event === 'player_added') && d) {
       if (typeof d.available === 'boolean') this.setOnline(d.available);
       applyVolume(d.volume_level);
@@ -296,6 +297,7 @@ export class MABackend {
     const it = q.current_item;
     const live = (q.state === 'playing' || q.state === 'paused') && it;
     applyShuffle(q);
+    this.refreshOrder(q);
     if (!live) { applyRemote(null); return; }
     const mi = it.media_item || {};
     const type = mi.media_type || it.media_type;
@@ -318,6 +320,26 @@ export class MABackend {
       const pl = this.playlistFor(it, q);
       applyRemote({ ...base, item: pl || this.albumFor(it), trackName: it.name, queueIndex: q.current_index, queue });
     }
+  }
+  // when shuffled, the order the queue will play in (Music Assistant says when it changes)
+  async refreshOrder(q, force = false) {
+    const sig = q.shuffle_enabled ? 'on|' + (q.items || 0) : 'off';
+    if (!force && sig === this.orderSig) return;
+    this.orderSig = sig;
+    const tok = this.orderTok = (this.orderTok || 0) + 1;
+    if (!q.shuffle_enabled) { applyOrder(null); return; }
+    const out = [];
+    try {
+      for (let off = 0; off < 2000; off += PAGE) {
+        const page = await this.cmd('player_queues/items', { queue_id: this.queueId, limit: PAGE, offset: off });
+        for (const it of page || []) {
+          const mi = it.media_item || {}, ar = mi.artists && mi.artists[0];
+          out.push({ title: it.name || mi.name || 'Track', artist: (ar && (ar.name || ar)) || '', dur: Math.round(it.duration || mi.duration || 0) });
+        }
+        if (!page || page.length < PAGE) break;
+      }
+    } catch (e) { console.warn('Queue order:', e); if (tok === this.orderTok) { this.orderSig = null; applyOrder(null); } return; }
+    if (tok === this.orderTok) applyOrder(out);
   }
   // the playlist a queue item was played from. The queue names the playlist it was started from, but a
   // dynamic playlist names its tracks' source by the service's id, and some players report the next

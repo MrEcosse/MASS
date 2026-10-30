@@ -124,3 +124,10 @@
 .info h1.two{font-size:44px;line-height:1.16}
 .s-disc{flex:none;align-self:center;width:24px;height:24px;margin:-6px 0 6px;border-radius:50%;border:2px solid var(--sac);color:var(--sac);
   display:grid;place-items:center;font:700 13px/1 var(--mono)}
+.s-cat.src{height:84px}
+.s-cat .bars{display:flex;flex-direction:column;gap:3px;align-items:center}
+.s-cat .bars i{width:16px;height:4px;border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.s-cat i.none{opacity:0}
+.tracks .more{white-space:normal;line-height:1.4}
+.s-cat.src{height:100px}
+.s-cat.src span{white-space:nowrap;font-size:9.5px;letter-spacing:.04em}

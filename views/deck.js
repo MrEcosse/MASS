@@ -8,7 +8,7 @@
 // (core/sources.js). Music Assistant's own system playlists pick tracks as they play: no track list.
 
 import { esc } from '../core/util.js';
-import { player, childElapsed, play, jump, next, prev, toggle, stop, setVolume, setShuffle } from '../core/player.js';
+import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor } from '../core/player.js';
 import { styleItem } from './look.js';
 import { serviceOf } from '../core/sources.js';
 import { cover as abstractArt } from '../skins/cd/cover.js';
@@ -108,7 +108,7 @@ export class DeckView {
         <div class="dk-vol"><span class="dk-lbl">Level</span><input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div>
       </div>
     </div>
-    <div class="dk-inlay blank"><span class="side">A</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
+    <div class="dk-inlay blank"><span class="side">A</span><span class="shuf">shuffled!</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
     <div class="dk-rack"></div>`;
     const q = s => this.root.querySelector(s);
     this.r = { win: q('.dk-window'), cass: q('.dk-cass'), counter: q('.dk-counter'), nl: q('.nl'), nr: q('.nr'), vol: q('.dk-vol input'),
@@ -148,9 +148,11 @@ export class DeckView {
     this.ctx.touch();
     if (this.open === i || !this.items[i]) return;
     const a = this.items[i], tok = this.tok = (this.tok || 0) + 1;
-    let children;
-    try { children = await this.ctx.backend.children(a); } catch (e) { this.ctx.toast('Could not load the tracks: ' + e.message); return; }
+    let children, failed = null;
+    try { children = await this.ctx.backend.children(a); }
+    catch (e) { children = []; failed = e; console.warn('Could not load the tracks of ' + a.title + ':', e); }
     if (tok !== this.tok) return;
+    a._failed = failed ? (/Timed out/.test(failed.message) ? 'took too long' : failed.message) : null;
     this.open = i; this.children = children;
     this.r.cass.innerHTML = cassetteSVG(a);
     this.hubs = [this.r.cass.querySelector('.hubL'), this.r.cass.querySelector('.hubR')];
@@ -181,12 +183,24 @@ export class DeckView {
     this.r.h1.textContent = a.title;
     const mins = Math.round(kids.reduce((s, t) => s + (t.dur || 0), 0) / 60);
     this.r.who.textContent = [a.made ? a.artist : svc.name || a.artist, kids.length ? kids.length + ' tracks' : '', mins ? mins + ' min' : ''].filter(Boolean).join(' · ');
-    this.r.ol.innerHTML = kids.length ? kids.slice(0, 300).map((t, k) => `<li data-track="${k}"><em>${k + 1}.</em>${esc(t.title)}${t.artist ? ` <span class="ar">– ${esc(t.artist)}</span>` : ''}</li>`).join('')
+    this.rowsSig = null; this.fillRows(a);
+  }
+  // the track list: the playlist's own order, or the shuffled order it will play in
+  fillRows(a) {
+    const view = rowsFor(a, this.children);
+    const sig = view.shuffled ? 'q|' + view.rows.length + '|' + view.rows.map(r => r.title).join('|') : 'list|' + this.children.length;
+    if (sig === this.rowsSig) return view;
+    this.rowsSig = sig; this.lastNow = null;
+    this.r.inlay.classList.toggle('shuffled', view.shuffled);
+    this.r.ol.innerHTML = view.rows.length ? view.rows.slice(0, 300).map((t, k) => `<li ${view.shuffled ? `data-q="${t.q}"` : `data-track="${k}"`}><em>${k + 1}.</em>${esc(t.title)}${t.artist ? ` <span class="ar">– ${esc(t.artist)}</span>` : ''}</li>`).join('')
       : `<li class="np" style="cursor:default"></li><li class="note" style="cursor:default">${this.noList(a)}</li>`;
-    this.r.ol.scrollTop = 0; this.lastNow = null;
+    this.r.ol.scrollTop = 0;
+    return view;
   }
   noList(a) {
-    return a.system || a.dynamic ? 'Music Assistant picks each track as it plays, so there is no track list. Skip to hear another.' : 'No tracks on this tape.';
+    if (a.system || a.dynamic) return 'Music Assistant picks each track as it plays, so there is no track list. Skip to hear another.';
+    if (a._failed) return `Music Assistant couldn't get the tracks for this tape (${esc(a._failed)}). Play may still work.`;
+    return 'No tracks on this tape.';
   }
   blankInlay() {
     this.r.inlay.classList.add('blank'); this.r.inlay.classList.remove('printed');
@@ -206,13 +220,16 @@ export class DeckView {
     sh.classList.toggle('locked', player.shuffleLocked);
     sh.setAttribute('aria-pressed', String(player.shuffle || player.shuffleLocked));
     const a = this.open >= 0 && this.items[this.open];
-    const listed = a && this.children.length;
+    const view = a ? this.fillRows(a) : null;
+    const listed = view && view.rows.length;
     const rows = listed ? this.r.ol.children : [];
+    // shuffled with the order known: the list is in playing order, so earlier rows have played
+    const done = view && (view.shuffled || !player.shuffle);
     for (let k = 0; k < rows.length; k++) {
-      rows[k].classList.toggle('now', isPlay && k === player.index);
-      rows[k].classList.toggle('done', isPlay && !player.shuffle && k < player.index);
+      rows[k].classList.toggle('now', isPlay && k === view.now);
+      rows[k].classList.toggle('done', isPlay && done && k < view.now);
     }
-    const now = isPlay && rows[player.index];
+    const now = isPlay && rows[view.now];
     if (now && now !== this.lastNow) {
       this.lastNow = now;
       const ol = this.r.ol, top = now.offsetTop - ol.offsetTop;
@@ -351,6 +368,8 @@ export class DeckView {
         }
         return;
       }
+      const qr = e.target.closest('[data-q]');
+      if (qr && this.open >= 0 && this.open === this.playIdx()) { const q = +qr.dataset.q; ctx.act(() => jumpQueue(q)); return; }
       const row = e.target.closest('[data-track]');
       if (row && this.open >= 0) {
         const k = +row.dataset.track, isPlay = this.open === this.playIdx();

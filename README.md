@@ -8,6 +8,8 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 > are wired up and tested against a mock server but not yet against a real one. No setup screen yet.
 
 ## What it does
+- **Album spines** end in a colour bar for each source the album is on (light blue Music Assistant, green Spotify, grey
+  local files…) and the audio quality of the best copy, such as FLAC 24/96 or OGG 320.
 - **Albums, Podcasts, Audiobooks:** tap a spine and it swings open to the cover and its list (tracks,
   episodes newest first, or chapters). Tapping only browses; music starts from the play button, the cover,
   or a row. Podcast skip buttons go back 15 s / forward 30 s; audiobook skip buttons move between chapters,
@@ -20,7 +22,8 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
   Play (or tap a track). The mechanical counter shows minutes and seconds of the current track, the hubs turn and the
   tape moves from one reel to the other through the playlist, and the VU meters move while it plays (simulated: MASS
   doesn't receive the audio). The red LED is lit while it plays. Shuffle (impossible on a real cassette, so the tape spills
-  out when you press it) turns Music Assistant's shuffle on and off. Eject stops the tape and puts it back on the rack.
+  out when you press it) turns Music Assistant's shuffle on and off. While shuffled, the inlay card (and an album's track list) shows the tracks in the
+  order they will actually play. Eject stops the tape and puts it back on the rack.
 - **Radio:** a valve radio. Every station is printed along a glowing tuning scale. Drag the dial (or the tuning
   knob) and rest on a station to tune in, tap a station's name, or press one of seven preset keys. To save a station on a key, tune to it and hold the key down for a moment;
   empty keys are blank. Saved keys are kept in the browser on this display (they'll move to the settings page). The plate shows the station's logo and what it says is

@@ -3,7 +3,8 @@
 // the cover, or a row. Used by albums, podcasts and audiobooks, each with its own skin.
 
 import { esc, fmt, norm, lum } from '../core/util.js';
-import { player, isLoaded, childElapsed, childDuration, play, jump, next, prev, seek, toggle, stop, setVolume } from '../core/player.js';
+import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor } from '../core/player.js';
+import { serviceOf } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf } from './look.js';
 import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
@@ -52,8 +53,11 @@ export class ShelfView {
     items.forEach((a, i) => { a.cat = a._set && a._set[0] !== a ? '' : this.skin.catalogue(a, i); a._w = Math.round(this.skin.spineWidth ? this.skin.spineWidth(a) : SW);
       a._h = this.skin.spineHeight ? Math.round(this.skin.spineHeight(a)) : 0; });
     // the discs of a set share the first disc's catalogue number, with the disc number added
-    items.forEach(a => { if (a._set && a._set[0] !== a) a.cat = (a._set[0].cat || '') + '/' + (a._set.indexOf(a) + 1); });
-    if (items.some(a => a._set && a._set[0] === a)) items.forEach(a => { if (a._set && a._set[0] === a) a.cat += '/1'; });
+    if (sec.kind === 'album') items.forEach(a => { a.cat = a.quality || ''; });
+    else {
+      items.forEach(a => { if (a._set && a._set[0] !== a) a.cat = (a._set[0].cat || '') + '/' + (a._set.indexOf(a) + 1); });
+      if (items.some(a => a._set && a._set[0] === a)) items.forEach(a => { if (a._set && a._set[0] === a) a.cat += '/1'; });
+    }
     // where each spine starts on the shelf (spines can differ in width)
     this.x = []; let x = 0;
     items.forEach((a, i) => { this.x[i] = x; x += a._w + GAP; });
@@ -115,7 +119,14 @@ export class ShelfView {
       `<div class="s-logo"${a.family ? ` title="${esc(a.family.label)}"` : ''}><svg viewBox="0 0 28 28" fill="currentColor">${glyphOf(a)}</svg></div>` +
       (a._set ? `<div class="s-disc" aria-label="Disc ${a._disc || 1}">${a._disc || 1}</div>` : '') +
       `<div class="s-body">${body}</div>` +
-      `<div class="s-cat"><i></i><span>${esc(a.cat)}</span></div></div>`;
+      `<div class="s-cat${a.sources ? ' src' : ''}">${this.footBars(a)}<span>${esc(a.cat)}</span></div></div>`;
+  }
+
+  // a bar in each source's colour (the copy that plays first), or the spine's accent
+  footBars(a) {
+    if (!a.sources) return '<i></i>';
+    if (!a.sources.length) return '<i class="none"></i>';
+    return `<b class="bars">${a.sources.slice(0, 3).map(d => { const v = serviceOf(d); return `<i style="background:${v.colour[0]}" title="${esc(v.name)}"></i>`; }).join('')}</b>`;
   }
 
   setColors(i, b = this.books[i]) {
@@ -221,9 +232,11 @@ export class ShelfView {
     this.ctx.touch();
     if (this.open === i || !this.items[i]) return;
     const a = this.items[i], tok = this.openToken = (this.openToken || 0) + 1;
-    let children;
-    try { children = await this.ctx.backend.children(a); } catch (e) { this.ctx.toast('Could not load ' + this.section.unit + ': ' + e.message); return; }
+    let children, failed = null;
+    try { children = await this.ctx.backend.children(a); }
+    catch (e) { children = []; failed = e; console.warn('Could not load ' + this.section.unit + ' of ' + a.title + ':', e); }
     if (tok !== this.openToken) return;
+    a._failed = failed ? (/Timed out/.test(failed.message) ? 'took too long' : failed.message) : null;
     if (this.open >= 0) this.closeOpen(true);
     const b = this.books[i];
     this.open = i; this.children = children;
@@ -260,7 +273,6 @@ export class ShelfView {
     const total = kids.reduce((s, t) => s + (t.dur || 0), 0);
     info.style.setProperty('--ia', stageAccent(a.pal));
     // up to 12 tracks fit in two columns; a longer album lists them all, in two columns that scroll
-    const lim = sec.long ? 60 : 300, shown = kids.slice(0, lim), scroll = !sec.long && kids.length > 12;
     const bits = []; if (a.year) bits.push(a.year); if (a.family) bits.push(a.family.label); bits.push(kids.length + ' ' + sec.unit);
     if (total) bits.push(total >= 7200 ? (total / 3600).toFixed(1) + ' hrs' : Math.round(total / 60) + ' min');
     const pod = sec.kind === 'podcast';
@@ -268,8 +280,7 @@ export class ShelfView {
       `<button class="close" data-act="close" aria-label="Shelve">${ICON.close}<span class="cl">Shelve</span></button>` +
       `<p class="eyebrow"></p>` +
       `<h1>${esc(a.title)}</h1><h2>${esc(a.artist)}</h2>` +
-      `<ol class="tracks${sec.long ? ' long' : ''}${scroll ? ' scroll' : ''}"${scroll ? ` style="--rows:${Math.ceil(shown.length / 2)}"` : ''}>${shown.map((t, k) => `<li class="row${t.played ? ' played' : ''}" data-track="${k}"><span class="n"><em>${t.n || k + 1}</em><i class="eq"><b></b><b></b><b></b></i></span><span class="tt">${esc(t.title)}</span><span class="d">${t.dur ? fmt(t.dur) : ''}</span></li>`).join('')}` +
-      (kids.length > lim ? `<li class="more">+ ${kids.length - lim} more ${sec.unit}</li>` : '') + `</ol>` +
+      `<ol class="tracks"></ol>` +
       `<div class="transport"><div class="bar"><span class="el">0:00</span><div class="seek"><div class="rail"><div class="fill"><div class="knob"></div></div></div></div><span class="rem">0:00</span></div>` +
       `<div class="btns"><button class="b-skip" data-act="prev" aria-label="${pod ? 'Back 15 seconds' : 'Previous'}">${pod ? ICON.back15 : ICON.prev}</button>` +
       `<button class="b-play" data-act="toggle" aria-label="Play or pause">${ICON.play}</button>` +
@@ -278,21 +289,40 @@ export class ShelfView {
       `<div class="vol">${ICON.vol}<input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div></div></div>`;
     this.el = { root: info, fill: info.querySelector('.fill'), el: info.querySelector('.el'), rem: info.querySelector('.rem'),
       rows: [...info.querySelectorAll('.row')], seek: info.querySelector('.seek'), vol: info.querySelector('.vol input'),
-      eyebrow: info.querySelector('.eyebrow'), hint: info.querySelector('.hint'), closeLbl: info.querySelector('.cl'), meta: bits.join(' · ') };
+      eyebrow: info.querySelector('.eyebrow'), hint: info.querySelector('.hint'), closeLbl: info.querySelector('.cl'), meta: bits.join(' · '),
+      list: info.querySelector('.tracks'), rowsSig: null };
+    this.fillRows(a);
     this.el.vol.style.setProperty('--v', player.volume + '%');
+  }
+
+  // the list: the item's own (up to 12 in two columns; longer lists scroll), or the shuffled play order
+  fillRows(a) {
+    const e = this.el, sec = this.section, view = rowsFor(a, this.children);
+    const sig = view.shuffled ? 'q|' + view.rows.length + '|' + view.rows.map(r => r.title).join('|') : 'list';
+    if (sig === e.rowsSig) return view;
+    e.rowsSig = sig; this.lastNowRow = null;
+    const lim = sec.long ? 60 : 300, shown = view.rows.slice(0, lim), scroll = !sec.long && view.rows.length > 12, l = e.list;
+    l.className = 'tracks' + (sec.long ? ' long' : '') + (scroll ? ' scroll' : '') + (view.shuffled ? ' shuffled' : '');
+    l.style.setProperty('--rows', Math.ceil(shown.length / 2));
+    l.innerHTML = shown.map((t, k) => `<li class="row${t.played ? ' played' : ''}" ${view.shuffled ? `data-q="${t.q}"` : `data-track="${k}"`}><span class="n"><em>${view.shuffled ? k + 1 : t.n || k + 1}</em><i class="eq"><b></b><b></b><b></b></i></span><span class="tt">${esc(t.title)}</span><span class="d">${t.dur ? fmt(t.dur) : ''}</span></li>`).join('')
+      + (view.rows.length > lim ? `<li class="more">+ ${view.rows.length - lim} more ${sec.unit}</li>` : '')
+      + (!view.rows.length ? `<li class="more">${a._failed ? `Music Assistant couldn't get the ${sec.unit} (${esc(a._failed)}). Play may still work.` : `No ${sec.unit} listed.`}</li>` : '');
+    e.rows = [...l.querySelectorAll('.row')];
+    return view;
   }
 
   render() {
     if (this.open < 0 || !this.el) return;
     const e = this.el, isPlay = this.open === this.playIdx();
+    const view = this.fillRows(this.items[this.open]);
     e.root.classList.toggle('browse', !isPlay);
     e.root.classList.toggle('is-playing', isPlay && player.playing);
     e.closeLbl.textContent = isPlay ? 'Stop & shelve' : 'Shelve';
-    e.eyebrow.textContent = (isPlay ? 'Now playing' : 'Browsing') + ' · ' + e.meta;
+    e.eyebrow.textContent = (isPlay ? (view.shuffled ? 'Now playing · shuffled' : 'Now playing') : 'Browsing') + ' · ' + e.meta;
     if (isPlay) {
-      e.rows.forEach((r, k) => { r.classList.toggle('now', k === player.index); r.classList.toggle('done', this.section.kind !== 'podcast' && k < player.index); });
+      e.rows.forEach((r, k) => { r.classList.toggle('now', k === view.now); r.classList.toggle('done', this.section.kind !== 'podcast' && k < view.now); });
       // keep the playing row in sight in a long list
-      const nowRow = e.rows[player.index];
+      const nowRow = e.rows[view.now];
       if (nowRow && nowRow !== this.lastNowRow && nowRow.parentElement.matches('.long,.scroll')) {
         this.lastNowRow = nowRow;
         const list = nowRow.parentElement, top = nowRow.offsetTop - list.offsetTop;
@@ -357,6 +387,8 @@ export class ShelfView {
         else if (isPlay && k === 'prev') ctx.act(prev);
         return;
       }
+      const qr = e.target.closest('[data-q]');
+      if (qr && isPlay) { const q = +qr.dataset.q; ctx.act(() => jumpQueue(q)); return; }
       const row = e.target.closest('[data-track]');
       if (row) { const k = +row.dataset.track; ctx.act(() => isPlay ? jump(k) : this.playOpen(k)); return; }
       if (e.target.closest('.cover')) ctx.act(playOrToggle);

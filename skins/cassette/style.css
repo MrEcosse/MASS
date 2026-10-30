@@ -143,3 +143,8 @@
 .dk-inlay.printed .hint{margin-left:0}
 .dk-inlay li.note{white-space:normal;line-height:1.35;color:#6a6a6a;padding-top:10px}
 .dk-inlay.printed li.note{border:0;font-size:22px}
+/* the inlay while it plays shuffled: a scribble by the title */
+.dk-inlay .shuf{display:none;position:absolute;right:70px;top:30px;font-family:'Caveat',cursive;font-weight:700;font-size:28px;color:#b3261e;transform:rotate(-8deg)}
+.dk-inlay.shuffled .shuf{display:block}
+.dk-inlay.printed .shuf{font-family:'Oswald',sans-serif;font-weight:600;font-size:18px;letter-spacing:.08em;text-transform:uppercase;transform:none;top:38px;
+  padding:2px 8px;border:2px solid #b3261e;border-radius:3px}

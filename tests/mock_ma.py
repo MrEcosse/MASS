@@ -30,6 +30,20 @@ ALB = []
 for i in range(N):
     ALB.append({"item_id": str(i), "provider": "library", "media_type": "album", "name": f"{random.choice(names)} {random.choice(nouns)} {i}", "year": 1990 + i % 35,
                 "uri": f"library://album/{i}", "artists": [{"name": random.choice(arts), "item_id": "x", "provider": "library"}], "metadata": imgs(f"a{i}")})
+# where each album comes from, and its quality
+FORMATS = [("filesystem_local", {"content_type": "flac", "sample_rate": 44100, "bit_depth": 16}),
+           ("filesystem_local", {"content_type": "flac", "sample_rate": 96000, "bit_depth": 24}),
+           ("spotify", {"content_type": "ogg", "sample_rate": 44100, "bit_depth": 16, "bit_rate": 320}),
+           ("qobuz", {"content_type": "flac", "sample_rate": 192000, "bit_depth": 24}),
+           ("filesystem_local", {"content_type": "mp3", "sample_rate": 44100, "bit_depth": 16, "bit_rate": 256})]
+for i, a in enumerate(ALB):
+    d, f = FORMATS[i % len(FORMATS)]
+    a["provider_mappings"] = [{"item_id": f"{d}-{i}", "provider_domain": d, "provider_instance": d, "available": True, "audio_format": f}]
+    if i % 7 == 0:   # also on Spotify
+        a["provider_mappings"].append({"item_id": f"sp-{i}", "provider_domain": "spotify", "provider_instance": "spotify--x", "available": True, "audio_format": FORMATS[2][1]})
+STUCK = {13}   # a Spotify album whose tracks Music Assistant never gets
+ALB[13].update(name="Black Cherry", artists=[{"name": "Goldfrapp", "item_id": "x", "provider": "library"}],
+               provider_mappings=[{"item_id": "sp-13", "provider_domain": "spotify", "provider_instance": "spotify--x", "available": True, "audio_format": {"content_type": "unknown"}}])
 # a two-disc set
 for k, i in enumerate((10, 11)):
     ALB[i].update(name=f"Lantern Years (Disc {k + 1})", year=2012, artists=[{"name": "Alder Vane", "item_id": "x", "provider": "library"}])
@@ -83,6 +97,7 @@ def audiobook_full(i):
 
 Q = {"queue_id": "player1", "active": True, "display_name": "Living Room", "available": not OFFLINE, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0,
      "current_item": None, "shuffle_enabled": False, "is_dynamic": False, "sources": []}
+ORDER = []   # the queue: which track of the album / playlist is at each position
 VOL = 40
 LOG = []
 clients = set()
@@ -145,13 +160,19 @@ def radio_item(i, n=0):
             "media_item": {"media_type": "radio", "name": st["name"], "uri": st["uri"], "item_id": st["item_id"], "provider": "library"},
             "streamdetails": {"stream_metadata": {"title": t, "artist": a}, "stream_title": f"{a} - {t}"}}
 
+def item_at(pos):
+    return (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], ORDER[pos])
 async def start(kind, ident, ep=None, elapsed=0):
     cur.update(kind=kind, id=ident, ep=ep, n=0)
     Q["state"] = "playing"; Q["elapsed_time"] = elapsed; Q["current_index"] = 0; Q["items"] = 1
     if kind == "playlist":
-        Q["items"] = len(system_tracks() if ident == SYSTEM else playlist_tracks(ident)); Q["current_item"] = playlist_item(ident, 0)
+        Q["items"] = len(system_tracks() if ident == SYSTEM else playlist_tracks(ident))
     elif kind == "album":
-        TR.setdefault(ident, tracks(ident)); Q["items"] = len(TR[ident]); Q["current_item"] = album_item(ident, 0)
+        TR.setdefault(ident, tracks(ident)); Q["items"] = len(TR[ident])
+    if kind in ("album", "playlist"):
+        ORDER[:] = list(range(Q["items"]))
+        if Q["shuffle_enabled"]: rest = ORDER[1:]; random.shuffle(rest); ORDER[1:] = rest
+        Q["current_item"] = item_at(0)
     elif kind == "radio": Q["current_item"] = radio_item(ident)
     elif kind == "podcast_episode":
         e = ep; Q["current_item"] = {"queue_id": "player1", "queue_item_id": "qe", "name": e["name"], "duration": e["duration"], "media_item": e}
@@ -197,7 +218,9 @@ async def handle_cmd(c, a):
         if mt == "album": return page(GENRES[:5], a)
         if mt == "audiobook": return page(GENRES[5:], a)
         return page(GENRES[:5], a)   # default genres only: the spoken-word ones from providers are left out
-    if c == "music/albums/album_tracks": return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
+    if c == "music/albums/album_tracks":
+        if int(a["item_id"]) in STUCK: await asyncio.sleep(60)   # the service never answers
+        return TR.setdefault(int(a["item_id"]), tracks(int(a["item_id"])))
     if c == "music/playlists/library_items": return page(PLAYLISTS, a, "playlists")
     if c == "music/playlists/playlist_tracks":
         i = int(a["item_id"]); t = playlist_tracks(i)   # for the system playlist this is only a sample: the queue plays others
@@ -216,14 +239,23 @@ async def handle_cmd(c, a):
         await play_uri(a["media"]); return None
     if c == "player_queues/shuffle":
         if Q["is_dynamic"]: raise ValueError("Cannot change shuffle while the queue is in dynamic mode")
-        Q["shuffle_enabled"] = bool(a["shuffle_enabled"]); await push("queue_updated", "player1", dict(Q)); return None
+        on = bool(a["shuffle_enabled"]); Q["shuffle_enabled"] = on
+        if cur["kind"] in ("album", "playlist") and ORDER:
+            now = ORDER[Q["current_index"] or 0]
+            if on:   # the playing track stays, the rest are shuffled after it
+                rest = [k for k in ORDER if k != now]; random.shuffle(rest); ORDER[:] = [now] + rest; Q["current_index"] = 0
+            else: ORDER[:] = sorted(ORDER); Q["current_index"] = now
+            await push("queue_items_updated", "player1", dict(Q))
+        await push("queue_updated", "player1", dict(Q)); return None
+    if c == "player_queues/items":
+        if cur["kind"] not in ("album", "playlist"): return []
+        o = a.get("offset") or 0; return [item_at(pos) for pos in range(len(ORDER))][o:o + (a.get("limit") or 500)]
     if c == "player_queues/play_pause":
         Q["state"] = "paused" if Q["state"] == "playing" else "playing"; await push("queue_updated", "player1", dict(Q)); return None
     if c in ("player_queues/next", "player_queues/previous", "player_queues/play_index"):
         if cur["kind"] not in ("album", "playlist"): return None
         k = {"player_queues/next": (Q["current_index"] or 0) + 1, "player_queues/previous": max(0, (Q["current_index"] or 0) - 1)}.get(c, a.get("index"))
-        if c == "player_queues/next" and Q["shuffle_enabled"]: k = random.randrange(Q["items"])
-        Q["state"] = "playing"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], Q["current_index"]); Q["elapsed_time"] = 0
+        Q["state"] = "playing"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = item_at(Q["current_index"]); Q["elapsed_time"] = 0
         await push("queue_updated", "player1", dict(Q)); return None
     if c == "player_queues/seek":
         Q["elapsed_time"] = a["position"]; await push("queue_time_updated", "player1", Q["elapsed_time"]); await push("queue_updated", "player1", dict(Q)); return None

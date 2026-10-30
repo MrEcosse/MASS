@@ -48,3 +48,33 @@ export function playlistOrigin(raw) {
   for (const x of maps) for (const p of [x.provider_instance, x.provider_domain]) if (p && x.item_id != null) alt.push(`${p}://playlist/${x.item_id}`);
   return { source: domain || (builtin ? 'builtin' : null), made: !system && !!raw.is_editable, system, alt };
 }
+
+// the audio quality of an album's best copy, for the spine: 'FLAC 24/96', 'FLAC 16/44.1', 'OGG 320', 'MP3 256'
+const LOSSLESS = new Set(['flac', 'alac', 'wav', 'aiff', 'aif', 'wv', 'ape', 'pcm', 'pcm_s16le', 'pcm_s24le', 'pcm_s32le', 'pcm_f32le']);
+const DSD = new Set(['dsf', 'dff', 'dsd']);
+function scoreOf(f) {
+  if (!f || !f.content_type || f.content_type === 'unknown') return -1;
+  const ct = String(f.content_type).toLowerCase();
+  if (DSD.has(ct)) return 9e6;
+  if (LOSSLESS.has(ct) || ct.startsWith('pcm')) return 1e6 + (f.bit_depth || 16) * 1e4 + (f.sample_rate || 44100) / 10;
+  return f.bit_rate || 1;
+}
+export function qualityLabel(f) {
+  if (scoreOf(f) < 0) return '';
+  const ct = String(f.content_type).toLowerCase();
+  if (DSD.has(ct)) return 'DSD';
+  if (LOSSLESS.has(ct) || ct.startsWith('pcm')) {
+    const sr = (f.sample_rate || 44100) / 1000, name = ct.startsWith('pcm') ? 'PCM' : ct.toUpperCase();
+    return `${name} ${f.bit_depth || 16}/${Number.isInteger(sr) ? sr : sr.toFixed(1)}`;
+  }
+  const name = { m4a: 'AAC', mp4: 'AAC', vorbis: 'OGG' }[ct] || ct.toUpperCase();
+  return f.bit_rate ? `${name} ${Math.round(f.bit_rate)}` : name;
+}
+// raw: a Music Assistant album. Returns { sources: [service domains, the best copy's first], quality }
+export function albumOrigin(raw) {
+  const maps = [...(raw.provider_mappings || [])].filter(m => m && m.provider_domain);
+  if (!maps.length) return { sources: raw.provider && raw.provider !== 'library' ? [String(raw.provider).replace(/--.*$/, '')] : [], quality: '' };
+  maps.sort((x, y) => scoreOf(y.audio_format) - scoreOf(x.audio_format));
+  const sources = [...new Set(maps.map(m => m.provider_domain))];
+  return { sources, quality: qualityLabel(maps[0].audio_format) };
+}
