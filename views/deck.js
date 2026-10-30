@@ -160,14 +160,27 @@ export class DeckView {
     this.r.win.classList.remove('empty');
     this.fillInlay(a);
     this.spines.forEach((s, k) => s.classList.toggle('out', k === i));
+    // the inlay card comes out, and the rack moves over to make room for it
+    this.root.classList.add('loaded');
+    this.keepInView(i);
     this.ctx.touch();
     this.render(); this.loop();
   }
   closeOpen() {
     this.open = -1; this.children = [];
     this.r.win.classList.add('empty');
+    this.root.classList.remove('loaded');
     this.spines && this.spines.forEach(s => s.classList.remove('out'));
     this.blankInlay(); this.render();
+  }
+  // the case's empty slot stays in sight while the rack moves over
+  keepInView(i) {
+    clearTimeout(this.viewT);
+    this.viewT = setTimeout(() => {
+      const s = this.spines[i], rack = this.r.rack; if (!s || this.open !== i) return;
+      const x = s.offsetLeft - rack.scrollLeft;
+      if (x < 0 || x + s.offsetWidth > rack.clientWidth) rack.scrollTo({ left: Math.max(0, s.offsetLeft - 60), behavior: 'smooth' });
+    }, 560);
   }
   eject() {
     if (this.open < 0) return;
