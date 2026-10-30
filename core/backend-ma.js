@@ -5,7 +5,7 @@
 // items, so full details (audiobook chapters) are fetched when an item is opened.
 
 import { hash, norm, sleep } from './util.js';
-import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock } from './player.js';
+import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock, clear } from './player.js';
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
 import { playlistOrigin, albumOrigin, bestOf, isOwnSource, streamTier } from './sources.js';
@@ -18,6 +18,7 @@ export class MABackend {
     this.cfg = cfg; this.base = cfg.server;
     this.ws = null; this.pending = new Map(); this.seq = 0;
     this.queueId = cfg.playerId || null; this.playerName = ''; this.online = null;   // null until connect() knows
+    this.players = [];             // every Music Assistant player that can play (has a queue): { id, name, available, provider, volume }
     this.started = false; this.volTimer = 0;
     this.items = () => [];          // set by the app: kind -> loaded items, used to match what the queue plays
   }
@@ -79,17 +80,63 @@ export class MABackend {
     // which player (queue) this display controls
     // a player that is switched off, or not back yet after a restart, doesn't stop the library loading:
     // the shelves show, the player is marked offline, and it comes back when Music Assistant says so
+    const queues = await this.loadPlayers();
+    const ok = this.allowed(), allowedIds = new Set(ok.map(x => x.id)), s = this.cfg.settings;
+    const thisDevice = s && s.players && s.players.thisDevice;
+    let id = this.queueId && (allowedIds.has(this.queueId) || !s) ? this.queueId : null;
+    if (!id && thisDevice && allowedIds.has(thisDevice)) id = thisDevice;
+    if (!id) {
+      const qs = queues.filter(x => allowedIds.has(x.queue_id));
+      const q = qs.find(x => x.state === 'playing' && x.available) || qs.find(x => x.active && x.available) || qs.find(x => x.available) || qs[0];
+      id = q ? q.queue_id : (s ? null : this.queueId);
+    }
+    this.queueId = id;
+    const q = queues.find(x => x.queue_id === id), p = this.players.find(x => x.id === id);
+    this.playerName = p ? this.nameOf(p) : (id || 'No player');
+    this.initialQueue = q && q.available !== false ? q : null;
+    this.setOnline(!!(q && q.available !== false && (!p || p.available)));
+    if (p && typeof p.volume === 'number') player.volume = p.volume;
+  }
+
+  // the players Music Assistant has that can play (each has a queue)
+  async loadPlayers() {
     const queues = await this.cmd('player_queues/all') || [];
     let players = [];
     try { players = await this.cmd('players/all') || []; } catch (e) { /* only needed for names and volume */ }
-    let q = queues.find(x => x.queue_id === this.queueId);
-    if (!q && !this.queueId) q = queues.find(x => x.state === 'playing' && x.available) || queues.find(x => x.active && x.available) || queues.find(x => x.available) || queues[0];
-    if (q) this.queueId = q.queue_id;
-    const p = players.find(x => x.player_id === this.queueId);
-    this.playerName = (q && q.display_name) || (p && (p.display_name || p.name)) || this.queueId || 'No player';
-    this.initialQueue = q && q.available !== false ? q : null;
-    this.setOnline(!!(q && q.available !== false && (!p || p.available !== false)));
-    if (p && typeof p.volume_level === 'number') player.volume = p.volume_level;
+    const byId = new Map(players.map(x => [x.player_id, x]));
+    this.players = queues.map(q => {
+      const p = byId.get(q.queue_id) || {};
+      return { id: q.queue_id, name: q.display_name || p.display_name || p.name || q.queue_id, available: q.available !== false && p.available !== false,
+        provider: p.provider || '', volume: typeof p.volume_level === 'number' ? p.volume_level : null };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+    bus.emit('players');
+    return queues;
+  }
+  // the ones this display may use (chosen in the phone setup; all of them until then)
+  allowed() {
+    const s = this.cfg.settings, list = s && s.players && s.players.allowed;
+    const me = s && s.players && s.players.thisDevice;
+    return this.players.filter(p => !Array.isArray(list) || list.includes(p.id)).sort((a, b) => (b.id === me) - (a.id === me));
+  }
+  nameOf(p) {
+    const s = this.cfg.settings;
+    return s && s.players && s.players.thisDevice === p.id ? 'This device' : p.name;
+  }
+  // control another player from now on
+  async setPlayer(id) {
+    const p = this.players.find(x => x.id === id);
+    if (!p) throw new Error('That player is not in Music Assistant any more');
+    this.queueId = id; this.playerName = this.nameOf(p);
+    this.orderSig = null; this.orderTok = (this.orderTok || 0) + 1;
+    clear();
+    let q = null;
+    try { q = await this.cmd('player_queues/get', { queue_id: id }); } catch (e) { /* treated as offline */ }
+    if (this.queueId !== id) return;
+    this.online = null;
+    this.setOnline(!!(q && q.available !== false && p.available));
+    if (typeof p.volume === 'number') applyVolume(p.volume);
+    if (q && this.online) this.applyQueue(q);
+    bus.emit('status', { ok: true });
   }
   setOnline(on) {
     if (on === this.online) return;
@@ -296,6 +343,17 @@ export class MABackend {
 
   /* ---------- events ---------- */
   onEvent(m) {
+    // any player coming, going or changing name: keep the list (for the settings) up to date
+    if ((m.event === 'player_added' || m.event === 'player_updated') && m.data && m.data.player_id) {
+      const d = m.data, p = this.players.find(x => x.id === d.player_id);
+      if (p) {
+        const avail = d.available !== false, name = d.display_name || d.name || p.name;
+        if (p.available !== avail || p.name !== name) { p.available = avail; p.name = name; bus.emit('players'); }
+        if (typeof d.volume_level === 'number') p.volume = d.volume_level;
+      } else if (m.event === 'player_added') this.loadPlayers().catch(() => {});
+    } else if (m.event === 'player_removed' && m.object_id) {
+      const n = this.players.length; this.players = this.players.filter(x => x.id !== m.object_id); if (this.players.length !== n) bus.emit('players');
+    }
     if (m.object_id !== this.queueId) return;
     const d = m.data;
     if ((m.event === 'queue_updated' || m.event === 'queue_added') && d) {

@@ -5,7 +5,7 @@ Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
 > Status (30 Oct 2026): early, but in daily use. Albums, playlists (the cassette deck), podcasts, audiobooks and
-> radio all work with a real Music Assistant server. There is no setup screen yet (settings go in `config.js`), and
+> radio all work with a real Music Assistant server. Settings are set up from a phone (QR code) and on the display, and there is
 > no Pi installer.
 
 ## What it does
@@ -47,14 +47,27 @@ python3 serve.py
 (`python3 -m http.server 8000 --bind 127.0.0.1` works too, but the browser may then keep old copies of MASS's files
 after an update, so you see a mix of new and old until you clear its cache. `serve.py` makes it check for newer files.)
 
-Then open `http://localhost:8000/?demo` for the demo library, or create `config.js` (below) and open
+Then open `http://localhost:8000/?demo` for the demo library, or follow the steps below and open
 `http://localhost:8000/` for your own Music Assistant.
 
 ## Connect to Music Assistant
-1. In Music Assistant, open your profile and create a long-lived token.
-2. `cp config.example.js config.js` and fill in `server` (e.g. `http://homeassistant.local:8095`), `token`,
-   and optionally `player_id` (otherwise the player that's playing, or the first available one, is used).
-   `config.js` is ignored by git, so your token isn't committed.
+1. Start MASS with `python3 serve.py` and open `http://localhost:8000/`. The first time, it shows a QR code.
+2. On your phone (on the same Wi-Fi), scan it. A setup page opens.
+3. In Music Assistant, open your profile and create a long-lived token. Copy it, and paste it into the setup page
+   with Music Assistant's address (e.g. `http://homeassistant.local:8095`). Save, and the display starts by itself.
+4. On the same page, tick the players this display may control, choose which one is "This device" (the display's own
+   player, if it has one), turn sections on or off, and set a PIN for the settings if you like.
+
+Afterwards, **hold the gear** at the bottom right of the display to open its settings: choose the player, turn sections
+on or off, set how long a browsed item stays out, clear radio keys, or show the QR code again (it works for 30 minutes).
+The settings are kept on the display in `settings.json`, next to `serve.py`.
+
+Forgotten the PIN? Run `python3 serve.py --reset-pin` on the display.
+
+Already have a `config.js` from an earlier version? The first time MASS starts with `serve.py`, it moves the address,
+token and player from it (and the radio keys saved in the browser) into `settings.json`; then `config.js` can go.
+(Started with plain `python3 -m http.server`, MASS still reads `config.js`, but its settings can't be changed on the
+display or from a phone.)
 
 ### Recommended: import album tracks from streaming services
 By default, when Music Assistant adds an album from a streaming service such as Spotify to your library, it imports only
@@ -63,8 +76,8 @@ the track list. Services limit how often Music Assistant may ask, and when the l
 (up to a couple of minutes at a time) before trying again. In MASS the album opens with "Getting the tracks…" and is slow
 to start; in Music Assistant's own screens it keeps loading.
 
-To avoid this, in Music Assistant open **Settings → Providers**, open the streaming service (e.g. Spotify), and set
-**Import album tracks** so the tracks are imported along with the album. The tracks are then in your library, the album
+To avoid this, in Music Assistant open the streaming service's provider settings (e.g. Spotify) and, under
+**Sync/import options**, tick **Import album tracks**, so the tracks are imported along with the album at the next sync. The tracks are then in your library, the album
 opens straight away, and it starts playing without waiting on the service.
 
 ## Privacy and security
@@ -94,25 +107,37 @@ add, edit or delete anything in your library, and it doesn't change any Music As
   revoke it there at any time, and MASS stops working until you give it a new one.
 - The token can do whatever the user it belongs to can do. If your Music Assistant has user roles, consider making a
   separate user for the display with the **User** role (not Administrator) and creating the token as that user.
-- The token is stored in plain text in `config.js` on the display. `config.js` is listed in `.gitignore`, so it isn't
-  committed, but anyone who can read the display's files can read it.
-- Serve MASS bound to `127.0.0.1` (as in the setup steps) so only the display itself can load `config.js`. Use the
-  display's browser only for MASS: other web pages opened in that browser could load `config.js` from it.
+- You paste the token on your phone, into the setup page; it goes to the display and is kept there in `settings.json`,
+  readable only by the user MASS runs as (and listed in `.gitignore`, so it isn't committed). The phone page is never
+  sent the token back, only whether one is saved. Anyone who can read the display's files can read it.
+- **What the network can reach:** `serve.py` answers other devices on your network only for the phone setup page, and
+  that page's settings only with the one-time code from the QR code on the display (it works for 30 minutes after its
+  last use, a new code replaces the old one, and repeated wrong codes are slowed down). Everything else, MASS itself
+  and the settings with the token, is only served to the display. To keep it off the network entirely, start it with
+  `python3 serve.py --local-only` (then there is no phone setup).
+- The phone setup page is plain `http://`, so the token crosses your Wi-Fi unencrypted once, when you paste it. That
+  is the same as signing in to Music Assistant's own web app over `http://`.
+- **PIN:** an optional PIN (set on the phone) locks the display's settings. It is stored only as a salted hash.
+- Use the display's browser only for MASS: other web pages opened in that browser could reach MASS's settings on
+  the display.
 - If Music Assistant is at an `http://` address, the connection (including the token when MASS signs in) isn't
   encrypted on your network. This is the same as using Music Assistant's own web app over `http://`. Use an `https://`
   address if Music Assistant offers one and the network isn't one you trust.
 
 **What it keeps on the display**
-Only your radio preset keys, in the browser's local storage on that display. Nothing is sent anywhere. Those will move to
-the settings page when it exists.
+`settings.json`: the Music Assistant address and token, which players it may use, your choices from the settings, the
+radio preset keys and the PIN's hash. Nothing is sent anywhere else.
 
 ## Setup on the Pi (manual for now; an installer is planned)
-1. Copy the folder to the Pi, e.g. `~/mass`, and create `config.js` as above.
-2. Serve it locally, bound to localhost so the token isn't exposed on your network:
-   `python3 ~/mass/serve.py`
+1. Copy the folder to the Pi, e.g. `~/mass` (`git clone` keeps it easy to update).
+2. Start MASS's server: `python3 ~/mass/serve.py`
 3. Open it full screen: `chromium --kiosk --noerrdialogs --disable-infobars http://localhost:8000`
-   (`chromium-browser` on older Raspberry Pi OS).
+   (`chromium-browser` on older Raspberry Pi OS). The first time, scan the QR code with your phone (see
+   [Connect to Music Assistant](#connect-to-music-assistant)).
 4. Run steps 2 and 3 at boot (a systemd service for the server, an autostart entry for Chromium).
+
+On an ordinary 16:9 screen MASS still works: the 2560x720 layout is scaled to the screen's width, with black above and
+below. A mouse works in place of touch (drag the shelf, hold the gear and radio keys with the button down).
 
 If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS display settings, or add
 `video=HDMI-A-1:2560x720@60` to `/boot/firmware/cmdline.txt`.
@@ -127,7 +152,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 
 | Folder | What's in it |
 |---|---|
-| `serve.py` | The small local server that hands MASS's files to the browser (and makes it check for newer ones) |
+| `serve.py` | MASS's server: hands its files to the browser, keeps the settings (`settings.json`), serves the phone setup page |
+| `setup/` | The phone setup page |
+| `vendor/` | The QR code generator (qrcode-generator, MIT licence) |
 | `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
 | `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
 | `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
@@ -145,6 +172,9 @@ python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing butto
 python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
 python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
 python3 tests/e2e_playlists.py 8097   # the cassette deck
+python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
+# the settings, first-run phone setup and PIN (a mock with more players):
+# python3 tests/mock_ma.py 8096 players &  then  python3 tests/e2e_settings.py 8096
 # the player switched off at start (a separate mock):
 # python3 tests/mock_ma.py 8099 offline &  then  python3 tests/e2e_offline.py 8099
 # sections with nothing in them are hidden (start a mock with empty sections first):

@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8097
 EMPTY = set(sys.argv[2:])   # sections to leave empty, e.g.: python3 tests/mock_ma.py 8097 audiobooks podcasts
 OFFLINE = 'offline' in EMPTY   # the player is switched off at start
+MULTI = 'players' in EMPTY     # more players: a kitchen speaker and a garden one that is switched off
 FLAGS = {"no_origin": False}
 
 random.seed(4)
@@ -117,6 +118,8 @@ def audiobook_full(i):
 Q = {"queue_id": "player1", "active": True, "display_name": "Living Room", "available": not OFFLINE, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0,
      "current_item": None, "shuffle_enabled": False, "is_dynamic": False, "sources": []}
 ORDER = []   # the queue: which track of the album / playlist is at each position
+OTHERS = [{"queue_id": "kitchen", "active": False, "display_name": "Kitchen", "available": True, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0, "current_item": None},
+          {"queue_id": "garden", "active": False, "display_name": "Garden", "available": False, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0, "current_item": None}] if MULTI else []
 VOL = 40
 LOG = []
 clients = set()
@@ -260,9 +263,11 @@ async def handle_cmd(c, a):
         eps = sorted(episodes(int(a["item_id"])), key=lambda e: -e["position"]); return eps[:a.get("limit") or 500]
     if c == "music/audiobooks/library_items": return page(genre_filter(AB, a, lambda i: BOOK_GENRE.get(i)), a, "audiobooks")
     if c == "music/audiobooks/get": return audiobook_full(int(a["item_id"]))
-    if c == "player_queues/all": return [dict(Q)]   # elapsed_time_last_updated says how old elapsed_time is
-    if c == "players/all": return [{"player_id": "player1", "display_name": "Living Room", "available": Q["available"], "volume_level": VOL}]
-    if c.startswith("player_queues/") and c != "player_queues/all" and not Q["available"]:
+    if c == "player_queues/all": return [dict(Q)] + [dict(o) for o in OTHERS]   # elapsed_time_last_updated says how old elapsed_time is
+    if c == "player_queues/get": return next((dict(q) for q in [Q] + OTHERS if q["queue_id"] == a.get("queue_id")), None)
+    if c == "players/all": return [{"player_id": "player1", "display_name": "Living Room", "available": Q["available"], "volume_level": VOL, "provider": "sendspin"}] + \
+        [{"player_id": o["queue_id"], "display_name": o["display_name"], "available": o["available"], "volume_level": 30, "provider": "airplay"} for o in OTHERS]
+    if c.startswith("player_queues/") and c not in ("player_queues/all", "player_queues/get") and not Q["available"]:
         raise ValueError("Queue player1 is not available")
     if c == "player_queues/play_media":
         if a["media"] in ("library://album/%d" % i for i in STUCK): await asyncio.sleep(SLOW)   # it has to list the album first
