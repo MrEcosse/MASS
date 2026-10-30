@@ -31,8 +31,11 @@ async def main():
         check('with nothing in the deck there is no inlay card, and the rack starts beside the deck', r0[0] < 1300 and r0[1] == 0, r0)
         kinds = await pg.evaluate(f"Object.fromEntries([...document.querySelectorAll('{D}.tsp')].map(t=>[t.querySelector('span').textContent,[t.classList.contains('made')?'made':'shop',t.style.getPropertyValue('--j'),t.querySelector('small').textContent]]))")
         check('playlists you made are handwritten, ones from a service are printed',
-              kinds['Sunday Drive'][0] == 'made' and kinds['Night Shift'][0] == 'made' and kinds['Kitchen Disco'][0] == 'shop' and kinds['Rainy Day'][0] == 'shop' and kinds['Random tracks'][0] == 'shop', kinds)
-        check('the case colour says which service', kinds['Night Shift'][1] == kinds['Kitchen Disco'][1] == '#1db954' and kinds['Sunday Drive'][1] == '#2db7ef' and kinds['Rainy Day'][2] == 'TIDAL', kinds)
+              kinds['Sunday Drive'][0] == 'made' and kinds['Night Shift'][0] == 'made' and kinds['Kitchen Disco: Eighties and Nineties Floor Fillers'][0] == 'shop' and kinds['Rainy Day'][0] == 'shop' and kinds['Random tracks'][0] == 'shop', kinds)
+        check('the case colour says which service', kinds['Night Shift'][1] == kinds['Kitchen Disco: Eighties and Nineties Floor Fillers'][1] == '#1db954' and kinds['Sunday Drive'][1] == '#2db7ef' and kinds['Rainy Day'][2] == 'TIDAL', kinds)
+        await pg.wait_for_timeout(500)
+        cut = await pg.evaluate(f"[...document.querySelectorAll('{D}.tsp .j span')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.textContent)")
+        check('long playlist names fit their cases', not cut, cut)
         font = await pg.evaluate(f"getComputedStyle(document.querySelector('{D}.tsp.made span')).fontFamily")
         check('a handwritten spine is in marker pen', 'Permanent Marker' in font, font)
         await pg.locator(D + '.tsp >> nth=4').click(); await pg.wait_for_timeout(1200)

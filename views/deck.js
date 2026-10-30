@@ -136,7 +136,25 @@ export class DeckView {
       <div class="j"><i></i><span>${esc(a.title)}</span><small>${esc((svc.name || 'C90').toUpperCase())}</small></div></div>`;
     }).join('');
     this.spines = [...this.r.rack.querySelectorAll('.tsp')];
+    this.fitSpines();
     if (!items.length) this.r.rack.insertAdjacentHTML('afterend', `<div class="dk-empty">${esc(this.ctx.emptyText(this.section))}</div>`);
+  }
+  // a name too long for its case would end in '...': once the fonts are in, set it smaller (down to a size
+  // that is still readable), and if that isn't enough let it run onto a second line
+  fitSpines() {
+    const f = document.fonts;
+    const ready = f ? Promise.all([f.load("700 23px 'Barlow Condensed'"), f.load("22px 'Permanent Marker'")]).then(() => f.ready).catch(() => {}) : Promise.resolve();
+    ready.then(() => {
+      for (const sp of this.spines) {
+        const t = sp.querySelector('.j span');
+        const over = () => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1;
+        if (!over()) continue;
+        let fs = parseFloat(getComputedStyle(t).fontSize);
+        while (fs > 14 && over()) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+        if (over()) { t.style.whiteSpace = 'normal'; t.style.lineHeight = '1.02'; }
+        while (fs > 12 && over()) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+      }
+    });
   }
   get count() { return this.items.length; }
   find(key) { return this.index.has(key) ? this.items[this.index.get(key)] : null; }

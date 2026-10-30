@@ -135,8 +135,8 @@ async def push(event, oid, data):
 
 # ---- playlists: tracks taken from the albums ----
 # (name, service, its id there, made by you)
-MIXES = [("Sunday Drive", "builtin", "7", True), ("Night Shift", "spotify", "37i9night", True), ("Kitchen Disco", "spotify", "37i9disco", False),
-         ("Rainy Day", "tidal", "td-rain", False), ("Road Trip", "builtin", "9", True), ("Random tracks", "builtin", "random_tracks", False)]
+MIXES = [("Sunday Drive", "builtin", "7", True), ("Night Shift", "spotify", "37i9night", True), ("Kitchen Disco: Eighties and Nineties Floor Fillers", "spotify", "37i9disco", False),
+         ("Rainy Day", "tidal", "td-rain", False), ("Road Trip Mixtape for the Long Drive Home Again", "builtin", "9", True), ("Random tracks", "builtin", "random_tracks", False)]
 PLAYLISTS = [{"item_id": str(i), "provider": "library", "media_type": "playlist", "name": n, "owner": "Simon" if made else ("Music Assistant" if svc == "builtin" else svc.title()),
               "uri": f"library://playlist/{i}", "is_editable": made, "is_dynamic": False, "metadata": imgs(f"pl{i}"),
               "provider_mappings": [{"item_id": pid, "provider_domain": svc, "provider_instance": svc + ("--abc" if svc != "builtin" else ""), "available": True}]}
