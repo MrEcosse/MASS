@@ -1,15 +1,20 @@
 # MASS architecture review and proposed structure
 
-Status: 29 Oct 2026. The restructure is done; the setup screen, cassettes, more skins and the Pi installer are not.
+Status: 30 Oct 2026. The restructure and the cassettes (playlists) are done; the setup screen, more skins and the Pi
+installer are not.
 
 ## Where it is now
 
 The single-file prototype has been split into the layers below (core, sections, views, skins), with no
 change to how it looks. Done so far:
 - One record of what the player is doing (`core/player.js`), so playback survives switching tabs.
-- Albums, podcasts, audiobooks and radio all load from Music Assistant (radio, podcasts and audiobooks
-  tested against the mock server only).
-- Views: shelf and dial. Skins: cd, magazine, paperback, valve-radio.
+- Albums, playlists, podcasts, audiobooks and radio all load from Music Assistant, and are in use against a real
+  server.
+- Playlists are cassettes in an 80s tape deck: home-made (handwritten) or shop-bought (printed) by where they come
+  from, the case in the service's colour, turning reels and tape that winds through the playlist, a mechanical
+  counter, simulated VU meters, a play LED, and a shuffle key that shows the shuffled order.
+- Views: shelf, deck and dial. Skins: cd, newsstand, magazine, paperback, cassette, valve-radio.
+- The display carries on when its player is offline, and serves its own fonts (no internet requests).
 
 ## Decisions so far
 - Public project: others will install it, so setup must be simple and documented.
@@ -20,7 +25,7 @@ change to how it looks. Done so far:
 
 ## Roadmap items it has to carry
 
-1. Playlists as cassettes, played in a cassette deck with turning reels and a mechanical counter.
+1. ~~Playlists as cassettes, played in a cassette deck with turning reels and a mechanical counter.~~ Done (30 Oct 2026).
 2. Skins per section (e.g. 60s car radio, 1980s hi-fi).
 3. A setup screen: Music Assistant server, target player, player grouping, other preferences.
 4. Optionally run a Sendspin player on the same Pi.
