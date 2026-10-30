@@ -35,7 +35,7 @@ async def main():
         check('audiobooks with a genre get a family', sum(1 for t, f in books if f) == 3 and {f for t, f in books if f} == {'crime', 'scifi', 'history'}, books)
         sets = await pg.evaluate("(()=>{const v=MASS.views.get('albums');const d=v.items.filter(a=>/Lantern Years/.test(a.title));return d.map(a=>({t:a.title,v:a.v,font:a.font[0],glyph:a.glyph,pal:a.pal.join(),cat:a.cat}))})()")
         same = len(sets) == 2 and all(sets[0][k] == sets[1][k] for k in ('v', 'font', 'glyph', 'pal'))
-        check('both discs of a set share one spine design', same and sets[0]['cat'].endswith('/1') and sets[1]['cat'].endswith('/2'), sets)
+        check('both discs of a set share one spine design', same, sets)
 
         # ---- a long album lists every track; audiobooks stand at different heights ----
         k = await pg.evaluate("MASS.views.get('albums').items.findIndex(a=>a.title==='Long Player')")
@@ -46,6 +46,19 @@ async def main():
         check('an album with 20 tracks lists all 20, in a list that scrolls', rows == 20 and more == 0 and scrolls, (rows, more, scrolls))
         cols = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row')].map(r=>Math.round(r.getBoundingClientRect().left))")
         check('in two columns, 1-10 on the left and 11-20 on the right', len(set(cols)) == 2 and cols[9] < cols[10], sorted(set(cols)))
+        foot = await pg.evaluate(f"(()=>{{const b=document.querySelectorAll('.shelf.active .book')[{k}];return [b.querySelector('.s-cat span').textContent,[...b.querySelectorAll('.s-cat .bars i')].map(i=>i.title)]}})()")
+        check('an album spine shows its quality and where it comes from', foot[0] == 'OGG 320' and foot[1] == ['Spotify'], foot)
+        both = await pg.evaluate("(()=>{const v=MASS.views.get('albums');const i=v.items.findIndex(a=>a.itemId==='21');const b=v.books[i];return [b.querySelector('.s-cat span').textContent,[...b.querySelectorAll('.s-cat .bars i')].map(i=>i.title)]})()")
+        check('an album on two services shows a bar for each, best copy first', both[0] == 'FLAC 24/96' and both[1] == ['Local files', 'Spotify'], both)
+        # an album played shuffled lists the tracks in the order they will play
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1200)
+        await pg.evaluate("import('/app/core/player.js').then(m=>m.setShuffle(true))"); await pg.wait_for_timeout(1500)
+        names = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row .tt')].map(t=>t.textContent)")
+        eb = await pg.text_content(OPEN + '.eyebrow')
+        check('a shuffled album lists its tracks in playing order', 'shuffled' in eb and len(names) == 20 and names != sorted(names, key=lambda n: int(n.split()[-1])), (eb, names[:3]))
+        await pg.evaluate("import('/app/core/player.js').then(m=>m.setShuffle(false))"); await pg.wait_for_timeout(1500)
+        names = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row .tt')].map(t=>t.textContent)")
+        check('and in its own order again when shuffle is off', names == sorted(names, key=lambda n: int(n.split()[-1])), names[:3])
         await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(600)
         hs = await pg.evaluate("[...document.querySelectorAll('.shelf')].find(s=>s.getAttribute('aria-label')==='Audiobooks').querySelectorAll('.book').length && MASS.views.get('audiobooks').items.map(a=>a._h)")
         check('audiobooks are not all the same height', len(set(hs)) >= 3 and min(hs) >= 500 and max(hs) <= 600, hs)
@@ -59,11 +72,12 @@ async def main():
         check('tapping a blank key explains how to save', 'Hold' in (await pg.text_content('#toast')))
         await pg.locator('.dial-view .d-st', has_text='BBC Radio 4').click(); await pg.wait_for_timeout(1500)
         s = await pg.evaluate(P); check('tapping a name on the dial tunes it', s['kind'] == 'radio' and s['title'] == 'BBC Radio 4', s)
+        stops = cnt('player_queues/stop')
         box = await pg.locator('.dial-view .pk >> nth=2').bounding_box()
         await pg.mouse.move(box['x'] + 40, box['y'] + 30); await pg.mouse.down(); await pg.wait_for_timeout(1100); await pg.mouse.up(); await pg.wait_for_timeout(300)
         keys = await pg.evaluate(KEYS)
         check('holding a key saves the tuned station on it', keys[2] == 'BBC Radio 4' and keys[0] == '', keys)
-        check('a hold does not also act as a press', cnt('player_queues/stop') == 0)
+        check('a hold does not also act as a press', cnt('player_queues/stop') == stops)
         await pg.reload(); await pg.wait_for_selector('.dial-view .pk', state='attached'); await pg.click('#modes button[data-m=radio]'); await pg.wait_for_timeout(800)
         keys = await pg.evaluate(KEYS); check('saved keys survive a reload', keys[2] == 'BBC Radio 4', keys)
         await pg.locator('.dial-view .pk.off').click(); await pg.wait_for_timeout(800)
@@ -75,7 +89,7 @@ async def main():
         await pg.wait_for_timeout(5500); now2 = await pg.text_content('.dial-view .d-now')
         check('now playing follows the station', now2 != now1 and len(now2) > 3, now2)
         await pg.locator('.dial-view .pk.off').click(); await pg.wait_for_timeout(800)
-        s = await pg.evaluate(P); check('Off stops the radio', cnt('player_queues/stop') >= 1 and s['kind'] is None, s)
+        s = await pg.evaluate(P); check('Off stops the radio', cnt('player_queues/stop') > stops and s['kind'] is None, s)
 
         # ---- podcasts ----
         await pg.click('#modes button[data-m=podcasts]'); await pg.wait_for_timeout(700)
@@ -117,6 +131,14 @@ async def main():
         urllib.request.urlopen(BASE + '/_test/play?uri=library://radio/3'); await pg.wait_for_timeout(2000)
         s = await pg.evaluate(P); h1 = await pg.text_content('.dial-view h1')
         check('a station started elsewhere brings up the radio', s['kind'] == 'radio' and s['active'] == 'radio' and h1 == 'Talk Coast', (s, h1))
+
+        # an album whose tracks never arrive (a Spotify album Music Assistant can't list) still opens
+        await pg.goto(BASE + '/app/index.html?browse=60'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1000)
+        k = await pg.evaluate("MASS.views.get('albums').items.findIndex(a=>a.title==='Black Cherry')")
+        await pg.evaluate(f"MASS.views.get('albums').openItem({k})"); await pg.wait_for_timeout(16500)
+        txt = await pg.evaluate(f"(document.querySelector('{OPEN}.tracks')||{{}}).textContent")
+        check('an album whose tracks never come still opens, and says so', txt and "couldn't get the tracks" in txt, txt)
+        errs[:] = [e for e in errs if 'Could not load' not in e]   # that one is expected
 
         print('console problems:', [e for e in errs if 'config.js' not in e])
         print('ALL OK' if ok else 'SOME FAILED')

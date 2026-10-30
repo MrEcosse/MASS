@@ -73,9 +73,22 @@ async def main():
         sh = last('player_queues/shuffle'); down = await pg.evaluate(f"document.querySelector('{D}[data-act=shuffle]').classList.contains('down')")
         check('Shuffle turns shuffle on in Music Assistant and stays down', sh and sh['shuffle_enabled'] is True and down, (sh, down))
         check('the tape spills out of the deck', spilt)
-        await pg.locator(D + '[data-act=shuffle]').click(); await pg.wait_for_timeout(800)
+        LIST = f"[...document.querySelectorAll('{D}.dk-inlay li')].map(l=>l.textContent)"
+        before = await pg.evaluate("MASS.views.get('playlists').children.map(t=>t.title)")
+        shown = await pg.evaluate(LIST)
+        check('the inlay lists the tracks in the order they will play when shuffled',
+              await pg.evaluate(f"document.querySelector('{D}.dk-inlay').classList.contains('shuffled')") and [x.split('.', 1)[1].split(' – ')[0] for x in shown] != before
+              and sorted(x.split('.', 1)[1].split(' – ')[0] for x in shown) == sorted(before), shown[:4])
+        now = await pg.evaluate(f"[...document.querySelectorAll('{D}.dk-inlay li')].findIndex(l=>l.classList.contains('now'))")
+        check('the playing track is first in the shuffled order', now == 0, now)
+        await pg.locator(D + '.dk-inlay li >> nth=5').click(); await pg.wait_for_timeout(1000)
+        pi = last('player_queues/play_index'); now = await pg.evaluate(f"[...document.querySelectorAll('{D}.dk-inlay li')].findIndex(l=>l.classList.contains('now'))")
+        check('tapping a shuffled row plays that place in the queue', pi['index'] == 5 and now == 5, (pi, now))
+        await pg.locator(D + '[data-act=shuffle]').click(); await pg.wait_for_timeout(1000)
         sh = last('player_queues/shuffle'); down = await pg.evaluate(f"document.querySelector('{D}[data-act=shuffle]').classList.contains('down')")
         check('pressing it again turns shuffle off', sh['shuffle_enabled'] is False and not down, (sh, down))
+        shown = await pg.evaluate(LIST)
+        check('and the inlay goes back to the playlist order', [x.split('.', 1)[1].split(' – ')[0] for x in shown] == before, shown[:4])
         await pg.locator(D + '[data-act=eject]').click(); await pg.wait_for_timeout(1000)
         s = await pg.evaluate(P)
         check('Eject stops the tape and puts it back on the rack', cnt('player_queues/stop') == 1 and s['kind'] is None and await pg.evaluate(f"document.querySelectorAll('{D}.tsp.out').length") == 0, s)
