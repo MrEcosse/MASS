@@ -23,6 +23,13 @@ async def main():
         counts = await pg.evaluate("Object.fromEntries([...MASS.views].map(([k,v])=>[k,v.count]))")
         check('every section loads from Music Assistant', counts == {'albums': 620, 'playlists': 6, 'podcasts': 8, 'audiobooks': 6, 'radio': 21}, counts)
 
+        # ---- long names fit their spines (no '...') ----
+        await pg.wait_for_timeout(1500)
+        cut = await pg.evaluate("""[...document.querySelectorAll('.shelf.active .book')].slice(0, 40).flatMap(b=>[...b.querySelectorAll('.s-txt>div,.s-t,.s-a')]
+          .filter(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).map(e=>e.textContent))""")
+        longs = await pg.evaluate("MASS.views.get('albums').items.slice(0,8).map(a=>a.artist+' / '+a.title)")
+        check('long titles and artists fit their spines', not cut, (cut, longs[:3]))
+
         # ---- genre symbols and multi-disc sets ----
         await pg.wait_for_timeout(1500)
         fam = await pg.evaluate("(()=>{const v=MASS.views.get('albums');return v.items.slice(0,20).map(a=>a.family&&a.family.id)})()")
