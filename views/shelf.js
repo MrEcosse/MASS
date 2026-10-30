@@ -4,7 +4,7 @@
 
 import { esc, fmt, norm, lum } from '../core/util.js';
 import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor } from '../core/player.js';
-import { serviceOf } from '../core/sources.js';
+import { serviceOf, isOwnSource } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf } from './look.js';
 import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
@@ -160,6 +160,8 @@ export class ShelfView {
   wantQuality(i) {
     const a = this.items[i];
     if (!a || this.section.kind !== 'album' || a.quality || a._qAsked || a.children) return;
+    // only your own files: asking a streaming service uses up the requests it allows Music Assistant
+    if (!(a.sources || []).some(isOwnSource)) return;
     a._qAsked = true; (this.qQueue = this.qQueue || []).push(i); this.pumpQuality();
   }
   pumpQuality() {
@@ -251,11 +253,18 @@ export class ShelfView {
     this.ctx.touch();
     if (this.open === i || !this.items[i]) return;
     const a = this.items[i], tok = this.openToken = (this.openToken || 0) + 1;
-    let children, failed = null;
-    try { children = await this.ctx.backend.children(a); }
-    catch (e) { children = []; failed = e; console.warn('Could not load ' + this.section.unit + ' of ' + a.title + ':', e); }
+    // a streaming service can keep Music Assistant waiting for minutes: open after a moment anyway,
+    // and fill the list in when it comes
+    const failMsg = e => (/Timed out/.test(e.message) ? 'it took too long' : e.message);
+    const p = this.ctx.backend.children(a);
+    let children = await Promise.race([p, new Promise(r => setTimeout(() => r(null), 2500))]).catch(e => { a._failed = failMsg(e); return []; });
     if (tok !== this.openToken) return;
-    a._failed = failed ? (/Timed out/.test(failed.message) ? 'took too long' : failed.message) : null;
+    if (children) { if (children.length) a._failed = null; a._waiting = false; }
+    else {
+      children = []; a._waiting = true; a._failed = null;
+      p.then(list => { a._waiting = false; this.listArrived(a, list); })
+       .catch(e => { a._waiting = false; a._failed = failMsg(e); console.warn('Could not load ' + this.section.unit + ' of ' + a.title + ':', e); this.listArrived(a, []); });
+    }
     if (this.section.kind === 'album' && a.quality && a.cat !== a.quality) this.showQuality(i);
     if (this.open >= 0) this.closeOpen(true);
     const b = this.books[i];
@@ -279,6 +288,17 @@ export class ShelfView {
     this.render();
   }
 
+  // the list of an open item came late: show it
+  listArrived(a, list) {
+    const i = this.index.get(a.key);
+    if (i == null) return;
+    if (a.quality) this.showQuality(i);
+    if (this.open !== i) return;
+    this.children = list;
+    this.buildInfo(this.books[i], a);
+    this.render();
+  }
+
   // the shelve button: taking the playing item off stops it
   shelve() {
     if (this.open < 0) return;
@@ -293,7 +313,7 @@ export class ShelfView {
     const total = kids.reduce((s, t) => s + (t.dur || 0), 0);
     info.style.setProperty('--ia', stageAccent(a.pal));
     // up to 12 tracks fit in two columns; a longer album lists them all, in two columns that scroll
-    const bits = []; if (a.year) bits.push(a.year); if (a.family) bits.push(a.family.label); bits.push(kids.length + ' ' + sec.unit);
+    const bits = []; if (a.year) bits.push(a.year); if (a.family) bits.push(a.family.label); if (kids.length) bits.push(kids.length + ' ' + sec.unit);
     if (total) bits.push(total >= 7200 ? (total / 3600).toFixed(1) + ' hrs' : Math.round(total / 60) + ' min');
     const pod = sec.kind === 'podcast';
     info.innerHTML =
@@ -326,9 +346,16 @@ export class ShelfView {
     l.style.setProperty('--rows', Math.ceil(shown.length / 2));
     l.innerHTML = shown.map((t, k) => `<li class="row${t.played ? ' played' : ''}" ${view.shuffled ? `data-q="${t.q}"` : `data-track="${k}"`}><span class="n"><em>${view.shuffled ? k + 1 : t.n || k + 1}</em><i class="eq"><b></b><b></b><b></b></i></span><span class="tt">${esc(t.title)}</span><span class="d">${t.dur ? fmt(t.dur) : ''}</span></li>`).join('')
       + (view.rows.length > lim ? `<li class="more">+ ${view.rows.length - lim} more ${sec.unit}</li>` : '')
-      + (!view.rows.length ? `<li class="more">${a._failed ? `Music Assistant couldn't get the ${sec.unit} (${esc(a._failed)}). Play may still work.` : `No ${sec.unit} listed.`}</li>` : '');
+      + (!view.rows.length ? `<li class="more">${this.emptyNote(a)}</li>` : '');
     e.rows = [...l.querySelectorAll('.row')];
     return view;
+  }
+
+  emptyNote(a) {
+    const unit = this.section.unit, svc = a.sources && a.sources.length ? serviceOf(a.sources[0]).name : '';
+    if (a._waiting) return `Getting the ${unit}${svc ? ' from ' + esc(svc) : ''}… Music Assistant is waiting on the service, and they will appear here. Play works meanwhile.`;
+    if (a._failed) return `Music Assistant couldn't get the ${unit} (${esc(a._failed)}). Play may still work.`;
+    return `No ${unit} listed.`;
   }
 
   render() {
@@ -338,7 +365,7 @@ export class ShelfView {
     e.root.classList.toggle('browse', !isPlay);
     e.root.classList.toggle('is-playing', isPlay && player.playing);
     e.closeLbl.textContent = isPlay ? 'Stop & shelve' : 'Shelve';
-    e.eyebrow.textContent = (isPlay ? (view.shuffled ? 'Now playing · shuffled' : 'Now playing') : 'Browsing') + ' · ' + e.meta;
+    e.eyebrow.textContent = (isPlay ? (player.starting ? 'Starting…' : view.shuffled ? 'Now playing · shuffled' : 'Now playing') : 'Browsing') + ' · ' + e.meta;
     if (isPlay) {
       e.rows.forEach((r, k) => { r.classList.toggle('now', k === view.now); r.classList.toggle('done', this.section.kind !== 'podcast' && k < view.now); });
       // keep the playing row in sight in a long list

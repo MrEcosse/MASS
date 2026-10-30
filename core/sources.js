@@ -85,3 +85,8 @@ export function albumOrigin(raw) {
   const sources = [...new Set(maps.map(m => m.provider_domain))];
   return { sources, quality: qualityLabel(maps[0].audio_format) };
 }
+
+// sources that are files you have (asking them for an album's tracks is quick and costs nothing);
+// a streaming service is rate-limited, so MASS never asks it for anything in the background
+const OWN = new Set(['plex', 'jellyfin', 'subsonic', 'opensubsonic', 'emby', 'builtin']);
+export const isOwnSource = d => !!d && (d.startsWith('filesystem') || OWN.has(d));

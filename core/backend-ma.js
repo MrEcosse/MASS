@@ -205,11 +205,17 @@ export class MABackend {
     return changed;
   }
 
-  async children(item) {
-    if (item.children) return item.children;
+  // an item's tracks / episodes / chapters. A streaming service that is rate-limiting Music Assistant
+  // can take minutes to answer, so the wait is long and callers don't block on it (see player.js)
+  children(item) {
+    if (item.children) return Promise.resolve(item.children);
+    if (!item._loading) item._loading = this.loadChildren(item).finally(() => { item._loading = null; });
+    return item._loading;
+  }
+  async loadChildren(item) {
     const id = { item_id: item.itemId, provider_instance_id_or_domain: item.provider };
     if (item.kind === 'album') {
-      const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 15000);
+      const r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 300000);
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
         .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0) }));
       // Music Assistant often knows the format only for the tracks, not the album: take it from them
@@ -252,9 +258,9 @@ export class MABackend {
 
   /* ---------- playback ---------- */
   start() { this.started = true; startClock(); if (this.initialQueue) this.applyQueue(this.initialQueue); }
-  q(command, args = {}) {
+  q(command, args = {}, wait) {
     if (!this.online) return Promise.reject(new Error((this.playerName || 'The player') + ' is offline'));
-    return this.cmd('player_queues/' + command, { queue_id: this.queueId, ...args });
+    return this.cmd('player_queues/' + command, { queue_id: this.queueId, ...args }, wait);
   }
 
   async play(item, k, children) {
@@ -262,7 +268,7 @@ export class MABackend {
       const ep = children[k ?? 0];
       return this.q('play_media', { media: ep ? ep.uri : item.uri, option: 'replace' });
     }
-    await this.q('play_media', { media: item.uri, option: 'replace' });
+    await this.q('play_media', { media: item.uri, option: 'replace' }, 300000);
     if ((item.kind === 'album' || item.kind === 'playlist') && k > 0) await this.q('play_index', { index: k });
     // a chosen chapter: the server resumes the book itself, so move to the chapter once it is playing
     if (item.kind === 'audiobook' && k != null) { await sleep(1500); await this.seek(children[k].start || 0); }
