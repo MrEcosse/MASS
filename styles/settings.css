@@ -70,3 +70,10 @@
 .st-pin .st-note{font-size:15px;margin:0}
 .st-pin.shake{animation:st-shake .35s}
 @keyframes st-shake{25%{transform:translateX(-14px)}75%{transform:translateX(14px)}}
+
+/* the MASS logo */
+.st-logo{display:block;width:250px;height:auto;margin:0 0 18px -4px}
+.st-nav h2{font-size:30px;margin-bottom:16px}
+.st-biglogo{display:block;flex:none;width:420px;height:auto}
+.st.first .st-biglogo{width:470px;margin-right:30px}
+.st-aboutbox{display:flex;gap:80px;align-items:center}

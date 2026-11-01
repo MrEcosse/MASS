@@ -39,7 +39,7 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 /* ---------- the start-up animation ---------- */
-// It plays to the end (about 4.5 s) and fades into the shelf, or stays until the shelf is ready if that takes longer.
+// It plays to the end (about 4.8 s), then stays while MASS loads, and fades into the shelf when it is ready.
 // Tap to skip. Automated tests (navigator.webdriver) don't wait for it unless the URL has ?splash.
 const splashEl = $('splash'), splashUntil = performance.now() + (QP.has('splash') || !navigator.webdriver ? 4800 : 0);
 let splashDone = false;
@@ -47,13 +47,19 @@ function splashSay(text) {
   const p = $('splashMsg'); if (!p) return;
   p.textContent = text || ''; p.classList.toggle('on', !!text && performance.now() >= splashUntil);
 }
-// hide it once it has played (and whatever was loading is ready)
-function endSplash() {
-  if (splashDone || !splashEl) return Promise.resolve();
-  const wait = Math.max(0, splashUntil - performance.now());
-  return new Promise(res => setTimeout(() => { splashDone = true; splashEl.classList.add('gone'); res(); }, wait));
+// Nothing else runs while it plays (start-up work on the browser's main thread makes it stutter): MASS starts
+// loading once it has played, with the finished logo and a line saying what it is doing, then fades it out.
+let skipSplash = null;
+const splashPlayed = () => splashDone || !splashEl ? Promise.resolve()
+  : new Promise(res => { skipSplash = res; setTimeout(res, Math.max(0, splashUntil - performance.now())); });
+function hideSplash() {
+  if (splashDone || !splashEl) return;
+  splashDone = true;
+  // two frames: the shelf is painted underneath before the fade starts
+  requestAnimationFrame(() => requestAnimationFrame(() => splashEl.classList.add('gone')));
 }
-if (splashEl) splashEl.addEventListener('click', () => { splashDone = true; splashEl.classList.add('gone'); });
+const endSplash = () => splashPlayed().then(hideSplash);
+if (splashEl) splashEl.addEventListener('click', () => { splashDone = true; splashEl.classList.add('gone'); if (skipSplash) skipSplash(); });
 // the loading line appears only if loading outlasts the animation, so a quick start shows just the animation
 setTimeout(() => { if (!splashDone) $('splashMsg').classList.toggle('on', !!$('splashMsg').textContent); }, Math.max(0, splashUntil - performance.now()));
 
@@ -210,6 +216,7 @@ function buildModes() {
 }
 
 async function boot() {
+  await splashPlayed();
   if (!backend) {
     await loadSettings();
     // nothing set up yet: the QR code for the phone setup, until it is done
@@ -227,13 +234,11 @@ async function boot() {
     if (!panel && config.hasServer) panel = new SettingsPanel(stage, $('strip'), app);
     setTimeout(boot, 5000); return;
   }
-  for (const sec of SECTIONS) {
-    loadSkinCSS(sec.skin);
-    if (!views.has(sec.id)) views.set(sec.id, new VIEWS[sec.view](sec, ctx));
-  }
+  for (const sec of SECTIONS) loadSkinCSS(sec.skin);
   // load every section (in parallel); one failing section doesn't stop the others
   if (!splashDone) splashSay('Loading your library');
   const results = await Promise.allSettled(SECTIONS.map(s => backend.loadLibrary(s.kind)));
+  for (const sec of SECTIONS) if (!views.has(sec.id)) views.set(sec.id, new VIEWS[sec.view](sec, ctx));
   results.forEach((r, i) => {
     const sec = SECTIONS[i];
     if (r.status === 'rejected') console.warn('Could not load ' + sec.label + ':', r.reason);
@@ -247,7 +252,7 @@ async function boot() {
   }
   buildModes();
   hideMsg();
-  endSplash();
+  hideSplash();
   const want = startSection();
   setSection(visible().some(s => s.id === want) ? want : 'albums');
   backend.start();

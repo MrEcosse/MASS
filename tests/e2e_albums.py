@@ -20,7 +20,10 @@ async def main():
         # the start-up animation: shown first, then it gives way to the shelf
         await pg.goto('http://127.0.0.1:'+PORT+'/app/index.html?splash'); await pg.wait_for_timeout(600)
         sp0=await pg.evaluate("[!document.getElementById('splash').classList.contains('gone'), document.querySelector('#splash img').complete && document.querySelector('#splash img').naturalWidth>0, getComputedStyle(document.getElementById('splashMsg')).opacity]")
-        await pg.wait_for_timeout(5500)
+        await pg.wait_for_timeout(3000)
+        early=await pg.evaluate("[!!(window.MASS&&MASS.views.size), document.getElementById('splash').classList.contains('gone')]")
+        check('nothing is built while the animation plays', early==[False,False], early)
+        await pg.wait_for_function("getComputedStyle(document.getElementById('splash')).visibility==='hidden'", timeout=15000)
         sp1=await pg.evaluate("[getComputedStyle(document.getElementById('splash')).visibility, MASS.views.get('albums').count]")
         check('the start-up animation shows first, without the loading line', sp0[0] and sp0[1] and float(sp0[2])==0, sp0)
         check('then it gives way to the shelf', sp1==['hidden',620], sp1)

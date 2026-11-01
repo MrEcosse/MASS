@@ -70,7 +70,7 @@ export class SettingsPanel {
     else { this.pin = ''; this.dots(); const p = this.root.querySelector('.st-pin'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
   }
   show() {
-    this.root.innerHTML = `<nav class="st-nav"><h2>Settings</h2>
+    this.root.innerHTML = `<nav class="st-nav"><img class="st-logo" src="assets/mass-logo-wide.svg" alt="MASS"><h2>Settings</h2>
       ${TABS.map(([id, label]) => `<button data-tab="${id}">${label}</button>`).join('')}
       <button class="st-x" data-act="close">Close</button></nav><section class="st-body"></section>`;
     this.root.classList.add('on'); this.openNow = true;
@@ -159,7 +159,9 @@ export class SettingsPanel {
       ['Settings kept', config.hasServer ? 'On this Pi (settings.json)' : 'In config.js (start MASS with serve.py to change them here)'],
       ['PIN', config.hasServer ? (s && s.pinSet ? 'On (change it in the phone setup)' : 'Off (set one in the phone setup)') : '—'],
     ];
-    return `<h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+    return `<div class="st-aboutbox"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
+      <div><h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <p class="st-note">MASS is a Beyond the Veg project.</p></div></div>`;
   }
 
   /* ---------- touches ---------- */
@@ -211,7 +213,7 @@ export class SettingsPanel {
 export async function showFirstRun(stage) {
   const el = document.createElement('div');
   el.className = 'st on first';
-  el.innerHTML = `<div class="st-phone"><div class="st-qr"></div><div>
+  el.innerHTML = `<div class="st-phone"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector"><div class="st-qr"></div><div>
     <h1>Set up MASS</h1>
     <ol><li>On your phone, join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
     <li>Paste your Music Assistant address and token. This display carries on by itself when it's done.</li></ol>
