@@ -38,6 +38,25 @@ function fit() {
 }
 addEventListener('resize', fit); fit();
 
+/* ---------- the start-up animation ---------- */
+// It plays to the end (about 4.5 s) and fades into the shelf, or stays until the shelf is ready if that takes longer.
+// Tap to skip. Automated tests (navigator.webdriver) don't wait for it unless the URL has ?splash.
+const splashEl = $('splash'), splashUntil = performance.now() + (QP.has('splash') || !navigator.webdriver ? 4800 : 0);
+let splashDone = false;
+function splashSay(text) {
+  const p = $('splashMsg'); if (!p) return;
+  p.textContent = text || ''; p.classList.toggle('on', !!text && performance.now() >= splashUntil);
+}
+// hide it once it has played (and whatever was loading is ready)
+function endSplash() {
+  if (splashDone || !splashEl) return Promise.resolve();
+  const wait = Math.max(0, splashUntil - performance.now());
+  return new Promise(res => setTimeout(() => { splashDone = true; splashEl.classList.add('gone'); res(); }, wait));
+}
+if (splashEl) splashEl.addEventListener('click', () => { splashDone = true; splashEl.classList.add('gone'); });
+// the loading line appears only if loading outlasts the animation, so a quick start shows just the animation
+setTimeout(() => { if (!splashDone) $('splashMsg').classList.toggle('on', !!$('splashMsg').textContent); }, Math.max(0, splashUntil - performance.now()));
+
 function showMsg(title, body) { msgEl.innerHTML = `<div><b></b><span></span></div>`; msgEl.querySelector('b').textContent = title; msgEl.querySelector('span').textContent = body || ''; msgEl.classList.add('on'); }
 function hideMsg() { msgEl.classList.remove('on'); }
 let toastTimer = 0;
@@ -194,14 +213,16 @@ async function boot() {
   if (!backend) {
     await loadSettings();
     // nothing set up yet: the QR code for the phone setup, until it is done
-    if (config.firstRun) { showFirstRun(stage); return; }
+    if (config.firstRun) { await endSplash(); showFirstRun(stage); return; }
     makeBackend();
   }
-  showMsg('Opening the shelf', config.demo ? 'Loading the demo library' : 'Connecting to Music Assistant…');
+  if (splashDone) showMsg('Opening the shelf', config.demo ? 'Loading the demo library' : 'Connecting to Music Assistant…');
+  else splashSay(config.demo ? 'Loading the demo library' : 'Connecting to Music Assistant…');
   try { await backend.connect(); }
   catch (err) {
     const why = String(err && err.message || err);
     reportToServer({ players: [], status: { connected: false, error: why } });
+    await endSplash();
     showMsg("Can't reach Music Assistant", why + '\n\nTrying again in a few seconds.' + (config.hasServer ? ' (Hold the gear to change the setup.)' : ''));
     if (!panel && config.hasServer) panel = new SettingsPanel(stage, $('strip'), app);
     setTimeout(boot, 5000); return;
@@ -211,6 +232,7 @@ async function boot() {
     if (!views.has(sec.id)) views.set(sec.id, new VIEWS[sec.view](sec, ctx));
   }
   // load every section (in parallel); one failing section doesn't stop the others
+  if (!splashDone) splashSay('Loading your library');
   const results = await Promise.allSettled(SECTIONS.map(s => backend.loadLibrary(s.kind)));
   results.forEach((r, i) => {
     const sec = SECTIONS[i];
@@ -225,6 +247,7 @@ async function boot() {
   }
   buildModes();
   hideMsg();
+  endSplash();
   const want = startSection();
   setSection(visible().some(s => s.id === want) ? want : 'albums');
   backend.start();
