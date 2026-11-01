@@ -32,6 +32,8 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs
   doesn't stop playback, and the button in the bottom strip jumps back to what's playing. Something started
   from your phone shows up by itself, unless you're in the middle of browsing.
+- **Start-up:** the Beyond the Veg animation plays while MASS connects and loads the library, then fades into the
+  shelf (tap to skip it). If loading takes longer, it stays, with a line saying what MASS is waiting for.
 - A browsed item that isn't played goes back after 30 seconds without a touch.
 - **Player switched off?** The shelves still load. The status line (bottom right) shows the player as offline, and it comes
   back by itself when Music Assistant sees the player again.
@@ -161,6 +163,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 | `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
 | `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
+| `assets/` | The start-up animation (`startup.svg`) |
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
 | `tests/` | A mock Music Assistant server and end-to-end tests |
 

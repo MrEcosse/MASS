@@ -17,6 +17,13 @@ async def main():
         errs=[]
         pg.on('console',lambda m: errs.append(m.text) if m.type in('error','warning') and 'ERR_TUNNEL' not in m.text and '404 (Not Found)' not in m.text else None)
         pg.on('pageerror',lambda e: errs.append('PAGEERR '+str(e)))
+        # the start-up animation: shown first, then it gives way to the shelf
+        await pg.goto('http://127.0.0.1:'+PORT+'/app/index.html?splash'); await pg.wait_for_timeout(600)
+        sp0=await pg.evaluate("[!document.getElementById('splash').classList.contains('gone'), document.querySelector('#splash img').complete && document.querySelector('#splash img').naturalWidth>0, getComputedStyle(document.getElementById('splashMsg')).opacity]")
+        await pg.wait_for_timeout(5500)
+        sp1=await pg.evaluate("[getComputedStyle(document.getElementById('splash')).visibility, MASS.views.get('albums').count]")
+        check('the start-up animation shows first, without the loading line', sp0[0] and sp0[1] and float(sp0[2])==0, sp0)
+        check('then it gives way to the shelf', sp1==['hidden',620], sp1)
         await pg.goto('http://127.0.0.1:'+PORT+'/app/index.html?browse=3')
         await pg.wait_for_selector(BOOK); await pg.wait_for_timeout(1500)
         # 1 tap = browse only
