@@ -22,7 +22,7 @@ export class MABackend {
     this.started = false; this.volTimer = 0;
     this.items = () => [];          // set by the app: kind -> loaded items, used to match what the queue plays
   }
-  get label() { return (this.playerName ? this.playerName + (this.online ? '' : ' (offline)') + ' · ' : '') + 'Music Assistant'; }
+  get label() { return (this.playerName || 'No player') + (this.online ? '' : ' (offline)'); }
   wsURL() { return this.base.replace(/^http/, 'ws') + '/ws'; }
 
   /* ---------- connection ---------- */

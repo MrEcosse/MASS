@@ -80,7 +80,8 @@ function radioNow(st, n) {
 }
 
 export const DemoBackend = {
-  label: 'Living room · demo library',
+  label: 'Living room (demo)',
+  playerName: 'Living room (demo)',
   players: [{ id: 'demo', name: 'Living room (demo)', available: true, provider: 'demo' }],
   queueId: 'demo', online: true,
   allowed() { return this.players; },

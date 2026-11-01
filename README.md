@@ -58,7 +58,8 @@ Then open `http://localhost:8000/?demo` for the demo library, or follow the step
 4. On the same page, tick the players this display may control, choose which one is "This device" (the display's own
    player, if it has one), turn sections on or off, and set a PIN for the settings if you like.
 
-Afterwards, **hold the gear** at the bottom right of the display to open its settings: choose the player, turn sections
+To switch player, **tap the player's name** at the bottom right: it lists the players this display may use.
+**Hold the gear** beside it to open the settings: choose the player, turn sections
 on or off, set how long a browsed item stays out, clear radio keys, or show the QR code again (it works for 30 minutes).
 The settings are kept on the display in `settings.json`, next to `serve.py`.
 
