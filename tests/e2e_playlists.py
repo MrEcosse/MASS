@@ -43,6 +43,11 @@ async def main():
         check('tapping a case loads it into the deck without playing', title and s['kind'] is None and cnt('player_queues/play_media') == 0, (title, s))
         check('its slot on the rack is empty', await pg.evaluate(f"document.querySelectorAll('{D}.tsp.out').length") == 1)
         r1 = await pg.evaluate(RACK)
+        for name in ('Kitchen Disco: Eighties and Nineties Floor Fillers', 'Road Trip Mixtape for the Long Drive Home Again'):
+            await pg.locator(D + '.tsp', has_text=name.split(':')[0][:12]).first.click(); await pg.wait_for_timeout(900)
+            t = await pg.evaluate(f"(()=>{{const h=document.querySelector('{D}.dk-inlay h1');return [h.textContent, h.scrollHeight<=h.clientHeight+1, Math.round(h.clientHeight/parseFloat(getComputedStyle(h).fontSize)/1.15), parseFloat(getComputedStyle(h).fontSize)]}})()")
+            check('a long playlist title fits on the inlay in full, on up to two lines', t[0] == name and t[1] and t[2] <= 2 and t[3] >= 26, t)
+        await pg.locator(D + '.tsp >> nth=4').click(); await pg.wait_for_timeout(900)
         check('the rack moves over and the inlay card comes out', r1[0] >= 1790 and r1[1] == 1, r1)
         gap = await pg.evaluate(f"(()=>{{const s=document.querySelector('{D}.tsp.out').getBoundingClientRect();return [Math.round(s.left),Math.round(s.right)]}})()")
         check('the empty slot stays in sight', gap[0] >= 1790 and gap[1] <= 2560, gap)

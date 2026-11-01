@@ -104,6 +104,8 @@ async def main():
         check('plate shows the station and what is on', h1 == s['title'] and 'Amber Morning' in now1, (h1, now1))
         eye = await pg.evaluate("(document.querySelector('.dial-view .d-eye .qb')||{}).textContent")
         check('the radio plate shows the stream quality', eye == 'LQ', eye)
+        inside = await pg.evaluate("(()=>{const e=document.querySelector('.dial-view .d-eye').getBoundingClientRect(),q=document.querySelector('.dial-view .d-eye .qb').getBoundingClientRect();return q.top>=e.top-0.5&&q.bottom<=e.bottom+0.5})()")
+        check('the quality badge fits inside its line', inside)
         await pg.wait_for_timeout(5500); now2 = await pg.text_content('.dial-view .d-now')
         check('now playing follows the station', now2 != now1 and len(now2) > 3, now2)
         await pg.locator('.dial-view .pk.off').click(); await pg.wait_for_timeout(800)
