@@ -24,7 +24,7 @@
 .d-logo.has-img{background:radial-gradient(circle at 35% 30%,#fbf5e6,#e9dcbc);box-shadow:inset 0 0 0 2px #b8923f,inset 0 2px 6px rgba(0,0,0,.25)}
 .d-logo img{position:absolute;left:9px;top:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:contain}
 .d-info{flex:1;min-width:0}
-.d-eye{font-family:var(--mono);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#a98a52;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-eye{font-family:var(--mono);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#a98a52;height:26px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d-info h1{font-family:var(--display);font-weight:700;font-size:54px;line-height:1.2;padding-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f6e3b8;text-shadow:0 0 22px rgba(240,169,62,.45)}
 .d-now{font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a98a52;height:34px;margin-top:2px}
 .d-now b{color:#f2e6cc;font-weight:700;margin-right:12px}
@@ -96,4 +96,4 @@
 .pk.saved u{animation:pk-saved .4s ease-in-out 4}
 @keyframes pk-saved{50%{background:#ffb347;box-shadow:0 0 12px 4px rgba(255,170,60,.9)}}
 .pk:active{transform:translateY(6px);box-shadow:0 1px 0 #7d6e49,0 3px 6px rgba(0,0,0,.6)}
-.d-eye .qb{margin-left:14px;height:22px;font-size:12px;transform:translateY(-2px)}
+.d-eye .qb{margin-left:14px;height:20px;font-size:12px;vertical-align:middle;transform:translateY(-1px)}

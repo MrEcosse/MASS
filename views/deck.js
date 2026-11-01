@@ -212,6 +212,7 @@ export class DeckView {
     this.r.inlay.classList.toggle('printed', !a.made);
     this.r.inlay.style.setProperty('--j', svc.colour[0]); this.r.inlay.style.setProperty('--t', svc.colour[1]);
     this.r.h1.textContent = a.title;
+    this.fitTitle();
     const mins = Math.round(kids.reduce((s, t) => s + (t.dur || 0), 0) / 60);
     this.r.who.textContent = [a.made ? a.artist : svc.name || a.artist, kids.length ? kids.length + ' tracks' : '', mins ? mins + ' min' : ''].filter(Boolean).join(' · ');
     this.rowsSig = null; this.fillRows(a);
@@ -227,6 +228,18 @@ export class DeckView {
       : `<li class="np" style="cursor:default"></li><li class="note" style="cursor:default">${this.noList(a)}</li>`;
     this.r.ol.scrollTop = 0;
     return view;
+  }
+  // the inlay's title: one line if it fits, else two, set smaller as needed (from the card's own size down to 26px)
+  fitTitle() {
+    const h = this.r.h1, fit = () => {
+      h.style.fontSize = '';
+      let fs = parseFloat(getComputedStyle(h).fontSize);
+      const lines = () => Math.round((h.scrollHeight - 4) / (fs * 1.15));
+      if (lines() <= 1) return;
+      while (fs > 26 && (lines() > 2 || h.scrollHeight > h.clientHeight + 1)) { fs -= 1; h.style.fontSize = fs + 'px'; }
+    };
+    fit();
+    if (document.fonts) document.fonts.ready.then(fit);   // again once the card's fonts are in
   }
   noList(a) {
     if (a.system || a.dynamic) return 'Music Assistant picks each track as it plays, so there is no track list. Skip to hear another.';
