@@ -80,10 +80,33 @@ function setSection(id) {
 }
 
 // bottom right: which player, and how many things are in this section. Red while the player is offline.
+// The player's name is a button: tap it to switch to another of the players this display may use.
 function showStatus() {
   if (!active) return;
-  setStatus(player.online, backend.label + ' · ' + viewOf(active).count + ' ' + active.noun);
+  const btn = $('playerBtn');
+  btn.textContent = backend.label;
+  btn.classList.toggle('one', !(backend.allowed && backend.allowed().length > 1));
+  setStatus(player.online, viewOf(active).count + ' ' + active.noun);
 }
+const pick = $('playerPick');
+function showPicker() {
+  const list = backend && backend.allowed ? backend.allowed() : [];
+  pick.innerHTML = list.map(p => `<button role="menuitemradio" aria-checked="${p.id === backend.queueId}" data-player="${p.id.replace(/"/g, '&quot;')}" class="${p.id === backend.queueId ? 'on' : ''}${p.available ? '' : ' off'}">`
+    + `<b></b><span></span></button>`).join('') || '<p>No players to choose from</p>';
+  [...pick.querySelectorAll('button')].forEach((el, i) => {
+    el.querySelector('b').textContent = backend.nameOf(list[i]);
+    el.querySelector('span').textContent = list[i].available ? (list[i].id === backend.queueId ? 'In use' : '') : 'Offline';
+  });
+  pick.classList.add('on');
+}
+$('playerBtn').addEventListener('click', () => { touch(); if (pick.classList.contains('on')) pick.classList.remove('on'); else showPicker(); });
+pick.addEventListener('click', e => {
+  const b = e.target.closest('[data-player]'); if (!b) return;
+  pick.classList.remove('on');
+  const id = b.dataset.player; if (id === backend.queueId) return;
+  act(async () => { await backend.setPlayer(id); if (config.hasServer) await saveSettings({ player: id }); });
+});
+addEventListener('pointerdown', e => { if (pick.classList.contains('on') && !e.target.closest('#playerPick,#playerBtn')) pick.classList.remove('on'); }, true);
 
 /* ---------- the now playing button ---------- */
 function updatePill() {
@@ -225,7 +248,7 @@ function report() {
   reportToServer({ players: (backend.players || []).map(p => ({ id: p.id, name: p.name, available: p.available, provider: p.provider })),
     status: { connected: true, player: backend.queueId, online: player.online } });
 }
-bus.on('players', () => { report(); if (panel) panel.refresh(); });
+bus.on('players', () => { report(); if (panel) panel.refresh(); showStatus(); if (pick.classList.contains('on')) showPicker(); });
 bus.on('online', () => report());
 // sections and browse time take effect at once
 function applySettings() {

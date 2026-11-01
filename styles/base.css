@@ -74,3 +74,19 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 .qb.sm i{width:5px;height:5px}
 .np-q:empty{display:none}
 .np-q .qb{height:24px;font-size:13px}
+
+/* the player's name in the bottom strip: a button, like the section buttons, that lists the other players */
+#playerBtn{height:36px;padding:0 18px;border-radius:18px;background:#2a241d;color:var(--ink);font:inherit;letter-spacing:inherit;text-transform:uppercase}
+#playerBtn:active{background:#3a3128}
+#status.bad #playerBtn{color:#e8907f}
+#playerBtn:empty{display:none}
+#playerPick{position:absolute;right:48px;bottom:64px;z-index:7;min-width:360px;padding:8px;border-radius:16px;background:#1b1713;border:1px solid #3a342d;
+  box-shadow:0 18px 40px rgba(0,0,0,.6);display:none;flex-direction:column;gap:4px}
+#playerPick.on{display:flex}
+#playerPick button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:56px;padding:0 18px;border-radius:10px;text-align:left}
+#playerPick button b{font-size:22px;font-weight:700}
+#playerPick button span{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+#playerPick button.on{background:#2a241d}
+#playerPick button.on span{color:#f0a93e}
+#playerPick button.off{opacity:.5}
+#playerPick p{padding:14px 18px;color:var(--mute)}
