@@ -94,7 +94,15 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 /* the start-up animation */
 #splash{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:var(--bg);
   transition:opacity .6s ease,visibility 0s .6s;cursor:pointer}
-#splash img{display:block;width:900px;height:auto}
+#splash .sp-art{display:grid;place-items:center}
+#splash .sp-art img{grid-area:1/1;display:block;height:auto;transition:opacity .7s ease}
+#splash .sp-anim{width:900px}
+#splash .sp-logo{width:500px;opacity:0}
+/* the animation has played: the MASS logo stays while the library loads */
+#splash.loading .sp-anim{opacity:0}
+#splash.loading .sp-logo{opacity:1}
 #splash p{height:22px;font-family:var(--mono);font-size:17px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);opacity:0;transition:opacity .5s}
 #splash p.on{opacity:1}
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+#playerBtn,#statusText{white-space:nowrap}
+#status{flex:none}
