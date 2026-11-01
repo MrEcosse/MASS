@@ -108,6 +108,13 @@ export async function play(item, k = null) {
   catch (e) { pendingUntil = 0; clear(); throw e; }
 }
 
+// add an album / playlist (or track k of it) to the queue: how = 'next' (after the current track) or 'add' (at the end)
+export async function enqueue(item, how, k = null) {
+  if (!player.online) throw offline();
+  const t = k != null ? (item.children || [])[k] : null;
+  await backend.enqueue(item, how, t);
+}
+
 // play another track / episode / chapter of the item that is loaded
 export async function jump(k) {
   const it = player.item; if (!it) return;

@@ -71,7 +71,7 @@ async def main():
         await pg.evaluate("import('/app/core/player.js').then(m=>m.setShuffle(true))"); await pg.wait_for_timeout(1500)
         names = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row .tt')].map(t=>t.textContent)")
         eb = await pg.text_content(OPEN + '.eyebrow')
-        check('a shuffled album lists its tracks in playing order', 'shuffled' in eb and len(names) == 20 and names != sorted(names, key=lambda n: int(n.split()[-1])), (eb, names[:3]))
+        check('a shuffled album lists its tracks in playing order', 'shuffled' in eb.lower() and len(names) == 20 and names != sorted(names, key=lambda n: int(n.split()[-1])), (eb, names[:3]))
         await pg.evaluate("import('/app/core/player.js').then(m=>m.setShuffle(false))"); await pg.wait_for_timeout(1500)
         names = await pg.evaluate(f"[...document.querySelectorAll('{OPEN}.row .tt')].map(t=>t.textContent)")
         check('and in its own order again when shuffle is off', names == sorted(names, key=lambda n: int(n.split()[-1])), names[:3])
@@ -169,7 +169,7 @@ async def main():
         rows = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row').length"); eb = await pg.text_content(OPEN + '.eyebrow')
         s = await pg.evaluate(P)
         check('the tracks appear when Music Assistant has them', rows >= 8, rows)
-        check('and it plays', s['kind'] == 'album' and s['title'] == 'Black Cherry' and s['playing'] and eb.startswith('Now playing'), (s, eb))
+        check('and it plays', s['kind'] == 'album' and s['title'] == 'Black Cherry' and s['playing'] and not eb.startswith('Starting'), (s, eb))
         # a Spotify album whose tracks are imported opens at once, without waiting on Spotify
         k = await pg.evaluate("MASS.views.get('albums').items.findIndex(a=>a.title==='Hot Fuss')")
         await pg.evaluate(f"MASS.views.get('albums').openItem({k})"); await pg.wait_for_timeout(1500)

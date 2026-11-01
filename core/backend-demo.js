@@ -106,6 +106,7 @@ export const DemoBackend = {
   async toggle() {},
   async stop() {},
   async setShuffle() {},
+  async enqueue() { throw new Error('The demo has no queue to add to'); },
   async setVolume() {},
   start() {},
 };

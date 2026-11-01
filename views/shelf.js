@@ -3,7 +3,8 @@
 // the cover, or a row. Used by albums, podcasts and audiobooks, each with its own skin.
 
 import { esc, fmt, norm, lum } from '../core/util.js';
-import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor } from '../core/player.js';
+import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor, enqueue } from '../core/player.js';
+import { onHold, wasHeld } from './hold.js';
 import { serviceOf, isOwnSource, tierBadge } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf } from './look.js';
 import { hash } from '../core/util.js';
@@ -369,8 +370,8 @@ export class ShelfView {
     if (total) bits.push(total >= 7200 ? (total / 3600).toFixed(1) + ' hrs' : Math.round(total / 60) + ' min');
     const pod = sec.kind === 'podcast';
     info.innerHTML =
-      `<button class="close" data-act="close" aria-label="Shelve">${ICON.close}<span class="cl">Shelve</span></button>` +
-      `<div class="ebrow"><p class="eyebrow"></p><span class="qslot"></span></div>` +
+      `<div class="ebrow"><p class="eyebrow"></p><span class="qslot"></span>` +
+      `<button class="close" data-act="close" aria-label="Shelve">${ICON.close}<span class="cl">Shelve</span></button></div>` +
       `<h1>${esc(a.title)}</h1><h2>${esc(a.artist)}</h2>` +
       `<ol class="tracks"></ol>` +
       `<div class="transport"><div class="bar"><span class="el">0:00</span><div class="seek"><div class="rail"><div class="fill"><div class="knob"></div></div></div></div><span class="rem">0:00</span></div>` +
@@ -419,7 +420,9 @@ export class ShelfView {
     e.closeLbl.textContent = isPlay ? 'Stop & shelve' : 'Shelve';
     const qb = isPlay && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
     if (qb !== e.q) { e.q = qb; e.qslot.innerHTML = qb; }
-    e.eyebrow.textContent = (isPlay ? (player.starting ? 'Starting…' : view.shuffled ? 'Now playing · shuffled' : 'Now playing') : 'Browsing') + ' · ' + e.meta;
+    // the play button shows whether it plays; this line only says what the button can't: starting, shuffled
+    const state = isPlay && player.starting ? 'Starting…' : isPlay && view.shuffled ? 'Shuffled' : '';
+    e.eyebrow.textContent = (state ? state + ' · ' : '') + e.meta;
     if (isPlay) {
       e.rows.forEach((r, k) => { r.classList.toggle('now', k === view.now); r.classList.toggle('done', this.section.kind !== 'podcast' && k < view.now); });
       // keep the playing row in sight in a long list
@@ -469,10 +472,23 @@ export class ShelfView {
   }
 
   /* ---------- input ---------- */
+  // held Play, or a track: play it now, next, or at the end of the queue (albums and playlists)
+  queueMenu(t) {
+    if (this.open < 0 || !['album', 'playlist'].includes(this.section.kind)) return;
+    const a = this.items[this.open], isPlay = this.open === this.playIdx(), ctx = this.ctx, row = t.closest('.row');
+    const k = row ? +row.dataset.track : null, tr = row ? this.children[k] : null, name = tr ? tr.title : a.title;
+    ctx.menu(row || t, name, [
+      { label: 'Play now', sub: row ? 'From this track' : '', run: () => row && isPlay ? jump(k) : this.playOpen(k) },
+      { label: 'Play next', sub: 'After the track that is playing', run: () => enqueue(a, 'next', k).then(() => ctx.toast('Plays next: ' + name)) },
+      { label: 'Add to end of queue', run: () => enqueue(a, 'add', k).then(() => ctx.toast('Added to the queue: ' + name)) },
+    ]);
+  }
   playOpen(k = null) { const a = this.items[this.open]; return play(a, k); }
   bindInput() {
     const el = this.root, ctx = this.ctx;
+    onHold(el, '.book.open .b-play, .book.open .row[data-track]', t => this.queueMenu(t));
     el.addEventListener('click', e => {
+      if (wasHeld(el)) return;   // the release after holding Play or a track
       if (this.suppressClick) return;
       const b = e.target.closest('.book'); if (!b) return;
       const i = +b.dataset.i;

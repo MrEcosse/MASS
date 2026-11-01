@@ -106,3 +106,14 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
 #playerBtn,#statusText{white-space:nowrap}
 #status{flex:none}
+
+/* the menu by something held down (play now / play next / add to the queue) */
+#holdMenu{position:absolute;z-index:7;min-width:380px;padding:8px;border-radius:16px;background:#1b1713;border:1px solid #3a342d;
+  box-shadow:0 18px 40px rgba(0,0,0,.6);display:none;flex-direction:column;gap:4px}
+#holdMenu.on{display:flex}
+#holdMenu p{padding:8px 18px 6px;font-family:var(--mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);
+  max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#holdMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 18px;border-radius:10px;text-align:left}
+#holdMenu button:active,#holdMenu button:hover{background:#2a241d}
+#holdMenu button b{font-size:22px;font-weight:700;color:var(--ink)}
+#holdMenu button span{font-size:15px;color:var(--mute)}

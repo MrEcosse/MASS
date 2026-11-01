@@ -247,9 +247,10 @@ async def handle_cmd(c, a):
     if c == "music/albums/album_tracks":
         i = int(a["item_id"])
         if a.get("in_library_only"):   # only what is in the library: no service is asked
-            return TR.setdefault(i, tracks(i)) if i in IMPORTED else ([] if i in STUCK else TR.setdefault(i, tracks(i)))
+            if i in STUCK and i not in IMPORTED: return []
+            return [{**x, "uri": f"library://track/{i}_{k}"} for k, x in enumerate(TR.setdefault(i, tracks(i)))]
         if i in STUCK: await asyncio.sleep(SLOW)   # the service makes Music Assistant wait
-        t = TR.setdefault(i, tracks(i))
+        t = [{**x, "uri": f"library://track/{i}_{k}"} for k, x in enumerate(TR.setdefault(i, tracks(i)))]
         if i in TRACK_FORMAT:
             t = [{**x, "provider_mappings": [{"item_id": f"t{i}_{k}", "provider_domain": "filesystem_local", "provider_instance": "filesystem_local", "available": True, "audio_format": TRACK_FORMAT[i]}]} for k, x in enumerate(t)]
         return t
@@ -269,6 +270,8 @@ async def handle_cmd(c, a):
         [{"player_id": o["queue_id"], "display_name": o["display_name"], "available": o["available"], "volume_level": 30, "provider": "airplay"} for o in OTHERS]
     if c.startswith("player_queues/") and c not in ("player_queues/all", "player_queues/get") and not Q["available"]:
         raise ValueError("Queue player1 is not available")
+    if c == "player_queues/play_media" and a.get("option") in ("add", "next"):
+        return None   # added to the queue: what plays now carries on
     if c == "player_queues/play_media":
         if a["media"] in ("library://album/%d" % i for i in STUCK): await asyncio.sleep(SLOW)   # it has to list the album first
         await play_uri(a["media"]); return None
