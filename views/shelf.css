@@ -50,7 +50,7 @@
 .info{position:absolute;left:644px;top:0;width:820px;height:100%;opacity:0;transform:translateX(-36px);
   transition:opacity .5s ease,transform .8s var(--ease);pointer-events:none;--ia:#f0a93e}
 .open .info{opacity:1;transform:none;transition-delay:.4s;pointer-events:auto}
-.close{position:absolute;right:0;top:-4px;height:48px;padding:0 20px 0 16px;display:flex;align-items:center;gap:10px;
+.close{margin-left:auto;flex:none;height:42px;padding:0 20px 0 16px;display:flex;align-items:center;gap:10px;
   border:1px solid var(--line);border-radius:24px;font-family:var(--mono);font-size:16px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--mute)}
 .close svg{width:18px;height:18px}
@@ -131,7 +131,7 @@
 /* an album's foot: its sources' colours and a small quality badge */
 .s-cat.src{height:46px;gap:7px;padding-top:4px}
 /* the line above the title, with the quality of what is playing at its end (clear of the shelve button) */
-.ebrow{display:flex;align-items:center;gap:12px;max-width:590px;height:28px}
+.ebrow{display:flex;align-items:center;gap:14px;height:28px}
 .ebrow .eyebrow{min-width:0;flex:0 1 auto}
 .qslot{flex:none;display:flex}
 .qslot:empty{display:none}

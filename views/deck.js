@@ -8,7 +8,8 @@
 // (core/sources.js). Music Assistant's own system playlists pick tracks as they play: no track list.
 
 import { esc } from '../core/util.js';
-import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor } from '../core/player.js';
+import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor, enqueue } from '../core/player.js';
+import { onHold, wasHeld } from './hold.js';
 import { styleItem } from './look.js';
 import { serviceOf, tierBadge } from '../core/sources.js';
 import { cover as abstractArt } from '../skins/cd/cover.js';
@@ -394,7 +395,19 @@ export class DeckView {
   /* ---------- input ---------- */
   bindInput() {
     const root = this.root, ctx = this.ctx;
+    // hold Play, or a track on the inlay: play it now, next, or at the end of the queue
+    onHold(root, '[data-act=play], .dk-inlay li[data-track]', t => {
+      if (this.open < 0) return;
+      const a = this.items[this.open], isPlay = this.open === this.playIdx(), li = t.closest('li[data-track]');
+      const k = li ? +li.dataset.track : null, name = li ? this.children[k].title : a.title;
+      ctx.menu(li || t, name, [
+        { label: 'Play now', sub: li ? 'From this track' : '', run: () => li && isPlay ? jump(k) : play(a, k) },
+        { label: 'Play next', sub: 'After the track that is playing', run: () => enqueue(a, 'next', k).then(() => ctx.toast('Plays next: ' + name)) },
+        { label: 'Add to end of queue', run: () => enqueue(a, 'add', k).then(() => ctx.toast('Added to the queue: ' + name)) },
+      ]);
+    });
     root.addEventListener('click', e => {
+      if (wasHeld(root)) return;   // the release after a hold
       if (this.sup) return;
       const sp = e.target.closest('.tsp');
       if (sp) { this.openItem(+sp.dataset.i); return; }

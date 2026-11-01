@@ -76,8 +76,32 @@ let lastActive = Date.now();
 const touch = () => { lastActive = Date.now(); };
 ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, touch, { passive: true, capture: true }));
 
+// a small menu by something held down: menu(anchorElement, title, [{ label, sub, run }])
+const menuEl = document.createElement('div');
+menuEl.id = 'holdMenu'; menuEl.setAttribute('role', 'menu'); stage.appendChild(menuEl);
+let menuItems = [];
+function menu(anchor, title, items) {
+  menuItems = items;
+  menuEl.innerHTML = '<p></p>' + items.map((_, i) => `<button role="menuitem" data-i="${i}"><b></b><span></span></button>`).join('');
+  menuEl.querySelector('p').textContent = title || '';
+  items.forEach((it, i) => { const b = menuEl.querySelector(`[data-i="${i}"]`); b.querySelector('b').textContent = it.label; b.querySelector('span').textContent = it.sub || ''; });
+  menuEl.classList.add('on');
+  const sr = stage.getBoundingClientRect(), r = anchor.getBoundingClientRect();
+  const x = (r.left - sr.left) / scale, y = (r.top - sr.top) / scale, w = r.width / scale, h = r.height / scale;
+  const mw = menuEl.offsetWidth, mh = menuEl.offsetHeight;
+  let top = y - mh - 12; if (top < 16) top = Math.min(720 - mh - 16, y + h + 12);
+  menuEl.style.left = Math.max(16, Math.min(2560 - mw - 16, x + w / 2 - mw / 2)) + 'px';
+  menuEl.style.top = Math.max(16, top) + 'px';
+}
+menuEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  menuEl.classList.remove('on'); touch();
+  const it = menuItems[+b.dataset.i]; if (it) act(it.run);
+});
+addEventListener('pointerdown', e => { if (menuEl.classList.contains('on') && !e.target.closest('#holdMenu')) menuEl.classList.remove('on'); }, true);
+
 const ctx = {
-  stage, letters: $('letters'), backend: null, toast, touch, act, setGlow, scale: () => scale,
+  stage, letters: $('letters'), backend: null, toast, touch, act, setGlow, menu, scale: () => scale,
   emptyText: sec => config.demo ? 'Nothing here' : `No ${sec.label.toLowerCase()} in your Music Assistant library yet`,
 };
 

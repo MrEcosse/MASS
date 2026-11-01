@@ -271,7 +271,7 @@ export class MABackend {
       }
       if (!r || !r.length) r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 300000);
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
-        .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0) }));
+        .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0), uri: t.uri }));
       // Music Assistant often knows the format only for the tracks, not the album: take it from them
       if (!item.quality) {
         const best = bestOf((r || []).flatMap(t => [...(t.provider_mappings || [])]));
@@ -289,7 +289,7 @@ export class MABackend {
         all.push(...(r || [])); if (!r || r.length < PAGE) break;
       }
       const names = list => (list || []).map(a => typeof a === 'string' ? a : a && a.name).filter(Boolean);
-      item.children = all.map(t => ({ title: t.name || 'Track', artist: names(t.artists)[0] || '', dur: Math.round(t.duration || 0) }));
+      item.children = all.map(t => ({ title: t.name || 'Track', artist: names(t.artists)[0] || '', dur: Math.round(t.duration || 0), uri: t.uri }));
     } else if (item.kind === 'podcast') {
       let r;
       try { r = await this.cmd('music/podcasts/podcast_episodes', { ...id, limit: 200 }); }
@@ -328,6 +328,12 @@ export class MABackend {
     if (item.kind === 'audiobook' && k != null) { await sleep(1500); await this.seek(children[k].start || 0); }
   }
   playIndex(k) { return this.q('play_index', { index: k }); }
+  // put an album / playlist, or one of its tracks, in the queue without stopping what plays: how = 'next' | 'add'
+  enqueue(item, how, track) {
+    const media = track ? track.uri : item.uri;
+    if (!media) return Promise.reject(new Error("Music Assistant didn't say where that track is"));
+    return this.q('play_media', { media, option: how === 'next' ? 'next' : 'add' });
+  }
   next() { return this.q('next'); }
   prev() { return this.q('previous'); }
   seek(sec) { return this.q('seek', { position: Math.round(sec) }); }
