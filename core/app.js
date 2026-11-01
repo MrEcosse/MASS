@@ -39,7 +39,7 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 /* ---------- the start-up animation ---------- */
-// It plays to the end (about 4.8 s), then stays while MASS loads, and fades into the shelf when it is ready.
+// It plays to the end (about 4.8 s), then gives way to the MASS logo while MASS loads, which fades into the shelf.
 // Tap to skip. Automated tests (navigator.webdriver) don't wait for it unless the URL has ?splash.
 const splashEl = $('splash'), splashUntil = performance.now() + (QP.has('splash') || !navigator.webdriver ? 4800 : 0);
 let splashDone = false;
@@ -217,6 +217,7 @@ function buildModes() {
 
 async function boot() {
   await splashPlayed();
+  if (!splashDone && splashEl) splashEl.classList.add('loading');   // the animation has played: the MASS logo while MASS loads
   if (!backend) {
     await loadSettings();
     // nothing set up yet: the QR code for the phone setup, until it is done
