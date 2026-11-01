@@ -159,3 +159,4 @@
 .dk-inlay{transition:opacity .35s .15s,translate .5s cubic-bezier(.3,.7,.2,1)}
 .deck-view:not(.loaded) .dk-inlay{opacity:0;translate:-40px 0;pointer-events:none;transition:opacity .2s,translate .3s}
 .deck-view.loaded .dk-rack{left:1800px}
+.dk-lbl.dk-one{white-space:nowrap;letter-spacing:.1em}

@@ -4,6 +4,8 @@ A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar 
 Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
+MASS is digital produce from Beyond the Veg.
+
 > Status (30 Oct 2026): early, but in daily use. Albums, playlists (the cassette deck), podcasts, audiobooks and
 > radio all work with a real Music Assistant server. Settings are set up from a phone (QR code) and on the display, and there is
 > no Pi installer.

@@ -89,7 +89,7 @@ export class DeckView {
       <span class="dk-model">STEREO CASSETTE DECK · MS-2560</span>
       <div class="dk-led"><i></i><span class="dk-lbl">Play</span></div>
       <div class="dk-col"><span class="dk-lbl">Eject</span><button class="dk-eject" data-act="eject" aria-label="Eject">⏏</button>
-        <span class="dk-lbl" style="margin-top:16px">Rec · Off · Play</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">Power</span><div class="dk-pw"></div></div>
+        <span class="dk-lbl dk-one" style="margin-top:16px">Rec · Off · Play</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">Power</span><div class="dk-pw"></div></div>
       <div class="dk-door"><div class="dk-window empty"><div class="dk-cass"></div><div class="dk-tint"></div></div><div class="dk-motto dk-lbl">Chromium Logic Control</div></div>
       <div class="dk-keys">
         <button data-act="pause" aria-label="Pause"><b></b><span>PAUSE</span></button>
