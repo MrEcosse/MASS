@@ -12,7 +12,7 @@ import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
 
 const SW = 50, GAP = 2, PAD = 48, OPEN_W = 1500;
-const SPINES_LEFT = 4;   // spines left showing to the left of an open item
+const SPINES_LEFT = 4, LEFT_ROOM = 300;   // spines left showing to the left of an open item, and the most room they take
 const ICON = {
   play: '<svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
   prev: '<svg viewBox="0 0 24 24"><path d="M5.5 5H8v14H5.5zM20 5v14L9 12z"/></svg>',
@@ -299,8 +299,15 @@ export class ShelfView {
   }
   // scrollLeft that puts book i at the left margin, given which book (if any) is open
   finalLeft(i, openIdx) { return (this.x[i] || 0) + (openIdx >= 0 && openIdx < i ? OPEN_W - this.items[openIdx]._w : 0); }
-  // where to scroll for an open item: a few spines stay on the shelf to its left (fewer at the start of the shelf)
-  openLeft(i) { const k = Math.max(0, i - SPINES_LEFT); return this.finalLeft(k, i); }
+  // where to scroll for an open item: a few spines stay on the shelf to its left (fewer at the start of the shelf):
+  // up to SPINES_LEFT narrow ones, but no more than LEFT_ROOM of them, so wide spines (the podcasts' magazines) leave
+  // just one, and never so many that the open item runs off the screen
+  openLeft(i) {
+    const room = Math.min(LEFT_ROOM, (this.root.clientWidth || 2560) - OPEN_W - PAD);
+    let k = Math.max(0, i - SPINES_LEFT);
+    while (k < i - 1 && (this.x[i] - this.x[k]) > room) k++;
+    return this.finalLeft(k, i);
+  }
 
   closeOpen(switching = false) {
     const i = this.open, b = this.books[i];
