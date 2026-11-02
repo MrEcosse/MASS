@@ -11,6 +11,7 @@ import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
 
 const SW = 50, GAP = 2, PAD = 48, OPEN_W = 1500;
+const SPINES_LEFT = 4;   // spines left showing to the left of an open item
 const ICON = {
   play: '<svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
   prev: '<svg viewBox="0 0 24 24"><path d="M5.5 5H8v14H5.5zM20 5v14L9 12z"/></svg>',
@@ -294,6 +295,8 @@ export class ShelfView {
   }
   // scrollLeft that puts book i at the left margin, given which book (if any) is open
   finalLeft(i, openIdx) { return (this.x[i] || 0) + (openIdx >= 0 && openIdx < i ? OPEN_W - this.items[openIdx]._w : 0); }
+  // where to scroll for an open item: a few spines stay on the shelf to its left (fewer at the start of the shelf)
+  openLeft(i) { const k = Math.max(0, i - SPINES_LEFT); return this.finalLeft(k, i); }
 
   closeOpen(switching = false) {
     const i = this.open, b = this.books[i];
@@ -336,7 +339,7 @@ export class ShelfView {
     const h1 = b.querySelector('.info h1');
     if (h1 && h1.offsetHeight > parseFloat(getComputedStyle(h1).fontSize) * 1.6) h1.classList.add('two');
     this.glow(stageAccent(a.pal));
-    this.scrollToX(this.finalLeft(i, i));
+    this.scrollToX(this.openLeft(i));
     this.ctx.touch();
     this.render();
   }
@@ -468,7 +471,7 @@ export class ShelfView {
   }
   showPlaying() {
     const i = this.playIdx(); if (i < 0) return;
-    if (this.open !== i) this.openItem(i); else this.scrollToX(this.finalLeft(i, i));
+    if (this.open !== i) this.openItem(i); else this.scrollToX(this.openLeft(i));
   }
 
   /* ---------- input ---------- */

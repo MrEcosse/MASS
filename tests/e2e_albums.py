@@ -102,6 +102,11 @@ async def main():
         await pg.locator('#holdMenu button', has_text='Play next').click(); await pg.wait_for_timeout(800)
         pm=[a for c,a in log() if c=='player_queues/play_media'][-1]
         check('holding a track and choosing Play next queues that track', pm['option']=='next' and pm['media'].startswith('library://track/') and pm['media'].endswith('_2'), pm)
+        # an open album keeps four spines showing to its left
+        await pg.locator(OPEN+'.close').click(); await pg.wait_for_timeout(700)
+        await pg.locator(BOOK).nth(40).click(); await pg.wait_for_timeout(1800)
+        left=await pg.evaluate("(()=>{const sh=document.querySelector('.shelf.active'),r=sh.getBoundingClientRect(),o=sh.querySelector('.book.open').getBoundingClientRect();return [...sh.querySelectorAll('.book:not(.open)')].filter(b=>{const x=b.getBoundingClientRect();return x.right<=o.left+1&&x.left>=r.left+40}).length})()")
+        check('an open album keeps four spines showing to its left', left==4, left)
         print('console problems:',errs)
         print('ALL OK' if ok else 'SOME FAILED')
         await b.close()
