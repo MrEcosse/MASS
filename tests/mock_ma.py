@@ -121,6 +121,7 @@ ORDER = []   # the queue: which track of the album / playlist is at each positio
 OTHERS = [{"queue_id": "kitchen", "active": False, "display_name": "Kitchen", "available": True, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0, "current_item": None},
           {"queue_id": "garden", "active": False, "display_name": "Garden", "available": False, "items": 0, "state": "idle", "current_index": None, "elapsed_time": 0, "current_item": None}] if MULTI else []
 VOL = 40
+MUTED = False
 LOG = []
 clients = set()
 cur = {"kind": None, "id": None, "ep": None}
@@ -233,7 +234,7 @@ def page(lst, a, kind=""):
     return lst[o:o + l]
 
 async def handle_cmd(c, a):
-    global VOL
+    global VOL, MUTED
     LOG.append((c, a))
     if c == "auth":
         if a.get("token") != "testtoken": raise ValueError("bad token")
@@ -266,7 +267,7 @@ async def handle_cmd(c, a):
     if c == "music/audiobooks/get": return audiobook_full(int(a["item_id"]))
     if c == "player_queues/all": return [dict(Q)] + [dict(o) for o in OTHERS]   # elapsed_time_last_updated says how old elapsed_time is
     if c == "player_queues/get": return next((dict(q) for q in [Q] + OTHERS if q["queue_id"] == a.get("queue_id")), None)
-    if c == "players/all": return [{"player_id": "player1", "display_name": "Living Room", "available": Q["available"], "volume_level": VOL, "provider": "sendspin"}] + \
+    if c == "players/all": return [{"player_id": "player1", "display_name": "Living Room", "available": Q["available"], "volume_level": VOL, "volume_muted": MUTED, "provider": "sendspin"}] + \
         [{"player_id": o["queue_id"], "display_name": o["display_name"], "available": o["available"], "volume_level": 30, "provider": "airplay"} for o in OTHERS]
     if c.startswith("player_queues/") and c not in ("player_queues/all", "player_queues/get") and not Q["available"]:
         raise ValueError("Queue player1 is not available")
@@ -301,6 +302,10 @@ async def handle_cmd(c, a):
         Q["state"] = "idle"; Q["current_item"] = None; cur.update(kind=None); await push("queue_updated", "player1", dict(Q)); return None
     if c == "players/cmd/volume_set":
         VOL = a["volume_level"]; return None
+    if c == "players/cmd/volume_mute":       # as Music Assistant does: the player says it is muted
+        MUTED = bool(a["muted"])
+        asyncio.get_event_loop().call_later(0.1, lambda: asyncio.ensure_future(push("player_updated", a["player_id"], {"player_id": a["player_id"], "available": True, "volume_level": VOL, "volume_muted": MUTED})))
+        return None
     raise ValueError("unknown command " + c)
 
 async def ws_handler(req):

@@ -1,7 +1,7 @@
 # MASS architecture review and proposed structure
 
-Status: 30 Oct 2026. The restructure, the cassettes (playlists) and the settings (phone setup and display) are done;
-volume/amp control, grouping, more skins and the Pi installer are not.
+Status: 2 Nov 2026. The restructure, the cassettes (playlists), the settings (phone setup and display) and volume
+(mute, and IR amps through Home Assistant) are done; grouping, more skins and the Pi installer are not.
 
 ## Where it is now
 
@@ -84,10 +84,21 @@ Built (30 Oct 2026), in two parts:
 - **Upgrading:** a `config.js` from before, and radio keys kept in the browser, are moved into `settings.json` the first
   time. Started without `serve.py`, MASS still runs from `config.js`, with settings read-only.
 
+### Volume (done 2 Nov 2026)
+- **Through Music Assistant** (the default): volume and mute are Music Assistant's (`players/cmd/volume_set`,
+  `players/cmd/volume_mute`, and `volume_level` / `volume_muted` from player events). An amp Home Assistant controls
+  as a `media_player` (or `number` / `switch`) is linked to the player in Music Assistant's own player settings (its
+  Home Assistant plugin), not in MASS, so MASS doesn't have to maintain or troubleshoot that link.
+- **IR amp** (per player, chosen on the phone): volume up, volume down and a mute toggle, as Home Assistant scripts or
+  buttons. `serve.py` holds the Home Assistant address and token and calls only those entities (`/api/amp`, display
+  only); the browser never has the token. A script is called directly, so Home Assistant answers when it has finished;
+  `core/amp.js` keeps one call in flight, saves up at most three presses, sends them one a call (or all at once as
+  `steps` for a script that repeats itself), and forgets unsent ones on letting go. No level or mute state is shown.
+- **Controls:** CD shelf: speaker = mute; with an IR amp, − / + with hold-to-ramp. Deck: "Level" = mute; with an IR
+  amp the slider is a spring-loaded lever (rate by distance from the middle). Radio: tap the volume knob = mute (the
+  dial dims); with an IR amp the knob turns endlessly, one step per 15°, and the dial flickers per step.
+
 Still to do here:
-- **Volume:** *variable* (MASS's volume controls drive the Music Assistant player) or *fixed* (the player outputs at a
-  fixed level), optionally with a Home Assistant entity (an amp's `media_player`) driven instead. MASS talks to Home
-  Assistant directly (decided 29 Oct 2026), with its own Home Assistant address and long-lived token, set on the phone.
 - **Grouping** (left for later, 30 Oct 2026): only some players can be grouped with others. Music Assistant has
   temporary sync groups, permanent sync groups and universal groups; MASS should list existing groups and offer
   join/unjoin of compatible players, with the exact API checked against the server source when built.
@@ -145,7 +156,7 @@ Two stages:
 index.html
 serve.py   MASS's server: files, settings.json, the phone setup page and its API
 config.example.js                         (only for running without serve.py)
-core/      app.js  player.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  settings.js  bus.js  util.js  sources.js  version.js
+core/      app.js  player.js  amp.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  settings.js  bus.js  util.js  sources.js  version.js
 sections/  index.js                       (the list of sections)
 views/     shelf.js  shelf.css  deck.js  dial.js  look.js  settings.js
 skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/   (later: car-radio-60s/  hifi-80s/)
@@ -153,7 +164,7 @@ styles/    base.css  settings.css
 setup/     index.html                     (the phone setup page)
 fonts/     the typefaces, served with MASS (Fontsource, SIL Open Font License)
 vendor/    qrcode.js                      (QR codes; qrcode-generator, MIT)
-tests/     mock_ma.py  test_serve.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py
+tests/     mock_ma.py  mock_ha.py  test_serve.py  e2e_volume.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py
 planned:   pi/install.sh
 ```
 
@@ -161,7 +172,7 @@ planned:   pi/install.sh
 
 1. ~~Put the project in a GitHub repository.~~ Done.
 2. ~~Restructure into the layers above without changing the look.~~ Done, with radio, podcasts and audiobooks wired to Music Assistant.
-3. ~~Local server, settings screen and player picker (needed for real use).~~ Done (30 Oct 2026); amp volume and grouping to follow.
+3. ~~Local server, settings screen and player picker (needed for real use).~~ Done (30 Oct 2026); amp volume done (2 Nov 2026); grouping to follow.
 4. ~~Try radio, podcasts and audiobooks on a real server; add playlists.~~ Done.
 5. ~~Playlists and the cassette deck.~~ Done.
 6. Skins.

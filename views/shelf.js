@@ -5,6 +5,7 @@
 import { esc, fmt, norm, lum } from '../core/util.js';
 import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor, enqueue } from '../core/player.js';
 import { onHold, wasHeld } from './hold.js';
+import { irMode, hasIrMute, ramp, toggleMute } from '../core/amp.js';
 import { serviceOf, isOwnSource, tierBadge } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf } from './look.js';
 import { hash } from '../core/util.js';
@@ -19,7 +20,10 @@ const ICON = {
   back15: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5h2.2A6 6 0 1 0 12 6v3L7.5 5 12 1z"/><text x="12" y="16" text-anchor="middle" font-size="7" font-family="sans-serif" font-weight="700">15</text></svg>',
   fwd30: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.4 5h-2.2A6 6 0 1 1 12 6v3l4.5-4L12 1z"/><text x="12" y="16" text-anchor="middle" font-size="7" font-family="sans-serif" font-weight="700">30</text></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>',
-  vol: '<svg viewBox="0 0 24 24"><path d="M3 9.5v5h4l5 4v-13l-5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>'
+  vol: '<svg class="i-on" viewBox="0 0 24 24"><path d="M3 9.5v5h4l5 4v-13l-5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>' +
+    '<svg class="i-off" viewBox="0 0 24 24"><path d="M3 9.5v5h4l5 4v-13l-5 4zM15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>',
+  minus: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>',
 };
 const letterOf = key => { const c = (key || '#')[0].toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 
@@ -382,13 +386,15 @@ export class ShelfView {
       `<button class="b-play" data-act="toggle" aria-label="Play or pause">${ICON.play}</button>` +
       `<button class="b-skip" data-act="next" aria-label="${pod ? 'Forward 30 seconds' : 'Next'}">${pod ? ICON.fwd30 : ICON.next}</button>` +
       `<div class="hint"></div>` +
-      `<div class="vol">${ICON.vol}<input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div></div></div>`;
+      `<div class="vol"><button class="v-mute" data-act="mute" aria-label="Mute">${ICON.vol}</button>` +
+      `<input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume">` +
+      `<button class="v-step" data-vstep="-1" aria-label="Volume down">${ICON.minus}</button><button class="v-step" data-vstep="1" aria-label="Volume up">${ICON.plus}</button></div></div></div>`;
     this.el = { root: info, fill: info.querySelector('.fill'), el: info.querySelector('.el'), rem: info.querySelector('.rem'),
-      rows: [...info.querySelectorAll('.row')], seek: info.querySelector('.seek'), vol: info.querySelector('.vol input'),
+      rows: [...info.querySelectorAll('.row')], seek: info.querySelector('.seek'), vol: info.querySelector('.vol input'), volBox: info.querySelector('.vol'),
       eyebrow: info.querySelector('.eyebrow'), hint: info.querySelector('.hint'), closeLbl: info.querySelector('.cl'), meta: bits.join(' · '),
       list: info.querySelector('.tracks'), rowsSig: null, qslot: info.querySelector('.qslot'), q: '' };
     this.fillRows(a);
-    this.el.vol.style.setProperty('--v', player.volume + '%');
+    this.renderVolume();
   }
 
   // the list: the item's own (up to 12 in two columns; longer lists scroll), or the shuffled play order
@@ -453,6 +459,11 @@ export class ShelfView {
   renderVolume() {
     if (!this.el) return;
     this.el.vol.value = player.volume; this.el.vol.style.setProperty('--v', player.volume + '%');
+    // Music Assistant: the slider, and the speaker shows (and toggles) mute. An IR amp: - and +, and a mute toggle with no state
+    const ir = irMode(), b = this.el.volBox;
+    b.classList.toggle('ir', ir); b.classList.toggle('no-mute', ir && !hasIrMute());
+    b.classList.toggle('muted', !ir && player.muted);
+    b.querySelector('.v-mute').setAttribute('aria-label', ir ? 'Mute or unmute the amp' : player.muted ? 'Unmute' : 'Mute');
   }
   hint(secondsLeft) {
     if (!this.el || this.open === this.playIdx()) return;
@@ -502,6 +513,7 @@ export class ShelfView {
       if (a) {
         const k = a.dataset.act;
         if (k === 'close') this.shelve();
+        else if (k === 'mute') ctx.act(toggleMute);
         else if (k === 'toggle') ctx.act(playOrToggle);
         else if (isPlay && k === 'next') ctx.act(next);
         else if (isPlay && k === 'prev') ctx.act(prev);
@@ -517,6 +529,15 @@ export class ShelfView {
       const r = this.el.seek.getBoundingClientRect();
       this.seekT = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * childDuration(); this.renderTime();
     };
+    // an IR amp's - and +: press and hold to keep going
+    const endRamp = () => { if (this.stopRamp) { this.stopRamp(); this.stopRamp = null; } };
+    el.addEventListener('pointerdown', e => {
+      const v = e.target.closest('[data-vstep]'); if (!v) return;
+      ctx.touch(); endRamp(); this.stopRamp = ramp(+v.dataset.vstep);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave', 'pointerout'].forEach(ev => el.addEventListener(ev, e => { if (ev === 'pointerup' || ev === 'pointercancel' || e.target.closest?.('[data-vstep]')) endRamp(); }));
+    addEventListener('blur', endRamp);
+    el.addEventListener('contextmenu', e => { if (e.target.closest('[data-vstep]')) e.preventDefault(); });
     el.addEventListener('pointerdown', e => {
       cancelAnimationFrame(this.anim);
       const sk = e.target.closest('.seek');

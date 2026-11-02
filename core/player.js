@@ -8,7 +8,7 @@
 //   'player'          something changed (state, track, item): re-render
 //   'time'            elapsed time moved on
 //   'player-changed'  a different item is now loaded: { prev } (views decide whether to follow it)
-//   'volume'          volume changed
+//   'volume'          volume or mute changed
 //   'online'          the player went offline or came back: { online, name }
 
 import { bus } from './bus.js';
@@ -20,6 +20,7 @@ export const player = {
   elapsed: 0,        // seconds into the item (a whole audiobook) or into the current child (everything else)
   playing: false,
   volume: 55,
+  muted: false,      // Music Assistant says the player is muted
   seeking: false,    // while the user drags a seek bar
   stream: null,      // { title, artist } now playing on a radio station, when the station says
   quality: null,     // { min, max }: the quality tier Music Assistant reports for the stream (core/sources.js TIERS)
@@ -176,6 +177,12 @@ export function setVolume(v) {
   player.volume = Math.round(v); bus.emit('volume');
   backend.setVolume(player.volume);
 }
+export async function setMute(on) {
+  if (!player.online) throw offline();
+  player.muted = !!on; bus.emit('volume');
+  try { await backend.setMute(player.muted); }
+  catch (e) { player.muted = !on; bus.emit('volume'); throw e; }
+}
 
 export function clear() {
   const prev = player.item;
@@ -268,7 +275,10 @@ export function applyOnline(on, name) {
   bus.emit('online', { online: player.online, name });
 }
 
-export function applyVolume(v) {
-  if (typeof v !== 'number') return;
-  player.volume = v; bus.emit('volume');
+export function applyVolume(v, muted) {
+  const vol = typeof v === 'number' && v !== player.volume, mu = typeof muted === 'boolean' && muted !== player.muted;
+  if (!vol && !mu) return;
+  if (vol) player.volume = v;
+  if (mu) player.muted = muted;
+  bus.emit('volume');
 }

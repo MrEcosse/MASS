@@ -74,6 +74,28 @@ token and player from it (and the radio keys saved in the browser) into `setting
 (Started with plain `python3 -m http.server`, MASS still reads `config.js`, but its settings can't be changed on the
 display or from a phone.)
 
+## Volume, mute and amplifiers
+Each screen has a volume control: a slider on the CD shelf, the Level slider on the cassette deck and the volume knob on
+the radio. Mute is the speaker beside the CD slider, the word **Level** on the deck, or a **tap** (without turning) on the
+radio's volume knob. These go to Music Assistant, which shows when a player is muted.
+
+**An amp that Home Assistant controls as a media player** (or a `number`, `switch` and so on): link it to the player
+in Music Assistant, not in MASS. Music Assistant's Home Assistant plugin can hand a player's volume, mute and power to
+Home Assistant entities, in the player's settings in Music Assistant. MASS's controls then drive the amp, and so does
+everything else that uses Music Assistant.
+
+**An amp that only answers to infrared** (volume up, volume down and a mute toggle, usually as Home Assistant scripts):
+MASS can press those itself. On the phone setup page, under **Volume**, choose **IR amp** for the player, add a Home
+Assistant address and token, and choose the up, down and mute scripts (or buttons). Then:
+- the CD shelf shows **−** and **+** (press and hold to keep going, quicker the longer you hold) and a mute toggle;
+- the deck's Level slider becomes a lever that springs back to the middle: push it left or right, further for quicker;
+- the radio's knob turns endlessly, a step for every notch (15°); a tap is mute; the dial flickers with each step.
+
+There is no level or mute state to show, because the amp can't say what it is set to. Only one press goes to Home
+Assistant at a time and letting go forgets any not yet sent, so the volume stops when you let go. If your scripts can
+repeat themselves, tick **send them a `steps` count**, and MASS sends `steps: n` in one call instead of n calls.
+In Music Assistant, set the player's own volume to fixed, so there is only one volume control.
+
 ### Recommended: import album tracks from streaming services
 By default, when Music Assistant adds an album from a streaming service such as Spotify to your library, it imports only
 the album, not its tracks. Every time that album is opened or played, Music Assistant then has to ask the service for
@@ -96,15 +118,15 @@ to the browser on the same computer. It has no accounts, no analytics and no tra
   the internet.
 - **Nothing on the internet.** The typefaces are part of MASS (the `fonts` folder), so the page makes no requests to
   Google Fonts or anywhere else, and it works on a display with no internet access.
-- **Not Home Assistant.** MASS doesn't connect to Home Assistant. A planned option to control an amplifier through
-  Home Assistant would need its own Home Assistant address and token. It will be off unless you set it up, and this
-  section will say what it uses.
+- **Home Assistant only for an IR amp, and only if you set one up.** Otherwise MASS doesn't connect to Home Assistant.
+  With an IR amp (see *Volume, mute and amplifiers*), `serve.py` on the display calls the volume up, volume down and
+  mute scripts you chose, through Home Assistant's REST API, and nothing else.
 - **Not your music services.** MASS never sees your Spotify (or other) login. Music Assistant holds those, and MASS only
   asks Music Assistant for your library.
 
 **What it does with Music Assistant**
 It reads your library (albums, playlists, podcasts, audiobooks, radio stations, genres) and the state of the one player it
-controls. It sends only playback commands to that player: play, pause, skip, seek, stop, shuffle and volume. It doesn't
+controls. It sends only playback commands to that player: play, pause, skip, seek, stop, shuffle, volume and mute. It doesn't
 add, edit or delete anything in your library, and it doesn't change any Music Assistant settings.
 
 **Your token**
@@ -129,8 +151,18 @@ add, edit or delete anything in your library, and it doesn't change any Music As
   encrypted on your network. This is the same as using Music Assistant's own web app over `http://`. Use an `https://`
   address if Music Assistant offers one and the network isn't one you trust.
 
+**The Home Assistant token (IR amps only)**
+- A Home Assistant token can't be limited: it can do anything its user can. Make a separate Home Assistant user for the
+  display (not an administrator), create the long-lived token as that user (profile, Security), and revoke it there
+  when you stop using it. **Remove token** on the phone page deletes it from the display.
+- It is kept in `settings.json` like the Music Assistant token, and used only by `serve.py`. It is never sent to the
+  display's browser or to the phone. The display asks `serve.py` for "up", "down" or "mute", and `serve.py` runs
+  only the entities chosen for that player (scripts or buttons). Only the display itself can ask; the phone page can
+  try them with its one-time code.
+
 **What it keeps on the display**
-`settings.json`: the Music Assistant address and token, which players it may use, your choices from the settings, the
+`settings.json`: the Music Assistant address and token, the Home Assistant address and token (if you set up an IR amp)
+and which scripts to use, which players it may use, your choices from the settings, the
 radio preset keys and the PIN's hash. Nothing is sent anywhere else.
 
 ## Setup on the Pi (manual for now; an installer is planned)
@@ -160,14 +192,14 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 | `serve.py` | MASS's server: hands its files to the browser, keeps the settings (`settings.json`), serves the phone setup page |
 | `setup/` | The phone setup page |
 | `vendor/` | The QR code generator (qrcode-generator, MIT licence) |
-| `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
+| `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `amp.js` (volume and mute, through Music Assistant or an IR amp), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
 | `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
 | `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
 | `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
 | `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers) |
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
-| `tests/` | A mock Music Assistant server and end-to-end tests |
+| `tests/` | A mock Music Assistant server, a pretend Home Assistant, and end-to-end tests |
 
 ## Tests
 Needs Python with `aiohttp` and `playwright`:
@@ -178,6 +210,7 @@ python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing butto
 python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
 python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
 python3 tests/e2e_playlists.py 8097   # the cassette deck
+python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):
 # python3 tests/mock_ma.py 8096 players &  then  python3 tests/e2e_settings.py 8096

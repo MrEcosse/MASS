@@ -38,6 +38,17 @@
   footer{max-width:640px;margin:22px auto 0;text-align:center;color:var(--mute);font-size:13px}
   ol{padding-left:20px;margin:6px 0}
   code{font-family:ui-monospace,monospace;font-size:.92em}
+  h3{font-size:16px;margin:18px 0 4px}
+  .vp{padding:12px 0;border-bottom:1px solid var(--line)}
+  .vp:last-child{border-bottom:0}
+  .vp .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .vp .top select{width:auto;max-width:60%}
+  .vp .ir{margin-top:6px}
+  .vp .ir label{font-weight:500;margin:10px 0 4px;font-size:14px}
+  .vp .try{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .vp .try button{padding:8px 14px}
+  .chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px;margin-top:10px}
+  .warn{border-left:3px solid var(--acc);padding:8px 10px;background:var(--bg);border-radius:6px}
 </style>
 </head>
 <body>
@@ -64,6 +75,29 @@
     <div id="player-list"></div>
     <div class="row"><button id="save-players">Save players</button><span class="saved" id="saved-players">Saved</span></div>
   </section>
+  <section id="volume">
+    <h2>Volume</h2>
+    <p class="hint" style="margin-top:0">Music Assistant does each player's volume and mute, including an amp you have linked to the player in
+      Music Assistant (its Home Assistant plugin can link an amp's volume, mute and power). For an amp that only answers to infrared,
+      MASS can press your Home Assistant scripts instead: choose "IR amp" for its player.</p>
+    <div id="vol-list"></div>
+    <div id="ha-box" hidden>
+      <h3>Home Assistant (for IR amps)</h3>
+      <p class="hint warn">MASS's server on the display keeps this token and uses it only to run the volume up, volume down and mute
+        scripts you choose for each player above. But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
+        Home Assistant user for the display (not an administrator), create the token as that user, and revoke it there if you stop using
+        this. The token never goes to the display's browser or back to this phone.</p>
+      <label for="ha-server">Address</label>
+      <input id="ha-server" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://homeassistant.local:8123">
+      <label for="ha-token">Long-lived access token</label>
+      <input id="ha-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a long-lived token">
+      <p class="hint">In Home Assistant, signed in as that user: your profile, Security, Long-lived access tokens, Create token.</p>
+      <div class="row"><button id="save-ha">Save and check</button><button class="plain" id="clear-ha">Remove token</button><span class="saved" id="saved-ha">Saved</span></div>
+      <div class="status" id="ha-status">…</div>
+    </div>
+    <datalist id="ha-ents"></datalist>
+    <div class="row"><button id="save-volume">Save volume</button><span class="saved" id="saved-volume">Saved</span></div>
+  </section>
   <section id="display">
     <h2>Display</h2>
     <div id="sections"></div>
@@ -86,7 +120,7 @@
   const code = new URLSearchParams(location.search).get('k') || '';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let state = null, built = false, playersSig = '', timer = 0;
+  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', entities = [];
 
   async function api(body) {
     const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
@@ -134,8 +168,37 @@
       };
       $('save-pin').onclick = () => { const p = $('pin').value.trim(); if (!/^\d{4,8}$/.test(p)) return alert('A PIN is 4 to 8 digits'); save('pin', { pin: p }).then(() => { $('pin').value = ''; }); };
       $('clear-pin').onclick = () => save('pin', { pin: '' });
+      $('ha-server').value = state.ha.server || '';
+      $('save-ha').onclick = () => {
+        const server = $('ha-server').value.trim(), token = $('ha-token').value.trim();
+        if (!server) return alert('Enter the Home Assistant address');
+        if (!token && !state.ha.tokenSet) return alert('Paste a token');
+        save('ha', { ha: { server, token } }).then(() => { $('ha-token').value = ''; haChecked = ''; });
+      };
+      $('clear-ha').onclick = () => { if (confirm('Remove the Home Assistant token from the display? IR amps stop working until you add one again.')) save('ha', { ha: { token: '', clear: true } }).then(() => { haChecked = ''; }); };
+      $('vol-list').onchange = e => { if (e.target.matches('select[data-mode]')) showVolume(); };
+      $('vol-list').onclick = e => {
+        const b = e.target.closest('[data-try]'); if (!b) return;
+        const id = b.closest('.vp').dataset.player;
+        fetch('/api/setup/amp?k=' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ player: id, action: b.dataset.try }) })
+          .then(r => r.json().then(j => { if (!r.ok) alert(j.error || 'That did not work'); }))
+          .catch(() => alert('That did not work'));
+      };
+      $('save-volume').onclick = () => {
+        const volume = {};
+        for (const row of document.querySelectorAll('.vp')) {
+          if (row.querySelector('[data-mode]').value !== 'ir') continue;
+          const v = k => row.querySelector(`[data-f=${k}]`).value.trim();
+          if (!v('up') || !v('down')) return alert('Choose the volume up and volume down scripts for ' + row.dataset.name);
+          volume[row.dataset.player] = { mode: 'ir', up: v('up'), down: v('down'), mute: v('mute'), steps: row.querySelector('[data-f=steps]').checked };
+        }
+        if (Object.keys(volume).length && !state.ha.tokenSet) return alert('Save the Home Assistant address and token first');
+        save('volume', { volume });
+      };
     }
     $('token').placeholder = state.ma.tokenSet ? 'Saved (paste a new one to change it)' : 'Paste a long-lived token';
+    renderVolume();
     $('pin-state').textContent = state.pinSet ? 'The settings on the display are locked with a PIN.' : 'No PIN: anyone at the display can open the settings.';
     // what the display says about its connection
     const rep = state.report || {}, st = rep.status, age = rep.at ? Date.now() / 1000 - rep.at : 1e9, el = $('status');
@@ -156,6 +219,52 @@
         + `<div class="pl"><span></span><div class="hint" style="margin:0">No player is this display's own</div><label class="me"><input type="radio" name="me" value="" ${me ? '' : 'checked'}>None</label></div>`
         : '<p class="hint">The players appear here once the display has connected to Music Assistant.</p>';
     }
+  }
+
+  // the Volume card: a row for each player this display may use
+  function renderVolume() {
+    const players = ((state.report || {}).players || []).filter(p => !state.players.allowed || state.players.allowed.includes(p.id));
+    const sig = JSON.stringify(players.map(p => [p.id, p.name])) + JSON.stringify(state.volume) + state.ha.tokenSet;
+    if (sig !== volSig) {
+      volSig = sig;
+      const field = (k, a, label) => `<label>${label}</label><input type="text" list="ha-ents" data-f="${k}" value="${esc(a[k] || '')}"
+        autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="script.amp_${k === 'mute' ? 'mute' : 'volume_' + k}">`;
+      $('vol-list').innerHTML = players.length ? players.map(p => {
+        const a = (state.volume || {})[p.id] || {}, ir = a.mode === 'ir';
+        return `<div class="vp" data-player="${esc(p.id)}" data-name="${esc(p.name)}">
+          <div class="top"><span>${esc(p.name)}</span><select data-mode aria-label="Volume for ${esc(p.name)}">
+            <option value="ma">Music Assistant</option><option value="ir" ${ir ? 'selected' : ''}>IR amp</option></select></div>
+          <div class="ir" ${ir ? '' : 'hidden'}>
+            ${field('up', a, 'Volume up')}${field('down', a, 'Volume down')}${field('mute', a, 'Mute toggle (optional)')}
+            <label class="chk"><input type="checkbox" data-f="steps" ${a.steps ? 'checked' : ''}><span>My volume scripts repeat themselves: send them a <code>steps</code> count</span></label>
+            <p class="hint">Scripts or buttons. Each press runs the script once, unless it takes <code>steps</code>. Set the player's own volume to fixed in Music Assistant, so there is only one volume control.</p>
+            <div class="try" ${ir && state.volume[p.id] ? '' : 'hidden'}><button class="plain" data-try="down">Try −</button><button class="plain" data-try="up">Try +</button><button class="plain" data-try="mute" ${a.mute ? '' : 'hidden'}>Try mute</button></div>
+          </div></div>`;
+      }).join('') : '<p class="hint">The players appear here once the display has connected to Music Assistant.</p>';
+    }
+    showVolume();
+    // check Home Assistant once it is set up (and again after it changes), and fill the script lists
+    const haSig = state.ha.server + state.ha.tokenSet;
+    if (state.ha.tokenSet && haChecked !== haSig) {
+      haChecked = haSig; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
+      fetch('/api/setup/ha?k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
+        const el = $('ha-status');
+        if (j.ok) {
+          entities = j.entities || [];
+          $('ha-ents').innerHTML = entities.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+          el.className = 'status good'; el.textContent = `Connected · ${entities.length} scripts and buttons`;
+        } else { el.className = 'status bad'; el.textContent = j.error || 'Home Assistant did not answer'; }
+      }).catch(() => { $('ha-status').className = 'status bad'; $('ha-status').textContent = 'Could not check Home Assistant'; });
+    } else if (!state.ha.tokenSet) { haChecked = ''; $('ha-status').className = 'status'; $('ha-status').textContent = 'Not set up yet: enter the address and token.'; }
+  }
+  // the IR fields and the Home Assistant box show only when a player is set to IR
+  function showVolume() {
+    let any = false;
+    for (const row of document.querySelectorAll('.vp')) {
+      const ir = row.querySelector('[data-mode]').value === 'ir'; any ||= ir;
+      row.querySelector('.ir').hidden = !ir;
+    }
+    $('ha-box').hidden = !any && !state.ha.tokenSet;
   }
 
   async function refresh() { try { state = await api(); render(); } catch (e) { /* shown already */ } }

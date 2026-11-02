@@ -160,3 +160,13 @@
 .deck-view:not(.loaded) .dk-inlay{opacity:0;translate:-40px 0;pointer-events:none;transition:opacity .2s,translate .3s}
 .deck-view.loaded .dk-rack{left:1800px}
 .dk-lbl.dk-one{white-space:nowrap;letter-spacing:.1em}
+/* volume: "Level" is the mute button; with an IR amp the slider is a lever that springs back to the middle */
+.dk-mute{background:none;border:0;padding:6px 4px;margin:-6px -4px;cursor:pointer;min-width:62px;text-align:left}
+.dk-vol.muted .dk-mute{color:#c4271b}
+.dk-vol.muted input{opacity:.45}
+.dk-vol.jog{position:relative}
+.dk-vol.jog input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#2c2f33,#5d6166 48%,#9aa0a6 50%,#5d6166 52%,#2c2f33)}
+.dk-vol.jog::before,.dk-vol.jog::after{position:absolute;top:-12px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;
+  color:#3b3f44;pointer-events:none}
+.dk-vol.jog::before{content:'−';left:80px}
+.dk-vol.jog::after{content:'+';right:4px}

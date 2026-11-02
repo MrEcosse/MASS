@@ -7,6 +7,8 @@ import { esc, norm } from '../core/util.js';
 import { config } from '../core/config.js';
 import { getSetting, setSetting } from '../core/settings.js';
 import { player, isLoaded, play, stop, setVolume } from '../core/player.js';
+import { irMode, hasIrMute, step, toggleMute } from '../core/amp.js';
+import { bus } from '../core/bus.js';
 import { styleItem, stageAccent, loadPalette } from './look.js';
 
 const FMIN = 87.5, PPM = 140, DPAD = 880, LOCK = 0.25, SNAP = 0.6, PRESET_KEYS = 7, HOLD_MS = 800;
@@ -211,10 +213,19 @@ export class DialView {
   }
   render() { this.update(); }
   renderTime() {}
+  // Music Assistant: the knob shows the level; a tap (without turning) mutes, and the dial dims.
+  // An IR amp: the knob turns endlessly, a step for every 15 degrees, and shows no level
   renderVolume() {
     if (!this.r) return;
-    this.r.kv.style.transform = `rotate(${-135 + player.volume * 2.7}deg)`;
-    this.r.kvl.textContent = 'Volume ' + Math.round(player.volume);
+    const ir = irMode();
+    this.root.classList.toggle('muted', !ir && player.muted);
+    this.r.kv.style.transform = `rotate(${ir ? this.irAngle || 0 : -135 + player.volume * 2.7}deg)`;
+    this.r.kvl.textContent = ir ? 'Volume' : player.muted ? 'Muted' : 'Volume ' + Math.round(player.volume);
+  }
+  flicker() {
+    if (!this.r) return;
+    this.root.classList.remove('flick'); void this.root.offsetWidth; this.root.classList.add('flick');
+    clearTimeout(this.flickT); this.flickT = setTimeout(() => this.root.classList.remove('flick'), 160);
   }
 
   /* ---------- the view in the app ---------- */
@@ -256,12 +267,14 @@ export class DialView {
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => root.addEventListener(ev, e => { if (ev !== 'pointerleave' || e.target.closest?.('.pk')) endHold(); }, true));
     root.addEventListener('contextmenu', e => { if (e.target.closest('.d-keys')) e.preventDefault(); });
+    bus.on('amp-step', () => { if (root.classList.contains('active')) this.flicker(); });
     // knobs: drag sideways (or up/down) to turn them
     root.addEventListener('pointerdown', e => {
       const k = e.target.closest('.d-knob');
       if (k) {
         k.setPointerCapture(e.pointerId);
-        this.kd = { tune: k.classList.contains('kt'), x: e.clientX, y: e.clientY, left: this.scroll.scrollLeft, vol: player.volume };
+        this.kd = { tune: k.classList.contains('kt'), x: e.clientX, y: e.clientY, left: this.scroll.scrollLeft, vol: player.volume,
+          ir: irMode(), angle: this.irAngle || 0, sent: 0, moved: false };
         if (this.kd.tune) { this.down = true; this.user = true; }
         return;
       }
@@ -272,10 +285,23 @@ export class DialView {
     root.addEventListener('pointermove', e => {
       if (!this.kd) return;
       const dx = (e.clientX - this.kd.x) / ctx.scale(), dy = (e.clientY - this.kd.y) / ctx.scale();
+      if (Math.hypot(dx, dy) > 8) this.kd.moved = true;
       if (this.kd.tune) this.scroll.scrollLeft = this.kd.left + dx * 2.2;
-      else setVolume(Math.max(0, Math.min(100, this.kd.vol + (dx - dy) * 0.3)));
+      else if (this.kd.ir) {
+        // turning as the volume knob turns (0.81 degrees a pixel); a step for every 15 degrees
+        const turned = (dx - dy) * 0.81, n = Math.trunc(turned / 15);
+        this.irAngle = this.kd.angle + turned; this.r.kv.style.transform = `rotate(${this.irAngle}deg)`;
+        while (this.kd.sent < n) { this.kd.sent++; step(1); }
+        while (this.kd.sent > n) { this.kd.sent--; step(-1); }
+      }
+      else if (this.kd.moved) setVolume(Math.max(0, Math.min(100, this.kd.vol + (dx - dy) * 0.3)));
     });
-    const knobUp = () => { this.kd = null; };
+    const knobUp = e => {
+      const kd = this.kd; this.kd = null;
+      if (!kd || kd.tune || kd.moved || e.type !== 'pointerup') return;
+      if (kd.ir && !hasIrMute()) return;
+      ctx.touch(); ctx.act(toggleMute);   // a tap on the volume knob
+    };
     root.addEventListener('pointerup', knobUp); root.addEventListener('pointercancel', knobUp);
     addEventListener('pointermove', e => {
       if (!this.drag) return;

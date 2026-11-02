@@ -10,6 +10,7 @@
 import { esc } from '../core/util.js';
 import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor, enqueue } from '../core/player.js';
 import { onHold, wasHeld } from './hold.js';
+import { irMode, hasIrMute, step, letGo, toggleMute } from '../core/amp.js';
 import { styleItem } from './look.js';
 import { serviceOf, tierBadge } from '../core/sources.js';
 import { cover as abstractArt } from '../skins/cd/cover.js';
@@ -106,13 +107,13 @@ export class DeckView {
         <div><div class="dk-lbl">Tape</div><div class="dk-tapes" style="margin-top:6px"><span><u></u>NORMAL</span><span class="on"><u></u>CHROMIUM</span><span><u></u>METAL</span></div>
           <div class="dk-fine" style="margin-top:6px">Optimised for Chromium.<br>Other browsers may hiss.</div></div>
         <div class="dk-vu"><div>${VU_FACE}<i class="nl"></i><span>L</span></div><div>${VU_FACE}<i class="nr"></i><span>R</span></div></div>
-        <div class="dk-vol"><span class="dk-lbl">Level</span><input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div>
+        <div class="dk-vol"><button class="dk-lbl dk-mute" data-act="mute" aria-label="Mute">Level</button><input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div>
       </div>
     </div>
     <div class="dk-inlay blank"><span class="side">A</span><span class="shuf">shuffled!</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
     <div class="dk-rack"></div>`;
     const q = s => this.root.querySelector(s);
-    this.r = { win: q('.dk-window'), cass: q('.dk-cass'), counter: q('.dk-counter'), nl: q('.nl'), nr: q('.nr'), vol: q('.dk-vol input'),
+    this.r = { volBox: q('.dk-vol'), mute: q('.dk-mute'), win: q('.dk-window'), cass: q('.dk-cass'), counter: q('.dk-counter'), nl: q('.nl'), nr: q('.nr'), vol: q('.dk-vol input'),
       inlay: q('.dk-inlay'), h1: q('.dk-inlay h1'), who: q('.dk-inlay .who'), ol: q('.dk-inlay ol'), hint: q('.dk-inlay .hint'), rack: q('.dk-rack'),
       keys: Object.fromEntries([...this.root.querySelectorAll('.dk-keys button')].map(b => [b.dataset.act, b])),
       led: q('.dk-led'), spill: q('.dk-spill'), q: q('.dk-q') };
@@ -120,6 +121,7 @@ export class DeckView {
     this.drums = [...this.r.counter.querySelectorAll('b')];
     this.setCounter(0);
     this.blankInlay();
+    this.renderVolume();
   }
 
   /* ---------- items ---------- */
@@ -373,7 +375,17 @@ export class DeckView {
     this.spillT = setTimeout(() => { this.windUntil = performance.now() + 700; this.loop(); }, 750);
     setTimeout(() => el.classList.remove('go'), 1600);
   }
-  renderVolume() { if (this.r) this.r.vol.value = player.volume; }
+  // Music Assistant: the Level slider, and tapping "Level" mutes (it then says MUTED). An IR amp: the slider is a
+  // spring-loaded lever that rests in the middle; push it left or right and the steps come quicker the further it goes
+  renderVolume() {
+    if (!this.r) return;
+    const ir = irMode(), box = this.r.volBox;
+    box.classList.toggle('jog', ir); box.classList.toggle('muted', !ir && player.muted);
+    this.r.mute.textContent = ir ? (hasIrMute() ? 'Mute' : 'Level') : player.muted ? 'Muted' : 'Level';
+    this.r.mute.setAttribute('aria-label', ir ? 'Mute or unmute the amp' : player.muted ? 'Unmute' : 'Mute');
+    this.r.vol.setAttribute('aria-label', ir ? 'Volume: push left to turn down, right to turn up' : 'Volume');
+    if (!ir) this.r.vol.value = player.volume; else if (!this.jogT) this.r.vol.value = 50;
+  }
   hint(left) {
     if (this.open < 0 || this.open === this.playIdx()) return;
     this.r.hint.textContent = (player.item ? 'Back to what is playing' : 'Back on the rack') + ' in ' + left + 's';
@@ -421,6 +433,7 @@ export class DeckView {
         else if (a === 'stop') { if (isPlay) ctx.act(() => stop()); }
         else if (a === 'next') { if (isPlay) ctx.act(next); }
         else if (a === 'prev') { if (isPlay) ctx.act(prev); }
+        else if (a === 'mute') ctx.act(toggleMute);
         else if (a === 'shuffle') {
           if (player.shuffleLocked) ctx.toast('Music Assistant is choosing the tracks for this one');
           else { const on = !player.shuffle; if (on && this.open >= 0) this.spill(); ctx.act(() => setShuffle(on)); }
@@ -435,7 +448,19 @@ export class DeckView {
         ctx.act(() => isPlay ? jump(k) : play(this.items[this.open], k));
       }
     });
-    root.addEventListener('input', e => { if (e.target.matches('.dk-vol input')) setVolume(+e.target.value); });
+    root.addEventListener('input', e => { if (e.target.matches('.dk-vol input') && !irMode()) setVolume(+e.target.value); });
+    // the IR lever
+    const jog = () => {
+      const off = (+this.r.vol.value - 50) / 50, a = Math.abs(off);
+      if (a > 0.12) step(Math.sign(off));
+      this.jogT = setTimeout(jog, a > 0.12 ? 430 - 330 * a : 60);
+    };
+    root.addEventListener('pointerdown', e => {
+      if (!e.target.matches('.dk-vol input') || !irMode()) return;
+      ctx.touch(); clearTimeout(this.jogT); this.jogT = setTimeout(jog, 30);
+    });
+    const unjog = () => { if (!this.jogT) return; clearTimeout(this.jogT); this.jogT = 0; letGo(); this.r.vol.value = 50; };
+    addEventListener('pointerup', unjog); addEventListener('pointercancel', unjog); addEventListener('blur', unjog);
     // the rack scrolls sideways; a mouse can drag it
     const rack = this.r.rack;
     rack.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') this.drag = { x: e.clientX, left: rack.scrollLeft, moved: false }; });
