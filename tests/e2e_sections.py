@@ -129,6 +129,15 @@ async def main():
         cls = await pg.evaluate(f"document.querySelectorAll('{OPEN}.row')[1].className"); check('the playing episode is highlighted', 'now' in cls, cls)
         await pg.locator(OPEN + '[data-act=next]').click(); await pg.wait_for_timeout(600)
         sk = last('player_queues/seek'); check('forward button seeks 30 seconds on', sk and sk['position'] >= 30, sk)
+        # a show near the right end opens wholly on the screen (podcast spines are wide: fewer stay to its left)
+        await pg.locator('.shelf.active .book >> nth=6').click(); await pg.wait_for_timeout(1800)
+        fit = await pg.evaluate("(()=>{const sh=document.querySelector('.shelf.active'),r=sh.getBoundingClientRect(),o=sh.querySelector('.book.open').getBoundingClientRect();return [Math.round(o.left-r.left),Math.round(r.right-o.right),[...sh.querySelectorAll('.book:not(.open)')].filter(b=>{const x=b.getBoundingClientRect();return x.right<=o.left+1&&x.right>r.left+20}).length]})()")
+        check('a show opened near the right fits on the screen, with a show still to its left', fit[1] >= 0 and fit[2] >= 1, fit)
+        # (the mock has too few shows to scroll, so check where any show would be put: its right edge on the screen)
+        over = await pg.evaluate("(()=>{const v=MASS.views.get('podcasts'),W=v.root.clientWidth;return v.items.map((_,i)=>v.finalLeft(i,i)-v.openLeft(i)+1500+48-W).filter(d=>d>0)})()")
+        check('wherever a show is on the shelf, it opens wholly on the screen', over == [], over)
+        left = await pg.evaluate("(()=>{const v=MASS.views.get('podcasts');return v.items.map((_,i)=>v.finalLeft(i,i)-v.openLeft(i)).slice(1).every((d,j)=>d===v.items[j]._w+2)})()")
+        check('a show opens with one show to its left (podcast spines are wide)', left)
 
         # ---- audiobooks ----
         await pg.click('#modes button[data-m=audiobooks]'); await pg.wait_for_timeout(700)
