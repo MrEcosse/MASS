@@ -96,6 +96,7 @@ export class MABackend {
     this.initialQueue = q && q.available !== false ? q : null;
     this.setOnline(!!(q && q.available !== false && (!p || p.available)));
     if (p && typeof p.volume === 'number') player.volume = p.volume;
+    if (p) player.muted = !!p.muted;
   }
 
   // the players Music Assistant has that can play (each has a queue)
@@ -107,7 +108,7 @@ export class MABackend {
     this.players = queues.map(q => {
       const p = byId.get(q.queue_id) || {};
       return { id: q.queue_id, name: q.display_name || p.display_name || p.name || q.queue_id, available: q.available !== false && p.available !== false,
-        provider: p.provider || '', volume: typeof p.volume_level === 'number' ? p.volume_level : null };
+        provider: p.provider || '', volume: typeof p.volume_level === 'number' ? p.volume_level : null, muted: !!p.volume_muted };
     }).sort((a, b) => a.name.localeCompare(b.name));
     bus.emit('players');
     return queues;
@@ -134,8 +135,9 @@ export class MABackend {
     if (this.queueId !== id) return;
     this.online = null;
     this.setOnline(!!(q && q.available !== false && p.available));
-    if (typeof p.volume === 'number') applyVolume(p.volume);
+    applyVolume(p.volume, p.muted);
     if (q && this.online) this.applyQueue(q);
+    bus.emit('volume');   // this player's amp may be another kind
     bus.emit('status', { ok: true });
   }
   setOnline(on) {
@@ -346,6 +348,8 @@ export class MABackend {
     this.volTimer = setTimeout(() => this.cmd('players/cmd/volume_set', { player_id: this.queueId, volume_level: Math.round(v) })
       .catch(e => bus.emit('toast', e.message)), 120);
   }
+  // Music Assistant mutes the player itself, or (if it can't) turns it down to nothing and back
+  setMute(on) { return this.cmd('players/cmd/volume_mute', { player_id: this.queueId, muted: !!on }); }
 
   /* ---------- events ---------- */
   onEvent(m) {
@@ -356,6 +360,7 @@ export class MABackend {
         const avail = d.available !== false, name = d.display_name || d.name || p.name;
         if (p.available !== avail || p.name !== name) { p.available = avail; p.name = name; bus.emit('players'); }
         if (typeof d.volume_level === 'number') p.volume = d.volume_level;
+        if (typeof d.volume_muted === 'boolean') p.muted = d.volume_muted;
       } else if (m.event === 'player_added') this.loadPlayers().catch(() => {});
     } else if (m.event === 'player_removed' && m.object_id) {
       const n = this.players.length; this.players = this.players.filter(x => x.id !== m.object_id); if (this.players.length !== n) bus.emit('players');
@@ -370,7 +375,7 @@ export class MABackend {
     else if (m.event === 'queue_time_updated') applyTime(d);
     else if ((m.event === 'player_updated' || m.event === 'player_added') && d) {
       if (typeof d.available === 'boolean') this.setOnline(d.available);
-      applyVolume(d.volume_level);
+      applyVolume(d.volume_level, d.volume_muted);
     } else if (m.event === 'player_removed' || m.event === 'queue_removed') this.setOnline(false);
   }
 

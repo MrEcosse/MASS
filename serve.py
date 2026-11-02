@@ -8,6 +8,10 @@ setup page.
     python3 serve.py --reset-pin     remove the settings PIN (if it has been forgotten) and exit
     python3 serve.py --settings FILE keep the settings somewhere else (default: settings.json next to this file)
 
+If you choose "IR amp through Home Assistant" for a player, this server also keeps a Home Assistant address and token,
+and calls the volume up, volume down and mute entities you chose (scripts or buttons) when the display asks. It calls
+nothing else in Home Assistant, and the token never leaves this server: not to the display's browser, not to the phone.
+
 What other computers on the network can reach: only the phone setup page and its API, and the API only with
 the one-time code in the QR code the display shows (valid for 30 minutes from its last use). Everything else,
 including config.js and the settings with the Music Assistant token, is only served to this computer.
@@ -15,7 +19,8 @@ including config.js and the settings with the Music Assistant token, is only ser
 Files are sent with Cache-Control: no-cache, so after updating MASS the browser asks for newer files (an
 unchanged file costs a quick "not modified" reply) instead of showing a mix of new and old.
 """
-import argparse, functools, hashlib, http.server, ipaddress, json, os, pathlib, secrets, socket, threading, time
+import argparse, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, threading, time
+import urllib.error, urllib.request
 from urllib.parse import urlsplit, parse_qs
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -32,7 +37,12 @@ DEFAULTS = {
     'browseSeconds': 30,
     'radioPresets': None,                                # what the radio keys hold (set by the display)
     'pin': None,                                         # {'salt', 'hash'} when the settings are locked
+    'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
+    'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
 }
+# what an IR amp's volume up / down / mute can be: a script, or a button
+ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
+MAX_STEPS = 10
 
 
 class Store:
@@ -66,6 +76,7 @@ class Store:
     def for_display(self):
         d = {k: v for k, v in self.data.items() if k != 'pin'}
         d['pinSet'] = bool(self.data.get('pin'))
+        d['ha'] = {'server': self.data['ha'].get('server', ''), 'tokenSet': bool(self.data['ha'].get('token'))}   # the token stays here
         d['rev'] = self.rev
         d['configured'] = bool(self.data['ma'].get('server') and self.data['ma'].get('token'))
         return d
@@ -114,6 +125,33 @@ class Store:
             except (TypeError, ValueError): return 'Bad browse time'
             if not 5 <= b <= 600: return 'The browse time should be between 5 and 600 seconds'
             d['browseSeconds'] = b
+        if 'ha' in patch:
+            ha = patch['ha'] or {}
+            if 'server' in ha:
+                s = str(ha['server'] or '').strip().rstrip('/')
+                if s and not (s.startswith('http://') or s.startswith('https://')):
+                    return 'The Home Assistant address should start with http:// or https://'
+                if len(s) > 300: return 'That address is too long'
+                d['ha']['server'] = s
+            if 'token' in ha and (ha['token'] or ha.get('clear')):   # an empty token keeps the saved one
+                t = str(ha['token'] or '').strip()
+                if len(t) > 4096: return 'That token is too long'
+                d['ha']['token'] = t
+        if 'volume' in patch:
+            v = patch['volume']
+            if not isinstance(v, dict): return 'Bad volume settings'
+            out = {}
+            for pid, a in v.items():
+                if not isinstance(pid, str) or not isinstance(a, dict): return 'Bad volume settings'
+                if a.get('mode') != 'ir': continue                      # Music Assistant: nothing to keep
+                amp = {'mode': 'ir', 'steps': bool(a.get('steps'))}
+                for k in ('up', 'down', 'mute'):
+                    e = str(a.get(k) or '').strip()
+                    if e and not ENTITY.match(e): return f'"{e}" is not a script or button (like script.amp_volume_up)'
+                    amp[k] = e
+                if not amp['up'] or not amp['down']: return 'An IR amp needs a volume up and a volume down'
+                out[pid] = amp
+            d['volume'] = out
         if 'radioPresets' in patch and not from_phone:
             d['radioPresets'] = patch['radioPresets']
         if 'pin' in patch:
@@ -149,6 +187,46 @@ def pin_ok(saved, pin):
     return secrets.compare_digest(hash_pin(str(pin or ''), saved['salt'])['hash'], saved['hash'])
 
 
+class HAError(Exception): pass
+
+# Home Assistant is on the local network: never through a proxy
+_ha_open = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+
+def ha_request(ha, method, path, data=None, timeout=20):
+    if not ha.get('server') or not ha.get('token'): raise HAError('Home Assistant is not set up')
+    r = urllib.request.Request(ha['server'] + path, method=method, data=None if data is None else json.dumps(data).encode(),
+                               headers={'Authorization': 'Bearer ' + ha['token'], 'Content-Type': 'application/json'})
+    try:
+        with _ha_open(r, timeout=timeout) as resp: return json.loads(resp.read() or b'null')
+    except urllib.error.HTTPError as e:
+        if e.code == 401: raise HAError('Home Assistant refused the token')
+        if e.code == 400: raise HAError('Home Assistant could not run that (is the entity right?)')
+        raise HAError(f'Home Assistant said {e.code}')
+    except (urllib.error.URLError, OSError) as e:
+        raise HAError('Could not reach Home Assistant: ' + str(getattr(e, 'reason', e)))
+
+
+def ha_press(ha, entity, steps=1, by_steps=False):
+    """Run an IR amp's entity: a script is called directly (Home Assistant answers when it has finished, which keeps
+    the presses from piling up); a button is pressed. by_steps: the script repeats itself `steps` times."""
+    if not ENTITY.match(entity or ''): raise HAError('No entity set for that')
+    domain, name = entity.split('.', 1)
+    if domain == 'script':
+        if by_steps: return ha_request(ha, 'POST', f'/api/services/script/{name}', {'steps': steps})
+        for _ in range(steps): ha_request(ha, 'POST', f'/api/services/script/{name}', {})
+    else:
+        for _ in range(steps): ha_request(ha, 'POST', f'/api/services/{domain}/press', {'entity_id': entity})
+
+
+def ha_entities(ha):
+    """The scripts and buttons Home Assistant has, for the phone's lists."""
+    states = ha_request(ha, 'GET', '/api/states', timeout=10) or []
+    out = [{'id': x['entity_id'], 'name': (x.get('attributes') or {}).get('friendly_name') or x['entity_id']}
+           for x in states if isinstance(x, dict) and ENTITY.match(str(x.get('entity_id', '')))]
+    return sorted(out, key=lambda x: x['name'].lower())
+
+
 def lan_address():
     """This computer's address on the network, for the QR code (falls back to its .local name)."""
     try:
@@ -178,6 +256,7 @@ PRIVATE_FILES = ('settings.json', 'settings.tmp')
 class Handler(http.server.SimpleHTTPRequestHandler):
     store = None
     port = 8000
+    amp_lock = threading.Lock()     # one call to Home Assistant at a time
 
     def end_headers(self):
         if not getattr(self, '_api', False):
@@ -232,6 +311,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try: data = self.body()
         except Exception: return self.send_json({'error': 'Bad request'}, 400)
         s = self.store
+        if path in ('/api/amp', '/api/setup/amp'):    # these wait for Home Assistant, so not under the settings lock
+            if path == '/api/amp' and not self.local(): return self.refuse()
+            if path == '/api/setup/amp':
+                with s.lock: ok = s.check_code(self.code_from(q))
+                if not ok: return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
+            return self.amp(data)
         with s.lock:
             if path == '/api/setup':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
@@ -252,6 +337,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({'ok': pin_ok(s.data.get('pin'), data.get('pin'))})
         return self.send_json({'error': 'Not found'}, 404)
 
+    def amp(self, data):
+        """Volume up / down / mute on a player's IR amp: {'player', 'action': 'up'|'down'|'mute', 'steps'}"""
+        s = self.store
+        with s.lock:
+            ha = dict(s.data['ha']); amp = (s.data.get('volume') or {}).get(str(data.get('player') or ''))
+        action = data.get('action')
+        if not amp or action not in ('up', 'down', 'mute'): return self.send_json({'error': 'That player has no IR amp set up'}, 400)
+        if action == 'mute' and not amp.get('mute'): return self.send_json({'error': 'No mute is set up for this amp'}, 400)
+        try: steps = max(1, min(MAX_STEPS, int(data.get('steps') or 1)))
+        except (TypeError, ValueError): steps = 1
+        if action == 'mute': steps = 1
+        if not self.amp_lock.acquire(timeout=30): return self.send_json({'error': 'Home Assistant is busy'}, 503)
+        try: ha_press(ha, amp.get(action), steps, amp.get('steps') and action != 'mute')
+        except HAError as e: return self.send_json({'error': str(e)}, 502)
+        finally: self.amp_lock.release()
+        return self.send_json({'ok': True})
+
     def code_from(self, q):
         return (q.get('k') or [None])[0] or self.headers.get('X-Mass-Code')
 
@@ -261,10 +363,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path == '/api/setup':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
                 return self.send_json(s.for_phone())
-            if not self.local(): return self.refuse()
-            if path == '/api/settings': return self.send_json(s.for_display())
-            if path == '/api/rev': return self.send_json({'rev': s.rev})
-        return self.send_json({'error': 'Not found'}, 404)
+            if path == '/api/setup/ha':
+                if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
+                ha = dict(s.data['ha'])
+            elif not self.local(): return self.refuse()
+            elif path == '/api/settings': return self.send_json(s.for_display())
+            elif path == '/api/rev': return self.send_json({'rev': s.rev})
+            else: return self.send_json({'error': 'Not found'}, 404)
+        # /api/setup/ha: does Home Assistant answer, and which scripts and buttons does it have (outside the lock: it waits)
+        try: return self.send_json({'ok': True, 'entities': ha_entities(ha)})
+        except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
 
 
 def main():

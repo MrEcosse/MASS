@@ -97,3 +97,8 @@
 @keyframes pk-saved{50%{background:#ffb347;box-shadow:0 0 12px 4px rgba(255,170,60,.9)}}
 .pk:active{transform:translateY(6px);box-shadow:0 1px 0 #7d6e49,0 3px 6px rgba(0,0,0,.6)}
 .d-eye .qb{margin-left:14px;height:20px;font-size:12px;vertical-align:middle;transform:translateY(-1px)}
+/* muted (through Music Assistant): the dial dims. A press sent to an IR amp: the dial flickers */
+.d-glass{transition:filter .25s}
+.muted .d-glass{filter:brightness(.45) saturate(.6)}
+.muted .d-knob.kv em{color:#d0533b}
+.flick .d-glass{filter:brightness(1.35);transition:none}

@@ -135,3 +135,19 @@
 .ebrow .eyebrow{min-width:0;flex:0 1 auto}
 .qslot{flex:none;display:flex}
 .qslot:empty{display:none}
+/* volume: the speaker is the mute button; an IR amp gets - and + instead of the slider */
+.vol button{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:transparent;color:inherit;border:0;padding:0;cursor:pointer;
+  touch-action:none;-webkit-user-select:none;user-select:none}
+.vol button:active{background:#201c17}
+.vol .i-off{display:none}
+.vol.muted .i-on{display:none}
+.vol.muted .i-off{display:block}
+.vol.muted{color:#e0533d}
+.vol.muted input{opacity:.4}
+.vol.ir .i-on{display:none}
+.vol.ir .i-off{display:block}
+.vol.ir input{display:none}
+.vol.no-mute .v-mute{display:none}
+.vol:not(.ir) .v-step{display:none}
+.vol .v-step{width:64px;height:64px;border:2px solid #2a251f}
+.vol .v-step svg{width:28px;height:28px}

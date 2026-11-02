@@ -13,6 +13,7 @@ import { config, QP, loadSettings, reportToServer, settingsRev, saveSettings } f
 import { bus } from './bus.js';
 import { norm } from './util.js';
 import { player, attachBackend, stop } from './player.js';
+import { attachAmp } from './amp.js';
 import { DemoBackend } from './backend-demo.js';
 import { MABackend } from './backend-ma.js';
 import { SECTIONS, sectionForKind } from '../sections/index.js';
@@ -113,6 +114,7 @@ const itemsOf = kind => { const s = sectionForKind(kind); const v = s && views.g
 function makeBackend() {
   backend = config.demo ? DemoBackend : new MABackend(config);
   attachBackend(backend);
+  attachAmp(() => backend && backend.queueId);
   backend.items = itemsOf;
   ctx.backend = backend;
 }
@@ -306,6 +308,7 @@ bus.on('online', () => report());
 // sections and browse time take effect at once
 function applySettings() {
   buildModes();
+  bus.emit('volume');   // a player's amp may have changed between Music Assistant and IR
   if (active && !visible().includes(active)) { const first = visible()[0]; if (active) viewOf(active).deactivate(); active = null; setSection(first.id); }
   else if (active) document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === active.id));
 }
