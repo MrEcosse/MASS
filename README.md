@@ -1,5 +1,7 @@
 # MASS: Music Assistant Shelf Selector
 
+<p align="center"><img src="assets/mass-logo-wide.svg" alt="MASS logo"> </p>
+
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, built for a
 Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
@@ -36,7 +38,7 @@ MASS is digital produce from Beyond the Veg.
   from your phone shows up by itself, unless you're in the middle of browsing.
 - **Start-up:** the Beyond the Veg animation plays first, on its own so it runs smoothly, then MASS connects and loads
   the library behind the finished logo (with a line saying what it is doing) and fades into the shelf. Tap to skip it.
-- A browsed item that isn't played goes back after 30 seconds without a touch.
+- A browsed item that isn't played goes back after 30 seconds without a touch. This timing can be varied in settings.
 - **Player switched off?** The shelves still load. The status line (bottom right) shows the player as offline, and it comes
   back by itself when Music Assistant sees the player again.
 
