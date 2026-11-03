@@ -178,7 +178,7 @@ Options, Boot / Auto Login, Desktop Autologin).
 3. Start it at every boot: stop the server you started by hand (Ctrl+C), then run `~/mass/pi/install.sh` as the user the
    desktop logs in as (not with sudo). It runs the server as a user service (restarted if it stops; log with
    `journalctl --user -u mass`) and opens Chromium full screen when the desktop starts. Restart to see it.
-   It also starts the session without the wallpaper and panel, so you see black rather than the desktop before MASS appears.
+   It also makes the desktop plain black with no icons, so you see black rather than the wallpaper before MASS appears.
    `pi/install.sh --remove` takes it out again. (that brings the normal desktop back too) After a `git pull`, restart the server with
    `systemctl --user restart mass` and refresh the browser (F5).
 
