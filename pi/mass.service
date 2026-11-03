@@ -1,0 +1,12 @@
+# MASS's server, run as a user service (installed by pi/install.sh, which fills in the folder)
+[Unit]
+Description=MASS (Music Assistant Shelf Selector) server
+
+[Service]
+WorkingDirectory=@MASS_DIR@
+ExecStart=/usr/bin/python3 @MASS_DIR@/serve.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

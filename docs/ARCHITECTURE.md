@@ -176,7 +176,7 @@ planned:   pi/install.sh
 4. ~~Try radio, podcasts and audiobooks on a real server; add playlists.~~ Done.
 5. ~~Playlists and the cassette deck.~~ Done.
 6. Skins.
-7. Pi installer with optional Sendspin; ready-made image later.
+7. ~~Start at boot on the Pi (`pi/install.sh`: a user service for the server, Chromium full screen on login).~~ Done (3 Nov 2026). Still to do: optional Sendspin; ready-made image later.
 8. Later, not scheduled: wider 3840x1100 bar displays; a tablet layout (see Other screens).
 
 ## Open questions
