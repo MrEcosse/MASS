@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 
 /* ---------- bottom strip, messages ---------- */
-#strip{position:absolute;left:48px;right:48px;top:664px;height:44px;display:flex;align-items:center;justify-content:space-between}
+#strip{position:absolute;left:48px;right:48px;top:664px;height:44px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 #letters{display:flex}
 #letters button{width:36px;height:40px;border-radius:8px;font-family:var(--mono);font-size:18px;color:#6e675d}
 #letters button.on{color:var(--ink);background:#1d1914}
@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #letters button:active:not(:disabled){background:#2a241d}
 .np-eq{display:flex;gap:3px;align-items:flex-end;height:16px;flex:none}
 #nowpill{display:flex;align-items:center;gap:12px;height:44px;padding:0 20px 0 4px;border:1px solid var(--line);border-radius:22px;
-  max-width:640px;color:var(--ink);background:#14110e}
+  max-width:640px;color:var(--ink);background:#14110e;flex:0 1 auto;min-width:0}   /* takes what is left: the player's name never gets cut */
 #nowpill[hidden]{display:none}
 #nowpill img{width:36px;height:36px;border-radius:18px;object-fit:cover;flex:none;background:#222}
 .np-eq i{display:block;width:4px;height:4px;background:var(--ia,#f0a93e);border-radius:1px}
@@ -32,8 +32,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .np-eq i:nth-child(2){animation-delay:-.3s}
 .np-eq i:nth-child(3){animation-delay:-.6s}
 .np-txt{display:flex;gap:10px;min-width:0;align-items:baseline;white-space:nowrap}
-.np-t{font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;max-width:280px}
-.np-a{font-size:16px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.np-t{font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;max-width:280px;flex:0 1 auto}
+.np-a{font-size:16px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;max-width:240px;flex:0 20 auto}   /* the artist gives way before the title */
 #nowpill.here{border-color:var(--ia,#f0a93e)}
 #nowpill:active{background:#201c17}
 #status{font-family:var(--mono);font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:12px}
@@ -48,9 +48,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #toast.on{opacity:1}
 
 #modes{display:flex;padding:3px;border:1px solid var(--line);border-radius:22px;background:#14110e}
-#modes button{height:36px;padding:0 22px;border-radius:18px;font-family:var(--mono);font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+#modes button{height:36px;padding:0 17px;border-radius:18px;font-family:var(--mono);font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 #modes button.on{background:#2a241d;color:var(--ink)}
-#left{display:flex;align-items:center;gap:28px}
+#left{display:flex;align-items:center;gap:20px;flex:none}
 
 /* ---------- views: one is active at a time ---------- */
 .view{transition:opacity .35s}
@@ -106,6 +106,7 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
 #playerBtn,#statusText{white-space:nowrap}
 #status{flex:none}
+#playerBtn{max-width:260px;overflow:hidden;text-overflow:ellipsis}   /* a very long name gets an ellipsis, not the strip's edge */
 
 /* the menu by something held down (play now / play next / add to the queue) */
 #holdMenu{position:absolute;z-index:7;min-width:380px;padding:8px;border-radius:16px;background:#1b1713;border:1px solid #3a342d;

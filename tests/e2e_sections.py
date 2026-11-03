@@ -139,6 +139,15 @@ async def main():
         left = await pg.evaluate("(()=>{const v=MASS.views.get('podcasts');return v.items.map((_,i)=>v.finalLeft(i,i)-v.openLeft(i)).slice(1).every((d,j)=>d===v.items[j]._w+2)})()")
         check('a show opens with one show to its left (podcast spines are wide)', left)
 
+        # the bottom strip: a long player name and a long title in the now-playing pill both fit on the screen
+        fit = await pg.evaluate("""(()=>{
+          const $=q=>document.querySelector(q), pill=$('#nowpill');
+          $('#playerBtn').textContent='Living Room Speakers Upstairs With A Very Long Name';
+          pill.querySelector('.np-t').textContent='Redcar les adorables étoiles (prologue)'; pill.querySelector('.np-a').textContent='Christine and the Queens';
+          const st=$('#strip').getBoundingClientRect(), s=$('#status').getBoundingClientRect(), p=pill.getBoundingClientRect(), l=$('#left').getBoundingClientRect(), b=$('#playerBtn');
+          return {over: Math.round(s.right - st.right), gapPill: Math.round(s.left - p.right), gapLeft: Math.round(p.left - l.right), nameCut: b.scrollWidth > b.clientWidth, pillShown: !pill.hidden}
+        })()""")
+        check('the player name stays inside the strip beside a long now-playing title (and does not touch it)', fit['pillShown'] and fit['over'] <= 0 and fit['gapPill'] >= 10 and fit['gapLeft'] >= 10, fit)
         # ---- audiobooks ----
         await pg.click('#modes button[data-m=audiobooks]'); await pg.wait_for_timeout(700)
         s = await pg.evaluate(P); check('switching tab keeps the podcast playing', s['kind'] == 'podcast' and s['playing'], s)
