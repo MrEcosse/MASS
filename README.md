@@ -181,6 +181,11 @@ Options, Boot / Auto Login, Desktop Autologin).
    `pi/install.sh --remove` takes it out again. After a `git pull`, restart the server with
    `systemctl --user restart mass` and refresh the browser (F5).
 
+**The first minute or two.** A few seconds after MASS starts it works through the whole library quietly in the
+background: it picks each album's colours from its artwork (kept in the browser, so later starts skip this) and fits
+every spine's text. Until it has finished, jumping to a distant letter can show a spine in its plain colours for a moment.
+The Pi stays usable meanwhile.
+
 On an ordinary 16:9 screen MASS still works: the 2560x720 layout is scaled to the screen's width, with black above and
 below. A mouse works in place of touch (drag the shelf, hold the gear and radio keys with the button down).
 
@@ -219,6 +224,7 @@ python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing butto
 python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
 python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
 python3 tests/e2e_playlists.py 8097   # the cassette deck
+python3 tests/e2e_warmup.py 8097      # the background colours and text fitting, the kept colours, long jumps along the shelf
 python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):

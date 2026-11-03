@@ -78,6 +78,42 @@ export function loadPalette(url) {
   });
 }
 
+// colours taken from artwork are kept in the browser, so spines come up in their final colours at the next start
+// (and need no artwork requests). Keyed by the artwork's own path, which doesn't change when the library is rescanned.
+const PAL_KEY = 'mass.pal.1', PAL_MAX = 6000;
+let palCache = null, palDirty = false, palSaveT = 0;
+const palStore = () => {
+  if (!palCache) { try { palCache = JSON.parse(localStorage.getItem(PAL_KEY)) || {}; } catch (e) { palCache = {}; } }
+  return palCache;
+};
+export const palKey = a => { const i = a && a.image; return i ? (i.path ? (i.provider || '') + '|' + i.path : i.proxy_id || null) : null; };
+export function cachedPalette(key) { const v = key && palStore()[key]; return v ? v.split(',') : null; }
+export function rememberPalette(key, pal) {
+  if (!key || !pal) return;
+  palStore()[key] = pal.join(','); palDirty = true;
+  clearTimeout(palSaveT);
+  palSaveT = setTimeout(() => {
+    palDirty = false;
+    try {
+      const keys = Object.keys(palCache);
+      if (keys.length > PAL_MAX) for (const k of keys.slice(0, keys.length - PAL_MAX + 500)) delete palCache[k];   // oldest first
+      localStorage.setItem(PAL_KEY, JSON.stringify(palCache));
+    } catch (e) { /* storage full or off: the colours are found again next time */ }
+  }, 3000);
+}
+
+// the typefaces the spines use, loaded before any text is measured against them
+const SPINE_FONTS = new Set([...FONTS.map(f => f[0].split(',')[0]), "'Barlow Condensed'"].map(n => n.replace(/['"]/g, '')));
+let fontsP = null;
+export function spineFontsReady() {
+  if (!fontsP) {
+    const fs = document.fonts;
+    fontsP = fs ? Promise.all([...fs].filter(f => SPINE_FONTS.has(String(f.family).replace(/['"]/g, ''))).map(f => f.load().catch(() => {})))
+      .then(() => fs.ready).catch(() => {}) : Promise.resolve();
+  }
+  return fontsP;
+}
+
 // the symbol at the top of a spine: the genre family's, or nothing when the genre isn't known
 // (an abstract shape would look like a genre it isn't)
 export const glyphOf = a => a.family ? a.family.glyph : '';
