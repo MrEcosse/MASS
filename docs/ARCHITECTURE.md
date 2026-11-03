@@ -130,7 +130,19 @@ Two stages:
 
 1. **Installer script (first).** User flashes Raspberry Pi OS with Raspberry Pi Imager (which already sets Wi-Fi, hostname and user), then runs one command. It installs the MASS files and local server as a service, sets up the Chromium kiosk to start at boot, sets the 2560x720 display mode and screen blanking, and optionally installs Sendspin. On first boot the display shows the QR-code setup.
 2. **Ready-made image (later).** Build with `rpi-image-gen`, publish through a custom Raspberry Pi Imager repository (users point Imager at our repository URL, Imager's Wi-Fi/hostname options work if the image uses cloud-init), and possibly apply for listing in Imager's community section.
-3. **Updates:** an "update available" notice in settings, pulling tagged releases from GitHub.
+3. **Updates (agreed 3 Nov 2026, optional for users).** Needs the repo public with proper GitHub releases.
+   - *Check:* `serve.py` asks GitHub for the latest release about once a day, behind a "Check for updates" setting (it is the
+     one thing besides Music Assistant MASS would talk to, so the README says so). A newer one shows a dot on the gear and
+     "MASS 0.6 is available" with what changed. Nothing else happens on its own.
+   - *Update on a tap* (behind the PIN if set; also on the phone setup page): download the release over HTTPS, check its
+     checksum (signed releases later), unpack beside the running one (`releases/0.6`), switch a `current` link, restart the
+     service; the display reloads through `/api/rev`. Offer "after this track" or "now".
+   - *Safety:* if the new version doesn't answer within a minute or so, switch back by itself; keep the previous version for
+     a "Go back" button; `settings.json` lives outside the code folders so an update never touches it. A `git clone` install
+     uses the same button, fetching the release tag.
+   - *The image itself:* a cut-down Raspberry Pi OS with Chromium in a minimal kiosk compositor (`cage` or a stripped labwc,
+     so there is no desktop at all), MASS in `/opt/mass`, auto-login, display mode and blanking set, Sendspin optional,
+     automatic security updates on. Built in a GitHub Action as a `.img.xz` per release.
 
 ## Other screens (roadmap, not scheduled)
 
