@@ -105,6 +105,7 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 #splash p.on{opacity:1}
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
 #playerBtn,#statusText{white-space:nowrap}
+#statusText:empty{display:none}
 #status{flex:none}
 #playerBtn{max-width:260px;overflow:hidden;text-overflow:ellipsis}   /* a very long name gets an ellipsis, not the strip's edge */
 

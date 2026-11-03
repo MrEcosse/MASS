@@ -68,8 +68,8 @@ function showMsg(title, body) { msgEl.innerHTML = `<div><b></b><span></span></di
 function hideMsg() { msgEl.classList.remove('on'); }
 let toastTimer = 0;
 function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 3500); }
-let statusText = '';
-function setStatus(ok, text) { $('status').classList.toggle('bad', !ok); if (text) statusText = text; $('statusText').textContent = ok ? statusText : text; }
+// the strip says nothing beside the player's name unless something is wrong (a connection problem)
+function setStatus(ok, text) { $('status').classList.toggle('bad', !ok); $('statusText').textContent = text || ''; }
 function setGlow(colour) { if (colour) { stage.style.setProperty('--glow', colour); glow.classList.add('on'); } else glow.classList.remove('on'); }
 function act(fn) { return Promise.resolve().then(fn).catch(e => toast(String(e && e.message || e))).finally(renderAll); }
 
@@ -137,7 +137,7 @@ function showStatus() {
   const btn = $('playerBtn');
   btn.textContent = backend.label;
   btn.classList.toggle('one', !(backend.allowed && backend.allowed().length > 1));
-  setStatus(player.online, viewOf(active).count + ' ' + active.noun);
+  setStatus(player.online);
 }
 const pick = $('playerPick');
 function showPicker() {
