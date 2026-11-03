@@ -1,0 +1,10 @@
+#!/bin/bash
+# Opens MASS full screen in Chromium, once MASS's server answers (it starts at the same time as the desktop).
+#   MASS_URL=http://127.0.0.1:8000/ pi/mass-kiosk.sh      another address, if serve.py uses another port
+URL="${MASS_URL:-http://127.0.0.1:8000/}"
+for _ in $(seq 60); do curl -fs -o /dev/null "$URL" && break; sleep 1; done
+BROWSER="$(command -v chromium || command -v chromium-browser)"
+# --password-store=basic: no keyring password to type at every boot (MASS keeps nothing in the browser's passwords)
+# the two crash flags: no "Restore pages?" bubble after the power was pulled
+exec "$BROWSER" --kiosk --noerrdialogs --disable-infobars --no-first-run --password-store=basic \
+  --disable-session-crashed-bubble --hide-crash-restore-bubble "$URL"

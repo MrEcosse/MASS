@@ -165,13 +165,19 @@ add, edit or delete anything in your library, and it doesn't change any Music As
 and which scripts to use, which players it may use, your choices from the settings, the
 radio preset keys and the PIN's hash. Nothing is sent anywhere else.
 
-## Setup on the Pi (manual for now; an installer is planned)
+## Setup on the Pi
+Use Raspberry Pi OS with the desktop (64-bit), set to log in to the desktop automatically (`sudo raspi-config`, System
+Options, Boot / Auto Login, Desktop Autologin).
 1. Copy the folder to the Pi, e.g. `~/mass` (`git clone` keeps it easy to update).
-2. Start MASS's server: `python3 ~/mass/serve.py`
-3. Open it full screen: `chromium --kiosk --noerrdialogs --disable-infobars http://localhost:8000`
-   (`chromium-browser` on older Raspberry Pi OS). The first time, scan the QR code with your phone (see
-   [Connect to Music Assistant](#connect-to-music-assistant)).
-4. Run steps 2 and 3 at boot (a systemd service for the server, an autostart entry for Chromium).
+2. Try it by hand: `python3 ~/mass/serve.py`, and in another terminal
+   `chromium --password-store=basic http://127.0.0.1:8000` (`chromium-browser` on older Raspberry Pi OS). The first
+   time, scan the QR code with your phone (see [Connect to Music Assistant](#connect-to-music-assistant)).
+   `--password-store=basic` stops Chromium asking for a keyring password, which MASS doesn't need.
+3. Start it at every boot: stop the server you started by hand (Ctrl+C), then run `~/mass/pi/install.sh` as the user the
+   desktop logs in as (not with sudo). It runs the server as a user service (restarted if it stops; log with
+   `journalctl --user -u mass`) and opens Chromium full screen when the desktop starts. Restart to see it.
+   `pi/install.sh --remove` takes it out again. After a `git pull`, restart the server with
+   `systemctl --user restart mass` and refresh the browser (F5).
 
 On an ordinary 16:9 screen MASS still works: the 2560x720 layout is scaled to the screen's width, with black above and
 below. A mouse works in place of touch (drag the shelf, hold the gear and radio keys with the button down).
@@ -199,6 +205,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 | `styles/` | The stage, bottom strip and messages |
 | `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers) |
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
+| `pi/` | Start at boot on a Raspberry Pi: `install.sh`, the server's service file and the full-screen Chromium script |
 | `tests/` | A mock Music Assistant server, a pretend Home Assistant, and end-to-end tests |
 
 ## Tests

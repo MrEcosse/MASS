@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=MASS
+Comment=MASS full screen
+Exec=@MASS_DIR@/pi/mass-kiosk.sh
