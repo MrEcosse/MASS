@@ -7,11 +7,12 @@ import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, n
 import { onHold, wasHeld } from './hold.js';
 import { irMode, hasIrMute, ramp, toggleMute } from '../core/amp.js';
 import { serviceOf, isOwnSource, tierBadge } from '../core/sources.js';
-import { styleItem, stageAccent, loadPalette, glyphOf, discOf } from './look.js';
+import { styleItem, stageAccent, loadPalette, glyphOf, discOf, spineFontsReady, cachedPalette, rememberPalette, palKey } from './look.js';
 import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
 
 const SW = 50, GAP = 2, PAD = 48, OPEN_W = 1500;
+const GLIDE = 1500;   // the longest stretch of shelf that slides past when jumping a long way
 const SPINES_LEFT = 4, LEFT_ROOM = 300;   // spines left showing to the left of an open item, and the most room they take
 const ICON = {
   play: '<svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
@@ -33,7 +34,8 @@ export class ShelfView {
     this.items = []; this.books = []; this.index = new Map();
     this.open = -1; this.children = []; this.el = null; this.anim = 0;
     this.drag = null; this.suppressClick = false; this.seekT = 0;
-    this.palQueue = []; this.palActive = 0; this.activeL = '';
+    this.palQueue = []; this.palBg = []; this.palActive = 0; this.activeL = '';
+    this.fitNow = []; this.fitBg = []; this.fitT = 0;
 
     this.root = document.createElement('div');
     this.root.className = 'shelf view'; this.root.setAttribute('aria-label', section.label);
@@ -55,6 +57,8 @@ export class ShelfView {
     const sec = this.section;
     this.groupSets(items);
     items.forEach(a => { styleItem(a); this.skin.restyle?.(a); a._sort = sec.sort(a); a._letter = letterOf(sec.letter(a)); });
+    // colours found at an earlier start
+    items.forEach(a => { if (a.palDone) return; const p = cachedPalette(palKey(a)); if (p) for (const m of a._set || [a]) { m.pal = p; m.palDone = true; } });
     items.sort((x, y) => x._sort.localeCompare(y._sort));
     items.forEach((a, i) => { a.cat = a._set && a._set[0] !== a ? '' : this.skin.catalogue(a, i); a._w = Math.round(this.skin.spineWidth ? this.skin.spineWidth(a) : SW);
       a._h = this.skin.spineHeight ? Math.round(this.skin.spineHeight(a)) : 0; });
@@ -71,6 +75,7 @@ export class ShelfView {
     this.index = new Map(items.map((a, i) => [a.key, i]));
     this.build(); this.buildLetters(); this.updateLetter();
     if (this.skin.tag) this.loadCounts();
+    this.warmUp();
   }
   // albums released as several discs ("Title (Disc 1)", "Title (Disc 2)") share one spine design and colours
   groupSets(items) {
@@ -154,17 +159,34 @@ export class ShelfView {
 
   // colours from real artwork, loaded lazily for spines near the viewport
   wantPalette(i) {
-    const a = this.items[i]; if (!a || a.palDone || !a.image) return;
-    a.palDone = true; this.palQueue.push(i); this.pumpPalettes();
+    const a = this.items[i]; if (!a || a.palDone || a._palAsked || !a.image) return;
+    a._palAsked = true; this.palQueue.push(i); this.pumpPalettes();
+  }
+  // Behind the scenes, once the shelf is up: the rest of the library's colours (a few at a time, gently) and the
+  // text fitting, so that jumping to a far letter finds spines already finished instead of working them out then.
+  // Colours are kept in the browser (look.js), so this is only slow the first time.
+  warmUp() {
+    this.palBg = this.items.map((a, i) => i).filter(i => this.items[i].image && !this.items[i].palDone);
+    this.fitBg = this.skin.tile ? [] : this.items.map((a, i) => i);
+    this.warmed = false; clearTimeout(this.warmT);
+    this.warmT = setTimeout(() => { this.warmed = true; this.pumpPalettes(); this.pumpFit(); }, 4000);
   }
   pumpPalettes() {
-    while (this.palActive < 3 && this.palQueue.length) {
-      const i = this.palQueue.shift(), a = this.items[i]; this.palActive++;
+    const MAX = 3;
+    while (this.palActive < MAX) {
+      let i = this.palQueue.shift(), bg = false;
+      if (i == null) {   // nothing is asked for: carry on with the rest of the library, two at a time
+        if (this.palActive >= 2 || !this.palBg.length) break;
+        i = this.palBg.shift(); bg = true;
+      }
+      const a = this.items[i]; if (!a || a.palDone) continue;
+      a._palAsked = true; this.palActive++;
       loadPalette(this.ctx.backend.imageURL(a, 64)).then(p => {
         if (!p) return;
+        rememberPalette(palKey(a), p);
         for (const m of a._set || [a]) { m.pal = p; m.palDone = true; const k = this.index.get(m.key); if (k != null) this.setColors(k); }
       })
-        .finally(() => { this.palActive--; this.pumpPalettes(); });
+        .finally(() => { this.palActive--; if (bg) setTimeout(() => this.pumpPalettes(), 100); else this.pumpPalettes(); });
     }
   }
 
@@ -172,30 +194,76 @@ export class ShelfView {
   // A title that is too long for its spine would end in '...'. Once the fonts have loaded, measure it and,
   // step by step: set the type smaller (down to a size that is still readable), try a narrow typeface,
   // put artist and title on separate lines, then let the title run onto a second line.
+  // spines on screen (or just off it) first; all the others in the background (4 seconds after the shelf is built)
   wantFit(i) {
-    const a = this.items[i], b = this.books[i];
-    if (!a || !b || this.skin.tile || b._fitted) return;
-    b._fitted = true;
-    // measure with the real fonts: the spine's own, and the narrow one the fitter may switch to
-    if (!this.fontsReady) {
-      const f = document.fonts;
-      this.fontsReady = f ? Promise.all([f.load("500 20px 'Barlow Condensed'"), f.load("700 20px 'Barlow Condensed'")]).then(() => f.ready).catch(() => {}) : Promise.resolve();
-    }
-    this.fontsReady.then(() => this.fitSpine(i));
+    const b = this.books[i];
+    if (!b || this.skin.tile || b._fitted) return;
+    if (!b._fitQ) { b._fitQ = true; this.fitNow.push(i); }
+    this.pumpFit();
   }
-  fitSpine(i) {
-    const a = this.items[i], b = this.books[i]; if (!a || !b) return;
+  // Fitting is time-sliced: a few milliseconds of work a frame, so the screen never freezes (a jump to a far letter
+  // used to fit a hundred spines in one go, which took seconds on a Raspberry Pi). Only while the view is shown:
+  // text in a hidden view can't be measured.
+  pumpFit() {
+    if (this.fitT || !this.root.classList.contains('active') || !(this.fitNow.length || this.fitBg.length)) return;
+    if (!this.warmed && !this.fitNow.length) return;    // the background work waits for its turn (warmUp)
+    spineFontsReady().then(() => {
+      if (this.fitT) return;
+      const run = () => {
+        this.fitT = 0;
+        if (!this.root.classList.contains('active')) return;
+        const t0 = performance.now(); let n = 0;
+        while ((this.fitNow.length || this.fitBg.length) && (n === 0 || performance.now() - t0 < 6)) { this.fitOne(this.fitNow.length ? this.fitNow.shift() : this.fitBg.shift()); n++; }
+        if (this.fitNow.length || this.fitBg.length) this.fitT = this.fitNow.length ? requestAnimationFrame(run) : setTimeout(run, 30);
+      };
+      this.fitT = setTimeout(run, 0);
+    });
+  }
+  // Fit one spine, even when it is off screen (switched off for speed). It is measured on a copy in a hidden
+  // one-spine shelf and the fitted spine put back: measuring in place means a layout of the whole shelf each time.
+  fitOne(i) {
+    const b = this.books[i], sp = b && b.querySelector('.spine');
+    if (!sp || b._fitted || b.classList.contains('open')) return;
+    b._fitted = true;
+    const g = document.createElement('div'); g.className = 'book'; g.style.cssText = b.style.cssText;
+    g.appendChild(sp.cloneNode(true));
+    this.sandbox().appendChild(g);
+    try { this.fitSpine(i, g); b.querySelector('.spine').replaceWith(g.querySelector('.spine')); }
+    finally { g.remove(); }
+  }
+  sandbox() {
+    if (!this._sb) {
+      const e = this._sb = document.createElement('div');
+      e.className = this.root.className.replace(/\bactive\b/, '') + ' active';   // the same skin, so a spine measures the same
+      e.style.cssText = this.root.style.cssText + ';left:-30000px;top:0;right:auto;width:700px;height:700px;contain:strict;padding:0;visibility:hidden;pointer-events:none;overflow:hidden;transition:none';
+      e.setAttribute('aria-hidden', 'true');
+      this.ctx.stage.appendChild(e);
+    }
+    return this._sb;
+  }
+  fitSpine(i, b = this.books[i]) {
+    const a = this.items[i]; if (!a || !b) return;
     let sp = b.querySelector('.spine'); if (!sp || b.classList.contains('open')) return;
     const texts = () => [...sp.querySelectorAll('.s-txt>div,.s-t,.s-a')];
     const over = el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
     const tooLong = () => texts().some(over);
     if (!tooLong()) return;
     const MIN = 12, start = parseFloat(sp.style.fontSize) || 16;
+    // the largest size, in half pixels from `max` down to `min`, at which nothing overflows (a binary search: fewer
+    // measurements than trying each size in turn); leaves the smallest size when even that is too big
+    const largest = (el, max, min, bad) => {
+      if (max < min) return !bad();
+      el.style.fontSize = min + 'px'; if (bad()) return false;
+      el.style.fontSize = max + 'px'; if (!bad()) return true;
+      let lo = Math.ceil(min * 2), hi = Math.floor(max * 2) + 1;     // lo fits, hi doesn't
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; el.style.fontSize = m / 2 + 'px'; if (bad()) hi = m; else lo = m; }
+      el.style.fontSize = lo / 2 + 'px'; return true;
+    };
     const shrink = () => {
       // the main text first; v2's small artist line has its own size
-      for (let fs = start; fs >= MIN && tooLong(); fs -= 0.5) sp.style.fontSize = fs + 'px';
+      largest(sp, start, MIN, tooLong);
       const sa = sp.querySelector('.s-a');
-      if (sa && over(sa)) { let f = parseFloat(getComputedStyle(sa).fontSize); while (f > 9.5 && over(sa)) { f -= 0.5; sa.style.fontSize = f + 'px'; } }
+      if (sa && over(sa)) largest(sa, parseFloat(getComputedStyle(sa).fontSize), 9.5, () => over(sa));
       return !tooLong();
     };
     if (shrink()) return;
@@ -207,7 +275,7 @@ export class ShelfView {
       const v = a.v; a.v = 1; const html = this.spineHTML(a); a.v = v;
       sp.outerHTML = html; sp = b.querySelector('.spine');
       sp.style.fontFamily = "'Barlow Condensed','Oswald','Arial Narrow',sans-serif";
-      for (let fs = parseFloat(sp.style.fontSize) || 16; fs >= MIN && tooLong(); fs -= 0.5) sp.style.fontSize = fs + 'px';
+      largest(sp, parseFloat(sp.style.fontSize) || 16, MIN, tooLong);
       if (!tooLong()) return;
     }
     // last: the title may take two lines
@@ -286,13 +354,19 @@ export class ShelfView {
     this.root.classList.add('active'); this.lettersEl.classList.add('active');
     this.ctx.setGlow(this.open >= 0 ? stageAccent(this.items[this.open].pal) : null);
     this.render();
+    this.pumpFit();   // work that waited while this view was hidden
   }
   glow(c) { if (this.root.classList.contains('active')) this.ctx.setGlow(c); }
   deactivate() { this.root.classList.remove('active'); this.lettersEl.classList.remove('active'); }
 
   /* ---------- opening / closing ---------- */
   scrollToX(x, ms = 950) {
-    cancelAnimationFrame(this.anim); const el = this.root, sx = el.scrollLeft, t0 = performance.now();
+    cancelAnimationFrame(this.anim); const el = this.root;
+    // a long way: jump to just short of it and glide the last stretch. Gliding all the way would draw every spine
+    // on the way past, which a Raspberry Pi can't do in time: the screen freezes for seconds
+    const far = x - el.scrollLeft;
+    if (Math.abs(far) > GLIDE) el.scrollLeft = x - Math.sign(far) * GLIDE;
+    const sx = el.scrollLeft, t0 = performance.now();
     const step = now => { const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
       el.scrollLeft = sx + (x - sx) * e; if (p < 1) this.anim = requestAnimationFrame(step); };
     this.anim = requestAnimationFrame(step);

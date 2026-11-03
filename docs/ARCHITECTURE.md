@@ -84,6 +84,18 @@ Built (30 Oct 2026), in two parts:
 - **Upgrading:** a `config.js` from before, and radio keys kept in the browser, are moved into `settings.json` the first
   time. Started without `serve.py`, MASS still runs from `config.js`, with settings read-only.
 
+### Speed on a Pi (3 Nov 2026)
+Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jumping from A to S froze the screen for 3 to
+4 seconds. Causes and fixes:
+- **Gliding past every spine on the way** drew hundreds of spines in one animation. A long jump now goes straight to
+  1500px short of the destination and glides the rest (`GLIDE` in `views/shelf.js`).
+- **Fitting the text of a hundred spines at once** forced a layout per measurement. Now each spine is measured once, in a hidden
+  one-spine shelf (measuring in place re-laid out the whole shelf each time), with a binary search for the size, a few
+  milliseconds a frame, spines on screen first and the rest in the background from 4 seconds after start.
+- **Colours from artwork** are kept in `localStorage` (`mass.pal.1`, keyed by the artwork's provider and path), applied
+  before the first draw, and the rest of the library is worked out two at a time in the background.
+- Result at 4x slower: worst frame about 0.3 s (was several seconds) and spines are already finished when you arrive. Still to do: measure on the real Pi.
+
 ### Volume (done 2 Nov 2026)
 - **Through Music Assistant** (the default): volume and mute are Music Assistant's (`players/cmd/volume_set`,
   `players/cmd/volume_mute`, and `volume_level` / `volume_muted` from player events). An amp Home Assistant controls
