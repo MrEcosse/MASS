@@ -8,6 +8,12 @@ audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
 MASS is digital produce from Beyond the Veg.
 
+**The shelf is the point.** MASS shows what you already have: the albums, playlists, podcasts, audiobooks and radio stations
+saved in your Music Assistant library, laid out so they are easy to browse and pick from, like a shelf at home. It is not
+a tool for searching, discovering or saving music. Your music service's own app, or Music Assistant itself, does those
+better. Add something to your library there and it appears on the shelf. Some things arrive by themselves, such as new
+episodes of a podcast you subscribe to.
+
 > Status (30 Oct 2026): early, but in daily use. Albums, playlists (the cassette deck), podcasts, audiobooks and
 > radio all work with a real Music Assistant server. Settings are set up from a phone (QR code) and on the display, and there is
 > no Pi installer.
@@ -41,6 +47,22 @@ MASS is digital produce from Beyond the Veg.
 - A browsed item that isn't played goes back after 30 seconds without a touch. This timing can be varied in settings.
 - **Player switched off?** The shelves still load. The status line (bottom right) shows the player as offline, and it comes
   back by itself when Music Assistant sees the player again.
+
+## How MASS works with Music Assistant
+MASS is a front end and nothing more. It has no music of its own, plays no audio and talks to no music service. Everything goes
+through your Music Assistant server: the library it shows is Music Assistant's library, playing something asks Music Assistant
+to play it, and the player, queue, shuffle and volume are Music Assistant's. The one exception is an IR-controlled amp, which
+MASS can press buttons on through Home Assistant (see [Volume, mute and amplifiers](#volume-mute-and-amplifiers)).
+
+So MASS can only do what Music Assistant does:
+- If something can't be played in Music Assistant (a service not linked, an expired login, a track not available in your
+  country), it can't be played from MASS either.
+- If Music Assistant, a music service or your network is slow, or audio drops out, the same happens in MASS. A slow
+  service makes lists slow to open, and audio problems between Music Assistant and a speaker never pass through MASS. Look
+  at Music Assistant first. If its own interface has the same problem, it isn't MASS.
+- Album details, artwork, audio quality and podcast episodes come from Music Assistant, which gets them from the
+  services. If they are wrong or missing in Music Assistant, they are wrong or missing in MASS.
+- When Music Assistant is out of reach, MASS says so in the bottom strip and reconnects by itself when it's back.
 
 ## Try it on a PC
 MASS is a set of plain files with no build step, but browsers only run its modules over http, so serve the folder
