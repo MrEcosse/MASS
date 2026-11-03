@@ -14,9 +14,9 @@ a tool for searching, discovering or saving music. Your music service's own app,
 better. Add something to your library there and it appears on the shelf. Some things arrive by themselves, such as new
 episodes of a podcast you subscribe to.
 
-> Status (30 Oct 2026): early, but in daily use. Albums, playlists (the cassette deck), podcasts, audiobooks and
-> radio all work with a real Music Assistant server. Settings are set up from a phone (QR code) and on the display, and there is
-> no Pi installer.
+> Status (3 Nov 2026): early, but in daily use on a Raspberry Pi 5. Albums, playlists (the cassette deck), podcasts,
+> audiobooks and radio all work with a real Music Assistant server. Settings are set up from a phone (QR code) and on the
+> display, and `pi/install.sh` starts MASS full screen at boot. There is no ready-made Pi image yet.
 
 ## What it does
 - **Album spines** end in a colour bar for each source the album is on (light blue Music Assistant, green Spotify, grey

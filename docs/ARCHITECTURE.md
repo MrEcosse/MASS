@@ -1,7 +1,8 @@
 # MASS architecture review and proposed structure
 
-Status: 2 Nov 2026. The restructure, the cassettes (playlists), the settings (phone setup and display) and volume
-(mute, and IR amps through Home Assistant) are done; grouping, more skins and the Pi installer are not.
+Status: 3 Nov 2026. The restructure, the cassettes (playlists), the settings (phone setup and display), volume
+(mute, and IR amps through Home Assistant) and starting at boot on a Pi (`pi/install.sh`, in daily use on a Pi 5) are done;
+grouping, more skins and a ready-made Pi image are not.
 
 ## Where it is now
 
