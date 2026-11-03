@@ -264,5 +264,5 @@ Restart the mock between runs (it keeps its playback state).
 Tested in desktop Chromium against the mock server, which follows the message shapes of the Music Assistant
 client and server (login, paged summary listings, album tracks, podcast episodes, audiobook chapters and resume,
 radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
-service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server (30 Oct 2026).
-Not yet tested: a Pi; a touch panel.
+service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
+Not yet tested: a touch panel.
