@@ -2,7 +2,7 @@
 // It has the same methods as the Music Assistant backend.
 
 import { hash, rng, pick } from './util.js';
-import { config } from './config.js';
+import { config, QP } from './config.js';
 import { bus } from './bus.js';
 import { player, childDuration, chapterAt, clear } from './player.js';
 import { familyOf } from './genres.js';
@@ -110,7 +110,34 @@ export const DemoBackend = {
   async setVolume() {},
   async setMute() {},
   start() {},
+  // party mode in the demo (?demo&party): a made-up party whose songs come from the demo albums, with some
+  // asked for by guests. Every song lasts 40 seconds (divided by ?speed) so the jukebox changes records often.
+  async partyState() {
+    if (!QP.has('party')) return null;
+    return { on: true, url: location.origin + '/?join=DEMO-PARTY', playerId: 'demo', playerName: 'Living room (demo)',
+      config: { party_name: 'Saturday Night Social', qr_text: 'Add a song from your phone', request_badge_color: '#2f8f5b', boost_badge_color: '#e8812a', mode: 'venue' } };
+  },
+  async partyQueue(id, n) {
+    const songs = demoParty(), per = 40 / config.speed, t = (Date.now() - PARTY_T0) / 1000, k = Math.floor(t / per);
+    const at = i => { const x = songs[i % songs.length]; return { ...x, id: x.id + ':' + i, dur: x.dur }; };
+    if (!partyTimer) { partyTimer = setTimeout(function again() { bus.emit('party-event', {}); partyTimer = setTimeout(again, per * 1000); }, (per - (t % per)) * 1000 + 50); }
+    const now = at(k);
+    // the song plays at its real pace on screen: elapsed is scaled to its length
+    return { now, next: Array.from({ length: n }, (_, j) => at(k + 1 + j)), playing: true, elapsed: (t % per) / per * now.dur, rate: now.dur / per };
+  },
 };
+const PARTY_T0 = Date.now();
+let partyList = null, partyTimer = 0;
+function demoParty() {
+  if (partyList) return partyList;
+  const r = rng(hash('party')), all = albums();
+  partyList = Array.from({ length: 30 }, (_, i) => {
+    const a = pick(r, all), t = pick(r, a.children), g = r();
+    return { id: 'demo-party-' + i, title: t.title, artist: a.artist, album: a.title, year: a.year, image: null, url: null, dur: t.dur,
+      guest: g < .45, boosted: g < .12 };
+  });
+  return partyList;
+}
 
 function go(dir) {
   const n = player.index + dir;

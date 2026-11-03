@@ -111,6 +111,21 @@ Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jump
   amp the slider is a spring-loaded lever (rate by distance from the middle). Radio: tap the volume knob = mute (the
   dial dims); with an IR amp the knob turns endlessly, one step per 15°, and the dial flickers per step.
 
+### Party mode (done 3 Nov 2026)
+- **Source:** Music Assistant's Party plugin (`music_assistant/providers/party`). `party/url` gives the guests' join link
+  (None while guest access is off), `party/player` the party's queue, `party/config` its name, QR text, badge colours and
+  mode. Queue items carry `extra_attributes.party_guest` / `party_boosted`. An unknown command means no plugin.
+- **On / off:** `core/party.js` asks every 30 s (`?partyCheck=`). On = guest access on (and the display's `party` setting,
+  on by default). The party's queue is followed through its own queue events (`backend.watchParty`), so the display's own
+  player isn't changed.
+- **Lock:** while on, `body[data-party=on]` hides the tabs, letters, now-playing button and gear; the player button,
+  browse timeout, follow-what-plays and keys do nothing. The phone page's "Show the jukebox during a party" is the
+  escape when Music Assistant can't be reached.
+- **Jukebox** (`views/jukebox.js`, `skins/jukebox/`): every moving part is its own layer and only moves or fades (record,
+  arm, rays, bubbles, tube colours, glow, glint). The label colours come from the artwork (the spines' palette code and
+  cache). The record changer runs on a song change; title strips are keyed by queue item id and slide to their places.
+- Later: karaoke lyrics (the plugin's Karaoke Mode), silent-disco mode details, the jukebox's look for other screen sizes.
+
 Still to do here:
 - **Grouping** (left for later, 30 Oct 2026): only some players can be grouped with others. Music Assistant has
   temporary sync groups, permanent sync groups and universal groups; MASS should list existing groups and offer
@@ -181,15 +196,15 @@ Two stages:
 index.html
 serve.py   MASS's server: files, settings.json, the phone setup page and its API
 config.example.js                         (only for running without serve.py)
-core/      app.js  player.js  amp.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  settings.js  bus.js  util.js  sources.js  version.js
+core/      app.js  player.js  amp.js  party.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  settings.js  bus.js  util.js  sources.js  version.js
 sections/  index.js                       (the list of sections)
-views/     shelf.js  shelf.css  deck.js  dial.js  look.js  settings.js
-skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/   (later: car-radio-60s/  hifi-80s/)
+views/     shelf.js  shelf.css  deck.js  dial.js  jukebox.js  look.js  settings.js
+skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/  jukebox/   (later: car-radio-60s/  hifi-80s/)
 styles/    base.css  settings.css
 setup/     index.html                     (the phone setup page)
 fonts/     the typefaces, served with MASS (Fontsource, SIL Open Font License)
 vendor/    qrcode.js                      (QR codes; qrcode-generator, MIT)
-tests/     mock_ma.py  mock_ha.py  test_serve.py  e2e_volume.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py
+tests/     mock_ma.py  mock_ha.py  test_serve.py  e2e_volume.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py  e2e_party.py
 planned:   pi/install.sh
 ```
 

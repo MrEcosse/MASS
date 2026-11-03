@@ -15,6 +15,9 @@ from aiohttp import web, WSMsgType
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8097
 EMPTY = set(sys.argv[2:])   # sections to leave empty, e.g.: python3 tests/mock_ma.py 8097 audiobooks podcasts
+# 'party': the Party plugin is installed (guest access starts off; /_test/party?on=1 switches it on)
+PARTY = {"installed": "party" in EMPTY, "on": False}
+EXTRA = {}   # queue position -> the party plugin's marks on that item (party_guest, party_boosted)
 OFFLINE = 'offline' in EMPTY   # the player is switched off at start
 MULTI = 'players' in EMPTY     # more players: a kitchen speaker and a garden one that is switched off
 FLAGS = {"no_origin": False}
@@ -188,7 +191,10 @@ def radio_item(i, n=0):
             "streamdetails": {"stream_metadata": {"title": t, "artist": a}, "stream_title": f"{a} - {t}", **chain("low")}}
 
 def item_at(pos):
-    return (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], ORDER[pos])
+    it = (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], ORDER[pos])
+    it["queue_item_id"] = f"q{cur['id']}_{ORDER[pos]}"
+    it["extra_attributes"] = dict(EXTRA.get(ORDER[pos], {}))
+    return it
 async def start(kind, ident, ep=None, elapsed=0):
     cur.update(kind=kind, id=ident, ep=ep, n=0)
     Q["state"] = "playing"; Q["elapsed_time"] = elapsed; Q["current_index"] = 0; Q["items"] = 1
@@ -306,6 +312,11 @@ async def handle_cmd(c, a):
         MUTED = bool(a["muted"])
         asyncio.get_event_loop().call_later(0.1, lambda: asyncio.ensure_future(push("player_updated", a["player_id"], {"player_id": a["player_id"], "available": True, "volume_level": VOL, "volume_muted": MUTED})))
         return None
+    if c.startswith("party/"):
+        if not PARTY["installed"]: raise ValueError("Invalid command: " + c)
+        if c == "party/url": return f"http://192.168.1.20:8095/?join=MOCKCODE" if PARTY["on"] else None
+        if c == "party/player": return "player1"
+        if c == "party/config": return {"party_name": "Test Party", "qr_text": "Pick a song", "request_badge_color": "#2f8f5b", "boost_badge_color": "#e8812a", "mode": "venue"}
     raise ValueError("unknown command " + c)
 
 async def ws_handler(req):
@@ -355,8 +366,18 @@ async def remote_flag(req):
     for k in FLAGS: 
         if k in req.query: FLAGS[k] = req.query[k] == "1"
     return web.Response(text="ok")
+async def remote_party(req):
+    PARTY["on"] = req.query.get("on") == "1"; return web.Response(text="ok")
+async def remote_request(req):
+    # a guest asks for the track at queue position pos (boost=1: pushes it to play next, as the plugin does)
+    pos = int(req.query["pos"]); k = ORDER[pos]
+    if req.query.get("boost") == "1":
+        EXTRA[k] = {"party_guest": True, "party_boosted": True}
+        ORDER.pop(pos); ORDER.insert((Q["current_index"] or 0) + 1, k)
+    else: EXTRA[k] = {"party_guest": True}
+    await push("queue_items_updated", "player1", dict(Q)); return web.Response(text="ok")
 async def on_start(app): app["t"] = asyncio.create_task(ticker())
 app = web.Application(); app.on_startup.append(on_start)
 app.add_routes([web.get("/ws", ws_handler), web.get("/imageproxy/{pid}", img), web.get("/app/config.js", cfgjs),
-                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.static("/app", str(ROOT))])
+                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.get("/_test/party", remote_party), web.get("/_test/request", remote_request), web.static("/app", str(ROOT))])
 web.run_app(app, port=PORT, print=None)

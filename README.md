@@ -120,6 +120,31 @@ Assistant at a time and letting go forgets any not yet sent, so the volume stops
 repeat themselves, tick **send them a `steps` count**, and MASS sends `steps: n` in one call instead of n calls.
 In Music Assistant, set the player's own volume to fixed, so there is only one volume control.
 
+## Party mode: the jukebox
+If Music Assistant has its **Party plugin** (Music Assistant 2.8 or newer: Settings > Plugins > Add a plugin > Party), MASS
+shows a party as a jukebox while one is running. There is no tab for it: it comes up by itself.
+
+- **When it shows:** while the plugin's **Enable Guest Access via QR Code** is switched on. Switch it off in Music Assistant
+  and MASS goes back to the shelf within half a minute (that also ends every guest's session). Without the plugin, MASS
+  never shows it.
+- **What it shows:** the guests' QR code on the coin plate (with the plugin's party name and QR text), the song playing
+  on a 45 that spins, with a label in colours from its artwork and a tonearm that moves in as the song plays, and the next
+  six songs on title strips. Songs guests asked for say **Requested**; songs they pushed up say **Boosted**, in the
+  plugin's badge colours. A new song brings on the record changer: the arm lifts, the record slides away and the next
+  one drops on.
+- **Locked while it runs:** no section tabs, no settings gear, no player list, and nothing times out back to a shelf.
+  Guests pick songs on their phones; Music Assistant enforces the plugin's limits on adding, boosting and skipping.
+  The display only shows the party: it doesn't play, skip or change anything itself.
+- **The party's player:** the plugin's **Party Player** (or the one playing, when set to Auto), which may be another
+  player than the display's own; the bottom strip names it.
+- **Who can join:** whoever scans the QR code gets guest access to Music Assistant (search, add, boost). Without Music
+  Assistant's remote access or an external address, the link only works on your own network, and the coin plate says
+  "on the Wi-Fi". That is Music Assistant's rule, not MASS's.
+- **Turning it off for this display:** untick **Show the jukebox during a party** on the phone setup page (Display). This
+  is also the way out if Music Assistant can't be reached to switch guest access off.
+
+`?demo&party` shows a pretend party with the demo library.
+
 ### Recommended: import album tracks from streaming services
 By default, when Music Assistant adds an album from a streaming service such as Spotify to your library, it imports only
 the album, not its tracks. Every time that album is opened or played, Music Assistant then has to ask the service for
@@ -218,7 +243,7 @@ If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS displa
 ## URL options
 `?demo` demo library · `?speed=10` faster demo playback · `?browse=5` seconds before a browsed item goes back (default 30) ·
 `?section=podcasts` start on a section (`albums`, `playlists`, `podcasts`, `audiobooks`, `radio`) · `?open=12` open item 12 of it ·
-`?tune=3` tune station 3 (with `?section=radio`).
+`?tune=3` tune station 3 (with `?section=radio`) · `?party` a pretend party (with `?demo`) · `?partyCheck=5` seconds between checks for a party (default 30).
 
 ## How the code is organised
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadmap.
@@ -228,10 +253,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 | `serve.py` | MASS's server: hands its files to the browser, keeps the settings (`settings.json`), serves the phone setup page |
 | `setup/` | The phone setup page |
 | `vendor/` | The QR code generator (qrcode-generator, MIT licence) |
-| `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `amp.js` (volume and mute, through Music Assistant or an IR amp), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
+| `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `amp.js` (volume and mute, through Music Assistant or an IR amp), `party.js` (Music Assistant's Party plugin), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
 | `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
-| `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), plus `look.js` (generated colours and spine styles) |
-| `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
+| `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), `jukebox.js` (party mode), plus `look.js` (generated colours and spine styles) |
+| `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, `jukebox`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
 | `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers) |
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
@@ -249,6 +274,7 @@ python3 tests/e2e_live.py 8097        # now-playing and time come only from the 
 python3 tests/e2e_playlists.py 8097   # the cassette deck
 python3 tests/e2e_warmup.py 8097      # the background colours and text fitting, the kept colours, long jumps along the shelf
 python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
+# party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):
 # python3 tests/mock_ma.py 8096 players &  then  python3 tests/e2e_settings.py 8096

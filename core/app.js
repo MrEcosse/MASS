@@ -24,6 +24,8 @@ import { DeckView } from '../views/deck.js';
 import { stageAccent } from '../views/look.js';
 import { tierBadge } from './sources.js';
 import { SettingsPanel, showFirstRun } from '../views/settings.js';
+import { party, startParty, checkParty } from './party.js';
+import { Jukebox } from '../views/jukebox.js';
 
 const VIEWS = { shelf: ShelfView, dial: DialView, deck: DeckView };
 const $ = id => document.getElementById(id);
@@ -135,8 +137,8 @@ function setSection(id) {
 function showStatus() {
   if (!active) return;
   const btn = $('playerBtn');
-  btn.textContent = backend.label;
-  btn.classList.toggle('one', !(backend.allowed && backend.allowed().length > 1));
+  btn.textContent = party.on ? (party.playerName || backend.label) : backend.label;
+  btn.classList.toggle('one', party.on || !(backend.allowed && backend.allowed().length > 1));
   setStatus(player.online);
 }
 const pick = $('playerPick');
@@ -150,7 +152,7 @@ function showPicker() {
   });
   pick.classList.add('on');
 }
-$('playerBtn').addEventListener('click', () => { touch(); if (pick.classList.contains('on')) pick.classList.remove('on'); else showPicker(); });
+$('playerBtn').addEventListener('click', () => { touch(); if (party.on) return; if (pick.classList.contains('on')) pick.classList.remove('on'); else showPicker(); });
 pick.addEventListener('click', e => {
   const b = e.target.closest('[data-player]'); if (!b) return;
   pick.classList.remove('on');
@@ -206,7 +208,7 @@ bus.on('player-changed', ({ prev }) => {
   for (const v of views.values()) v.onPlayerChanged(prev);
   // something else started playing (from a phone, say): show it, unless you are in the middle of something
   const sec = player.item && sectionForKind(player.item.kind);
-  if (sec && active && sec !== active && Date.now() - lastActive > config.browseMs && !viewOf(active).isBrowsing()) {
+  if (!party.on && sec && active && sec !== active && Date.now() - lastActive > config.browseMs && !viewOf(active).isBrowsing()) {
     setSection(sec.id); viewOf(sec).showPlaying();
   }
   renderAll();
@@ -214,7 +216,7 @@ bus.on('player-changed', ({ prev }) => {
 
 // a browsed item that is not played goes back after a while without a touch
 setInterval(() => {
-  if (!active) return;
+  if (!active || party.on) return;
   const v = viewOf(active);
   if (!v.isBrowsing()) return;
   const idle = Date.now() - lastActive;
@@ -227,7 +229,22 @@ setInterval(() => {
 }, 1000);
 
 $('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { touch(); setSection(b.dataset.m); } });
-addEventListener('keydown', e => { if (active) viewOf(active).key(e); });
+addEventListener('keydown', e => { if (active && !party.on) viewOf(active).key(e); });
+
+/* ---------- party mode ---------- */
+// while Music Assistant's Party plugin runs a party, MASS shows only the jukebox: no tabs, no settings, no
+// timing out back to a shelf. It ends when guest access is switched off in Music Assistant (core/party.js).
+bus.on('party', () => {
+  const on = party.on && !!jukebox;
+  $('partyTag').querySelector('span').textContent = 'Party' + (party.config && party.config.party_name ? ' · ' + party.config.party_name : '');
+  if (on === (document.body.dataset.party === 'on')) { showStatus(); return; }
+  document.body.dataset.party = on ? 'on' : '';
+  menuEl.classList.remove('on'); pick.classList.remove('on');
+  if (panel && panel.close) panel.close();
+  if (on) { if (active) viewOf(active).deactivate(); jukebox.show(); setGlow(null); }
+  else { jukebox.hide(); if (active) { viewOf(active).activate(); renderAll(); } }
+  showStatus();
+});
 
 /* ---------- start-up ---------- */
 // only sections that have something in them get a button (albums always, so there is a shelf to show)
@@ -284,6 +301,7 @@ async function boot() {
   setSection(visible().some(s => s.id === want) ? want : 'albums');
   backend.start();
   if (!panel) panel = new SettingsPanel(stage, $('strip'), app);
+  if (!jukebox) { loadSkinCSS('jukebox'); jukebox = new Jukebox(stage, ctx); startParty(backend); }
   report();
   if (config.hasServer && !followT) followT = setInterval(follow, 3000);
   wasOffline = !player.online;
@@ -292,7 +310,7 @@ async function boot() {
 }
 
 /* ---------- settings ---------- */
-let panel = null, followT = 0;
+let panel = null, followT = 0, jukebox = null;
 const app = {
   get backend() { return backend; }, views, toast, act, touch,
   applySettings,   // after the display's own settings change
@@ -308,6 +326,7 @@ bus.on('online', () => report());
 // sections and browse time take effect at once
 function applySettings() {
   buildModes();
+  checkParty();
   bus.emit('volume');   // a player's amp may have changed between Music Assistant and IR
   if (active && !visible().includes(active)) { const first = visible()[0]; if (active) viewOf(active).deactivate(); active = null; setSection(first.id); }
   else if (active) document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === active.id));
@@ -354,6 +373,6 @@ window.massDebug = window.spineDebug = async q => {
   return { item: a.title, kind: a.kind, artist: a.artist, image: a.image, url, plainLoad: url ? await test(url, false) : 'no url', corsLoad: url ? await test(url, true) : 'no url' };
 };
 // for the automated tests
-window.MASS = { player, views, config, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
+window.MASS = { player, views, config, party, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
 
 boot();
