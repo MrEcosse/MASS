@@ -67,8 +67,8 @@ So MASS can only do what Music Assistant does:
 ## Setting up Music Assistant for the first time: be patient with the first sync
 If you are setting up Music Assistant to try MASS, the first sync of a streaming service can take a while. The shelves fill
 up as Music Assistant imports your library from each service, and with a large library on some services that takes hours.
-It does get there: once the first sync is done, later syncs only fetch what changed and are quick. MASS reads the library
-when it starts, so refresh the display (F5, or restart the Pi) once the sync has finished.
+It does get there: once the first sync is done, later syncs only fetch what changed and are quick. MASS picks up
+new items by itself as Music Assistant finishes each sync, so the shelves fill up on the display as it goes.
 
 Why: every service limits how fast an app may ask it for things, and Music Assistant keeps to those limits (it is built not
 to hammer the services). How fast it may ask differs a lot from service to service. From Music Assistant's own code
