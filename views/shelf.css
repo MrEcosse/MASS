@@ -101,6 +101,11 @@
 .is-playing .b-play .i-pause{display:block}
 .is-playing .b-play .i-play{display:none}
 .vol{margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--mute)}
+/* under the volume: where it comes from, a badge like the quality badge */
+.btns{position:relative}
+.from{position:absolute;right:0;top:80px;display:flex;align-items:center;height:26px}
+.from[hidden]{display:none}
+.from .qb{text-transform:uppercase;letter-spacing:.08em}
 .vol svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vol input{-webkit-appearance:none;appearance:none;width:230px;height:48px;background:transparent;touch-action:none;cursor:pointer}
 .vol input::-webkit-slider-runnable-track{height:6px;border-radius:3px;

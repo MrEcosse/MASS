@@ -446,7 +446,8 @@ export class MABackend {
     let elapsed = held ? (typeof q.resume_pos === 'number' && q.resume_pos > 0 ? q.resume_pos : player.elapsed) : q.elapsed_time || 0;
     const age = q.elapsed_time_last_updated ? Date.now() / 1000 - q.elapsed_time_last_updated : 0;
     if (playing && age > 0 && age < 6 * 3600) elapsed += age * (q.playback_speed || 1);
-    const base = { elapsed, playing, quality: streamTier(it.streamdetails) };   // the LQ / SQ / HQ / HR Music Assistant reports
+    const sd = it.streamdetails || {};
+    const base = { elapsed, playing, quality: streamTier(sd), from: sd.provider ? String(sd.provider).replace(/--.*$/, '') : null };   // the LQ / SQ / HQ / HR Music Assistant reports
     if (type === 'podcast_episode') {
       applyRemote({ ...base, item: this.match('podcast', mi.podcast), childUri: mi.uri });
     } else if (type === 'audiobook') {

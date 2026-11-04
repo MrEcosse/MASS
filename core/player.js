@@ -23,6 +23,7 @@ export const player = {
   muted: false,      // Music Assistant says the player is muted
   seeking: false,    // while the user drags a seek bar
   stream: null,      // { title, artist } now playing on a radio station, when the station says
+  from: null,        // the service the stream comes from (its domain: 'spotify', 'filesystem_local'...), when Music Assistant says
   quality: null,     // { min, max }: the quality tier Music Assistant reports for the stream (core/sources.js TIERS)
   queue: null,       // { index, count, dur, title, artist }: where the server's queue is (it can differ from the item's list: shuffle, dynamic playlists)
   shuffle: false,    // the queue plays in random order
@@ -186,7 +187,7 @@ export async function setMute(on) {
 
 export function clear() {
   const prev = player.item;
-  Object.assign(player, { item: null, children: [], index: 0, elapsed: 0, playing: false, stream: null, starting: false, quality: null });
+  Object.assign(player, { item: null, children: [], index: 0, elapsed: 0, playing: false, stream: null, starting: false, quality: null, from: null });
   if (prev) changed(prev); else bus.emit('player');
 }
 
@@ -211,6 +212,7 @@ export async function applyRemote(r) {
   player.stream = r.stream || null;
   player.queue = r.queue || null;
   player.quality = r.quality || null;
+  player.from = r.from || null;
   if (isNew) changed(prev); else bus.emit('player');
 }
 

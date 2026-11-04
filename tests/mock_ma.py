@@ -182,7 +182,7 @@ def chain(q):
                                  "outputs": [{"player_ids": ["player1"], "fidelity": {"quality": q, "bit_perfect": True}}]}}
 def album_item(i, k):
     t = TR.setdefault(i, tracks(i))[k]; a = ALB[i]
-    return {"queue_id": "player1", "queue_item_id": f"qi{k}", "name": qname(a, t), "duration": t["duration"], "index": k, "streamdetails": chain("hi_res" if i % 5 in (1, 3) else "lossless"),
+    return {"queue_id": "player1", "queue_item_id": f"qi{k}", "name": qname(a, t), "duration": t["duration"], "index": k, "streamdetails": {**chain("hi_res" if i % 5 in (1, 3) else "lossless"), "provider": ((a.get("provider_mappings") or [{}])[0]).get("provider_instance", "library")},
             "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]},
             "origin": {"container": {"uri": a["uri"]}}}
 

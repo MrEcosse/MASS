@@ -469,10 +469,12 @@ export class ShelfView {
       `<div class="hint"></div>` +
       `<div class="vol"><button class="v-mute" data-act="mute" aria-label="Mute">${ICON.vol}</button>` +
       `<input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume">` +
-      `<button class="v-step" data-vstep="-1" aria-label="Volume down">${ICON.minus}</button><button class="v-step" data-vstep="1" aria-label="Volume up">${ICON.plus}</button></div></div></div>`;
+      `<button class="v-step" data-vstep="-1" aria-label="Volume down">${ICON.minus}</button><button class="v-step" data-vstep="1" aria-label="Volume up">${ICON.plus}</button></div>` +
+      // under the volume: where it comes from (Spotify, local files...)
+      `<div class="from"></div></div></div>`;
     this.el = { root: info, fill: info.querySelector('.fill'), el: info.querySelector('.el'), rem: info.querySelector('.rem'),
       rows: [...info.querySelectorAll('.row')], seek: info.querySelector('.seek'), vol: info.querySelector('.vol input'), volBox: info.querySelector('.vol'),
-      eyebrow: info.querySelector('.eyebrow'), hint: info.querySelector('.hint'), closeLbl: info.querySelector('.cl'), meta: bits.join(' · '),
+      eyebrow: info.querySelector('.eyebrow'), from: info.querySelector('.from'), fromSig: null, hint: info.querySelector('.hint'), closeLbl: info.querySelector('.cl'), meta: bits.join(' · '),
       list: info.querySelector('.tracks'), rowsSig: null, qslot: info.querySelector('.qslot'), q: '' };
     this.fillRows(a);
     this.renderVolume();
@@ -508,6 +510,7 @@ export class ShelfView {
     e.root.classList.toggle('browse', !isPlay);
     e.root.classList.toggle('is-playing', isPlay && player.playing);
     e.closeLbl.textContent = isPlay ? 'Stop & shelve' : 'Shelve';
+    this.renderFrom(isPlay);
     const qb = isPlay && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
     if (qb !== e.q) { e.q = qb; e.qslot.innerHTML = qb; }
     // the play button shows whether it plays; this line only says what the button can't: starting, shuffled
@@ -527,6 +530,18 @@ export class ShelfView {
       e.rows.forEach(r => r.classList.remove('now', 'done'));
     }
     this.renderTime();
+  }
+  // under the volume: where it comes from, as one badge like the quality badge: while it plays, the service
+  // Music Assistant streams it from; otherwise the copy it would play (the album's best, as on the spine)
+  renderFrom(isPlay = this.open === this.playIdx()) {
+    const e = this.el; if (!e || !e.from) return;
+    const a = this.items[this.open], d = (isPlay && player.from) || (a && a.sources && a.sources[0]) || null;
+    if (d === e.fromSig) return;
+    e.fromSig = d; e.from.hidden = !d;
+    if (!d) { e.from.innerHTML = ''; return; }
+    const v = serviceOf(d), name = v.name || d;
+    e.from.innerHTML = `<span class="qb" style="--qc:${v.colour[0]}" title="${esc(name)}"><i></i>${esc(name)}</span>`;
+    e.from.setAttribute('aria-label', 'From ' + name);
   }
   renderTime() {
     if (this.open < 0 || !this.el) return;
