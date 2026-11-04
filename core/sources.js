@@ -84,7 +84,25 @@ export function albumOrigin(raw) {
   if (!maps.length) return { sources: raw.provider && raw.provider !== 'library' ? [String(raw.provider).replace(/--.*$/, '')] : [], quality: '', tier: null };
   maps.sort((x, y) => scoreOf(y.audio_format) - scoreOf(x.audio_format));
   const sources = [...new Set(maps.map(m => m.provider_domain))];
-  return { sources, quality: qualityLabel(maps[0].audio_format), tier: qualityTier(maps[0].audio_format) };
+  return { sources, playFrom: playFrom(maps), quality: qualityLabel(maps[0].audio_format), tier: qualityTier(maps[0].audio_format) };
+}
+
+// the copy Music Assistant plays, as it chooses one (ProviderMapping.quality in music_assistant_models): its audio
+// quality score, plus a priority that puts files you have first (local files most of all) and copies in the library
+function maScore(m) {
+  const f = m.audio_format || {}, ct = String(f.content_type || '').toLowerCase(), codec = String(f.codec_type || '').toLowerCase();
+  let q;
+  if (LOSSLESS.has(ct) || LOSSLESS.has(codec) || ct.startsWith('pcm') || DSD.has(ct)) q = Math.floor((f.sample_rate || 44100) / 1000) + (f.bit_depth || 16);
+  else { q = ((f.bit_rate || 320) / (f.channels || 2)) / 100; if (ct === 'aac' || ct === 'ogg' || codec === 'aac') q += 1; q = Math.floor(q); }
+  const d = m.provider_domain || '';
+  // a file whose format MASS wasn't told (Music Assistant knows it per track): files you have usually beat a stream
+  if (scoreOf(f) < 0 && isOwnSource(d)) q += .5;
+  return q + (m.in_library ? 1 : 0) + (d === 'filesystem_local' ? 2 : isOwnSource(d) ? 1 : 0);
+}
+// the service of the copy Music Assistant would play, from an album's (or its tracks') provider mappings
+export function playFrom(maps) {
+  const list = [...(maps || [])].filter(m => m && m.provider_domain && m.available !== false);
+  return list.length ? list.sort((x, y) => maScore(y) - maScore(x))[0].provider_domain : null;
 }
 
 // sources that are files you have (asking them for an album's tracks is quick and costs nothing);
