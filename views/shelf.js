@@ -532,10 +532,10 @@ export class ShelfView {
     this.renderTime();
   }
   // under the volume: where it comes from, as one badge like the quality badge: while it plays, the service
-  // Music Assistant streams it from; otherwise the copy it would play (the album's best, as on the spine)
+  // Music Assistant streams it from; otherwise the copy it would play (chosen the way Music Assistant chooses)
   renderFrom(isPlay = this.open === this.playIdx()) {
     const e = this.el; if (!e || !e.from) return;
-    const a = this.items[this.open], d = (isPlay && player.from) || (a && a.sources && a.sources[0]) || null;
+    const a = this.items[this.open], d = (isPlay && player.from) || (a && (a.playFrom || (a.sources && a.sources[0]))) || null;
     if (d === e.fromSig) return;
     e.fromSig = d; e.from.hidden = !d;
     if (!d) { e.from.innerHTML = ''; return; }

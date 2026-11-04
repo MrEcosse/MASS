@@ -50,6 +50,13 @@ async def main():
         # Stop & shelve still stops it and puts it away
         await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(1500)
         s = await st(); check('Stop & shelve stops and closes it', s['open'] == -1 and not s['item'], s)
+        # an album on two services: the badge while browsing names the copy Music Assistant then plays
+        i = await pg.evaluate("MASS.views.get('albums').items.findIndex(a => a.sources && a.sources.length > 1)")
+        await pg.locator('.shelf.active .book').nth(i).click(); await pg.wait_for_timeout(1500)
+        before = (await pg.text_content(OPEN + '.from')).strip()
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(2000)
+        after = (await pg.text_content(OPEN + '.from')).strip()
+        check('on two services: browsing shows the copy that then plays', before and before == after, (before, after))
         check('no errors', not errs, errs)
         await b.close()
 

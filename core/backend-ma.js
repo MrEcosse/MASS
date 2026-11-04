@@ -8,7 +8,7 @@ import { hash, norm, sleep } from './util.js';
 import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock, clear } from './player.js';
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
-import { playlistOrigin, albumOrigin, bestOf, isOwnSource, streamTier } from './sources.js';
+import { playlistOrigin, albumOrigin, bestOf, isOwnSource, streamTier, playFrom } from './sources.js';
 import { partySong } from './party.js';
 
 const PAGE = 500;
@@ -276,6 +276,8 @@ export class MABackend {
       if (!r || !r.length) r = await this.cmd('music/albums/album_tracks', { ...id, in_library_only: false }, 300000);
       item.children = (r || []).slice().sort((x, y) => (x.disc_number || 0) - (y.disc_number || 0) || (x.track_number || 0) - (y.track_number || 0))
         .map(t => ({ title: t.name || 'Track', dur: Math.round(t.duration || 0), uri: t.uri }));
+      // the tracks say which copy Music Assistant will play (they carry the formats the album often doesn't)
+      const pf = playFrom((r || []).flatMap(t => [...(t.provider_mappings || [])])); if (pf) item.playFrom = pf;
       // Music Assistant often knows the format only for the tracks, not the album: take it from them
       if (!item.quality) {
         const best = bestOf((r || []).flatMap(t => [...(t.provider_mappings || [])]));
