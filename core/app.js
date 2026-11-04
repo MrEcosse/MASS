@@ -373,6 +373,6 @@ window.massDebug = window.spineDebug = async q => {
   return { item: a.title, kind: a.kind, artist: a.artist, image: a.image, url, plainLoad: url ? await test(url, false) : 'no url', corsLoad: url ? await test(url, true) : 'no url' };
 };
 // for the automated tests
-window.MASS = { player, views, config, party, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
+window.MASS = { player, views, config, party, get jukebox() { return jukebox; }, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
 
 boot();

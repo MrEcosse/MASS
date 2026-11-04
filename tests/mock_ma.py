@@ -168,18 +168,21 @@ def playlist_item(i, k):
     m = PLAYLISTS[i]["provider_mappings"][0]
     container = ({"uri": f"builtin://playlist/{m['item_id']}", "media_type": "playlist", "item_id": m["item_id"], "provider": "builtin", "name": PLAYLISTS[i]["name"]}
                  if i == SYSTEM else {"uri": PLAYLISTS[i]["uri"], "media_type": "playlist", "item_id": str(i), "provider": "library", "name": PLAYLISTS[i]["name"]})
-    item = {"queue_id": "player1", "queue_item_id": f"qp{k}", "name": t["name"], "duration": t["duration"], "index": k, "streamdetails": chain("standard" if MIXES[i][1] == "spotify" else "lossless"),
+    item = {"queue_id": "player1", "queue_item_id": f"qp{k}", "name": qname(a, t), "duration": t["duration"], "index": k, "streamdetails": chain("standard" if MIXES[i][1] == "spotify" else "lossless"),
             "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]}}
     if not (FLAGS["no_origin"] and k > 0): item["origin"] = {"container": container}
     return item
 
+def qname(a, t):
+    # like the real server: a queue item is named "Artist - Title" (the media item has the title alone)
+    return "/".join(x["name"] if isinstance(x, dict) else x for x in a["artists"]) + " - " + t["name"]
 def chain(q):
     # what Music Assistant reports for a playing stream: its quality going in, and at each player
     return {"audio_processing": {"input_fidelity": {"quality": q, "bit_perfect": None}, "queue_processing": None,
                                  "outputs": [{"player_ids": ["player1"], "fidelity": {"quality": q, "bit_perfect": True}}]}}
 def album_item(i, k):
     t = TR.setdefault(i, tracks(i))[k]; a = ALB[i]
-    return {"queue_id": "player1", "queue_item_id": f"qi{k}", "name": t["name"], "duration": t["duration"], "index": k, "streamdetails": chain("hi_res" if i % 5 in (1, 3) else "lossless"),
+    return {"queue_id": "player1", "queue_item_id": f"qi{k}", "name": qname(a, t), "duration": t["duration"], "index": k, "streamdetails": chain("hi_res" if i % 5 in (1, 3) else "lossless"),
             "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]},
             "origin": {"container": {"uri": a["uri"]}}}
 
