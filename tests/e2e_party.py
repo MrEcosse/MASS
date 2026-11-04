@@ -36,6 +36,13 @@ async def main():
         check('a local join link says to be on the Wi-Fi', 'Wi-Fi' in await pg.text_content('.jb-note'))
         now = await pg.text_content('.jb-t'); want = await pg.evaluate('MASS.party.now && MASS.party.now.title')
         check('now playing is the party player\'s song', now and now == want, (now, want))
+        strips = await pg.evaluate("[...document.querySelectorAll('.jb-ts .t')].map(e => e.textContent)")
+        check('titles are the song\'s own, not Music Assistant\'s "Artist - Title"', ' - ' not in now and not any(' - ' in t for t in strips), (now, strips))
+        r = await pg.evaluate('''() => { MASS.jukebox.cards({ id: 'x', title: 'The Ballad of the Long Grey Causeway at Half Past Two in the Morning', artist: 'Morag and the Extraordinarily Long-Named Ferry Orchestra of the Isles',
+            album: 'Songs From the Harbour Wall: Deluxe Anniversary Edition (Remastered)', year: 2019, dur: 200, guest: true });
+          return ['.jb-t', '.jb-a', '.jb-alb'].map(s => { const e = document.querySelector(s); return [parseFloat(e.style.fontSize), getComputedStyle(e).textOverflow]; }); }''')
+        check('long names shrink to fit, then end in an ellipsis', all(px < 28 and to == 'ellipsis' for px, to in r), r)
+        await pg.evaluate('MASS.jukebox.cards(MASS.party.now)')
         n = await pg.locator('.jb-ts').count()
         check('six songs coming up', n == 6, n)
         label = await pg.evaluate("document.querySelector('.jb-lt').textContent")

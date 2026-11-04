@@ -78,13 +78,13 @@ async function readQueue() {
   bus.emit('party-queue');
 }
 
-// a queue item from Music Assistant, as the jukebox shows it
+// a queue item from Music Assistant, as the jukebox shows it (the item's own name is "Artist - Title": the title is the track's)
 export function partySong(it, imageOf) {
   if (!it) return null;
   const mi = it.media_item || {}, ar = (mi.artists || []).map(a => typeof a === 'string' ? a : a && a.name).filter(Boolean);
   const alb = mi.album || {}, ex = it.extra_attributes || {};
   const image = it.image || mi.image || (mi.metadata && (mi.metadata.images || [])[0]) || alb.image || null;
-  return { id: it.queue_item_id || it.uri || it.name, title: it.name || mi.name || 'Untitled', artist: ar[0] || '', album: alb.name || '', year: alb.year || mi.year || null,
+  return { id: it.queue_item_id || it.uri || it.name, title: (mi.name ? mi.name + (mi.version ? ` (${mi.version})` : '') : it.name) || 'Untitled', artist: ar[0] || '', album: alb.name || '', year: alb.year || mi.year || null,
     image, dur: Math.round(it.duration || mi.duration || 0), guest: !!ex.party_guest, boosted: !!ex.party_boosted,
     url: imageOf ? imageOf({ image }, 256) : null };
 }

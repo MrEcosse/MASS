@@ -21,24 +21,30 @@ import { loadPalette, cachedPalette, rememberPalette, palKey, PALS } from './loo
 
 // the mechanism's own coordinates (the centre panel, 988 x 580)
 const CX = 494, CY = 236, R = 168;        // the record
-const PX = 742, PY = 92, REACH = 214;     // the tonearm's pivot, and how far from it the stylus is
-const ARM_L = 230;
+// a long 50s arm: a heavy housing on the pivot, a tapering shaft, and a round flat head set at an angle at its end
+const PX = 840, PY = 190;                 // the pivot
+const ARM_L = 220, NECK = 80, BEND = 22;  // the straight shaft, the angled neck to the head's centre, its angle (degrees)
+const SX = -NECK * Math.sin(BEND * Math.PI / 180), SY = ARM_L + NECK * Math.cos(BEND * Math.PI / 180);   // the stylus, in the arm's own coordinates
 const OUTER = 156, INNER = 80;            // where the stylus is at the start and the end of a song
-const REST = -14;                         // the arm's angle when it is off the record
+const REST = 34;                          // the arm's angle on its rest, off the record
 const RPM = 45;
 
 const $ = (root, sel) => root.querySelector(sel);
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// shrink a line of text until it fits (down to min px); past that it ends in an ellipsis
+function fit(el, max, min) {
+  let px = max; el.style.fontSize = px + 'px';
+  while (px > min && el.scrollWidth > el.clientWidth + 1) el.style.fontSize = --px + 'px';
+}
 const mix = (a, b, t) => { const x = hexToRgb(a), y = hexToRgb(b); return toHex(...x.map((v, i) => v + (y[i] - v) * t)); };
 
-// the arm angle that puts the stylus r away from the record's centre
+// the arm angle that first puts the stylus r away from the record's centre, swinging in from the rest
 function angleFor(r) {
-  let best = 0, err = 1e9;
-  for (let a = -10; a <= 90; a += .1) {
-    const t = a * Math.PI / 180, x = PX - REACH * Math.sin(t), y = PY + REACH * Math.cos(t), e = Math.abs(Math.hypot(x - CX, y - CY) - r);
-    if (e < err) { err = e; best = a; }
+  for (let a = REST; a <= 120; a += .1) {
+    const t = a * Math.PI / 180, x = PX + SX * Math.cos(t) - SY * Math.sin(t), y = PY + SX * Math.sin(t) + SY * Math.cos(t);
+    if (Math.hypot(x - CX, y - CY) <= r) return a;
   }
-  return best;
+  return REST;
 }
 const A_OUT = angleFor(OUTER), A_IN = angleFor(INNER);
 
@@ -82,14 +88,20 @@ function mechanism() {
   <path d="M168 168 m-162 0 a162 162 0 0 1 324 0" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="44"/>
   <circle cx="168" cy="168" r="8" fill="url(#jbChrV)"/></svg>
 </div>
-<div class="jb-arm"><div class="jb-lift"><svg viewBox="0 0 120 330" aria-hidden="true"><defs>${GRAD}</defs>
- <circle cx="60" cy="60" r="50" fill="url(#jbChrV)" stroke="#4b4f53" stroke-width="2"/><circle cx="60" cy="60" r="30" fill="url(#jbChr)"/>
+<div class="jb-arm"><div class="jb-lift"><svg viewBox="0 0 120 420" aria-hidden="true"><defs>${GRAD}</defs>
+ <circle cx="60" cy="60" r="44" fill="url(#jbChrV)" stroke="#4b4f53" stroke-width="2"/><circle cx="60" cy="60" r="26" fill="url(#jbChr)"/>
  <g transform="translate(60 60)">
-  <path d="M-26 -6 C -28 60, -18 ${ARM_L * .55}, -16 ${ARM_L - 58} L 16 ${ARM_L - 58} C 18 ${ARM_L * .55}, 26 60, 26 -6 Z" fill="url(#jbChr)" stroke="#4b4f53" stroke-width="2"/>
-  <path d="M-4 10 L -3 ${ARM_L - 66}" stroke="#fff" stroke-opacity=".7" stroke-width="3"/>
-  <rect x="-30" y="${ARM_L - 70}" width="60" height="92" rx="26" fill="url(#jbChr)" stroke="#4b4f53" stroke-width="2"/>
-  <path d="M-12 ${ARM_L - 58} L 12 ${ARM_L + 8}" stroke="#555a5e" stroke-width="3"/>
-  <circle cx="0" cy="-6" r="16" fill="url(#jbChrV)" stroke="#4b4f53" stroke-width="2"/></g></svg></div></div>`;
+  <path d="M-24 44 C -22 120, -17 ${ARM_L - 40}, -15 ${ARM_L + 4} L 15 ${ARM_L + 4} C 17 ${ARM_L - 40}, 22 120, 24 44 Z" fill="url(#jbChr)" stroke="#4b4f53" stroke-width="2"/>
+  <path d="M-2 50 L -1 ${ARM_L}" stroke="#fff" stroke-opacity=".75" stroke-width="3"/>
+  <rect x="-27" y="-34" width="54" height="92" rx="14" fill="url(#jbChr)" stroke="#4b4f53" stroke-width="2"/>
+  <path d="M-15 -22 L -15 46 M 15 -22 L 15 46" stroke="#5f6367" stroke-opacity=".6" stroke-width="2"/>
+  <circle cx="0" cy="-6" r="13" fill="url(#jbChrV)" stroke="#4b4f53" stroke-width="2"/>
+  <g transform="translate(0 ${ARM_L}) rotate(${BEND})">
+   <path d="M-15 -14 C -15 20, -13 ${NECK - 40}, -14 ${NECK - 26} L 14 ${NECK - 26} C 13 ${NECK - 40}, 15 20, 15 -14 Z" fill="url(#jbChr)" stroke="#4b4f53" stroke-width="2"/>
+   <ellipse cx="0" cy="${NECK}" rx="33" ry="38" fill="url(#jbChr)" stroke="#4b4f53" stroke-width="2"/>
+   <path d="M-5 ${NECK - 36} L -5 ${NECK + 36} M 5 ${NECK - 36} L 5 ${NECK + 36}" stroke="#5f6367" stroke-width="2.5"/>
+   <path d="M0 ${NECK - 36} L 0 ${NECK + 36}" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
+   <circle cx="-24" cy="${NECK + 6}" r="2.5" fill="#5f6367"/></g></g></svg></div></div>`;
 }
 
 function bubbles(seed) {
@@ -205,6 +217,8 @@ export class Jukebox {
     const by = $(el, '.jb-by');
     by.className = 'jb-by ' + (!song ? 'none' : song.boosted ? 'boost' : song.guest ? 'req' : 'none');
     by.textContent = song && song.boosted ? '▲ Boosted' : 'Requested';
+    by.parentNode.closest('.jb-card').classList.toggle('badged', !!(song && (song.boosted || song.guest)));
+    fit($(el, '.jb-t'), 28, 19); fit($(el, '.jb-a'), 25, 17); fit($(el, '.jb-alb'), 24, 17);
     $(el, '.jb-len').textContent = song && song.dur ? fmt(song.dur) : '';
     if (!song) { this.bar.style.transform = 'scaleX(0)'; $(el, '.jb-el').textContent = ''; }
   }
@@ -242,7 +256,11 @@ export class Jukebox {
         if (!first && !s.guest) el.style.opacity = 0;
         this.list.appendChild(el); this.strips.set(s.id, el); moved = true;
       }
-      $(el, '.t').textContent = s.title; $(el, '.a').textContent = s.artist;
+      if (el._t !== s.title + '|' + s.artist) {
+        el._t = s.title + '|' + s.artist;
+        $(el, '.t').textContent = s.title; $(el, '.a').textContent = s.artist;
+        fit($(el, '.t'), 25, 18); fit($(el, '.a'), 23, 17);
+      }
       const b = $(el, '.jb-badge'); b.className = 'jb-badge ' + (s.boosted ? 'boost' : s.guest ? 'req' : '');
       b.textContent = s.boosted ? '▲ Boosted' : s.guest ? 'Requested' : '';
       $(el, '.jb-num b').textContent = i + 1;

@@ -437,9 +437,9 @@ export class MABackend {
     } else {
       // a track: from one of our playlists (the queue says where it was started from), else from an album
       const mi2 = it.media_item || {}, ar = mi2.artists && mi2.artists[0];
-      const queue = { index: q.current_index || 0, count: q.items || 0, dur: it.duration || mi2.duration || 0, title: it.name || mi2.name || '', artist: (ar && (ar.name || ar)) || '' };
+      const queue = { index: q.current_index || 0, count: q.items || 0, dur: it.duration || mi2.duration || 0, title: mi2.name || it.name || '', artist: (ar && (ar.name || ar)) || '' };
       const pl = this.playlistFor(it, q);
-      applyRemote({ ...base, item: pl || this.albumFor(it), trackName: it.name, queueIndex: q.current_index, queue });
+      applyRemote({ ...base, item: pl || this.albumFor(it), trackName: mi2.name || it.name, queueIndex: q.current_index, queue });
     }
   }
   // when shuffled, the order the queue will play in (Music Assistant says when it changes)
@@ -455,7 +455,7 @@ export class MABackend {
         const page = await this.cmd('player_queues/items', { queue_id: this.queueId, limit: PAGE, offset: off });
         for (const it of page || []) {
           const mi = it.media_item || {}, ar = mi.artists && mi.artists[0];
-          out.push({ title: it.name || mi.name || 'Track', artist: (ar && (ar.name || ar)) || '', dur: Math.round(it.duration || mi.duration || 0) });
+          out.push({ title: mi.name || it.name || 'Track', artist: (ar && (ar.name || ar)) || '', dur: Math.round(it.duration || mi.duration || 0) });
         }
         if (!page || page.length < PAGE) break;
       }
@@ -478,7 +478,7 @@ export class MABackend {
     if (ct === 'playlist') console.info('Queue: track from a playlist MASS has not matched:', c.uri || c.item_id);
     const cur = player.item;
     if ((!ct || ct === 'playlist') && cur && cur.kind === 'playlist') {
-      const nm = norm(it.name);
+      const nm = norm((it.media_item && it.media_item.name) || it.name);   // the queue item is named "Artist - Title"
       if (cur.system || cur.dynamic || q.is_dynamic || player.children.some(t => norm(t.title) === nm)) return cur;
     }
     return null;
