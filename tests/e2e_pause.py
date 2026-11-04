@@ -80,6 +80,12 @@ async def main():
         await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
         s = await st(); check('  and Play carries on', s['playing'] and s['item'] and s['index'] == k0, s)
         hit('/_test/flag?thin=0')
+        # paused, then another track of the album tapped: the album stays out the whole time, and that track plays
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
+        await pg.evaluate("() => { window._closed = 0; const v = MASS.views.get('albums'), c = v.closeOpen.bind(v); v.closeOpen = (...a) => { window._closed++; return c(...a); }; }")
+        await pg.locator(OPEN + '.row[data-track="1"]').click(timeout=5000); await pg.wait_for_timeout(2500)
+        s = await st(); closed = await pg.evaluate('window._closed')
+        check('paused, another track tapped: the album never closes, and that track plays', closed == 0 and s['open'] >= 0 and s['playing'] and s['index'] == 1, (closed, s))
         # Stop & shelve still stops it and puts it away
         await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(1500)
         s = await st(); check('Stop & shelve stops and closes it', s['open'] == -1 and not s['item'], s)

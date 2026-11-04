@@ -323,6 +323,9 @@ async def handle_cmd(c, a):
     if c in ("player_queues/next", "player_queues/previous", "player_queues/play_index"):
         if cur["kind"] not in ("album", "playlist"): return None
         k = {"player_queues/next": (Q["current_index"] or 0) + 1, "player_queues/previous": max(0, (Q["current_index"] or 0) - 1)}.get(c, a.get("index"))
+        if Q["state"] != "playing":   # from a pause: the queue moves to the new track while the player is still stopped (idle)
+            Q["state"] = "idle"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = item_at(Q["current_index"]); Q["elapsed_time"] = 0
+            await push("queue_updated", "player1", dict(Q)); await asyncio.sleep(.6)
         Q["state"] = "playing"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = item_at(Q["current_index"]); Q["elapsed_time"] = 0
         await push("queue_updated", "player1", dict(Q)); return None
     if c == "player_queues/seek":
