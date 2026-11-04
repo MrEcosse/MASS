@@ -153,10 +153,15 @@ export async function seek(sec) {
   return backend.seek(abs);
 }
 
+// play / pause shows at once. Music Assistant's next updates can still say what was true before the player
+// acted (playing, while the pause is on its way), so for a few seconds they don't undo it.
+let want = null, wantUntil = 0;
 export async function toggle() {
   if (!player.item) return;
-  player.playing = !player.playing; bus.emit('player');
-  return backend.toggle();
+  player.playing = !player.playing; want = player.playing; wantUntil = Date.now() + 6000;
+  if (!want) sync(player.elapsed);   // the time stops here
+  bus.emit('player');
+  return backend.toggle().catch(e => { wantUntil = 0; throw e; });
 }
 
 export async function stop() {
@@ -207,8 +212,8 @@ export async function applyRemote(r) {
   }
   player.starting = false; lastRemote = r;
   matchIndex(r.item, r);
-  player.playing = !!r.playing;
-  if (!player.seeking) sync(r.elapsed || 0);
+  const held = Date.now() < wantUntil && !!r.playing !== want;
+  if (!held) { wantUntil = 0; player.playing = !!r.playing; if (!player.seeking) sync(r.elapsed || 0); }
   player.stream = r.stream || null;
   player.queue = r.queue || null;
   player.quality = r.quality || null;

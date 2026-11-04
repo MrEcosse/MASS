@@ -40,6 +40,9 @@ async def main():
         check('while it plays: the service Music Assistant streams it from', fr and await pg.locator(OPEN + '.from .qb').count() == 1, (f, fr))
         s = await st(); check('pause: paused, the album stays out', not s['playing'] and s['open'] >= 0 and s['item'], s)
         el = s['el']
+        anim = await pg.evaluate(f"getComputedStyle(document.querySelector('{OPEN}.row.now .eq b')).animationName")
+        check('paused: the playing row shows a still pause sign, not dancing bars', anim == 'none', anim)
+        check('and it says Paused', 'Paused' in (await pg.text_content(OPEN + '.eyebrow')))
         hit('/_test/autostop'); await pg.wait_for_timeout(6000)   # longer than the browse timeout
         s = await st(); check('after Music Assistant stops the paused player, the album is still out and loaded', s['open'] >= 0 and s['item'] and not s['playing'], s)
         check('and it still says where it was', abs(s['el'] - el) < 2, (el, s['el']))
@@ -47,6 +50,15 @@ async def main():
         await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
         s = await st(); check('play resumes it', s['playing'] and s['el'] >= el - 1, (el, s))
 
+        # a player that takes a moment to pause: Music Assistant still says playing just after; the bar must stop at once
+        hit('/_test/flag?slow_pause=1')
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(300)
+        e0 = (await st())['el']; await pg.wait_for_timeout(2000); s = await st()
+        check('pause stops the progress at once, even while Music Assistant still says playing', not s['playing'] and abs(s['el'] - e0) < .3, (e0, s))
+        await pg.wait_for_timeout(1500); s = await st()
+        check('and it stays paused when the pause arrives', not s['playing'], s)
+        hit('/_test/flag?slow_pause=0')
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
         # Stop & shelve still stops it and puts it away
         await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(1500)
         s = await st(); check('Stop & shelve stops and closes it', s['open'] == -1 and not s['item'], s)

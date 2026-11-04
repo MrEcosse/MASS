@@ -20,7 +20,7 @@ PARTY = {"installed": "party" in EMPTY, "on": False}
 EXTRA = {}   # queue position -> the party plugin's marks on that item (party_guest, party_boosted)
 OFFLINE = 'offline' in EMPTY   # the player is switched off at start
 MULTI = 'players' in EMPTY     # more players: a kitchen speaker and a garden one that is switched off
-FLAGS = {"no_origin": False}
+FLAGS = {"no_origin": False, "slow_pause": False}
 
 random.seed(4)
 names = ["Amber", "Hollow", "Velvet", "Paper", "Midnight", "Copper", "Silver", "Quiet", "Wild", "Slow"]
@@ -302,6 +302,12 @@ async def handle_cmd(c, a):
     if c == "player_queues/items":
         if cur["kind"] not in ("album", "playlist"): return []
         o = a.get("offset") or 0; return [item_at(pos) for pos in range(len(ORDER))][o:o + (a.get("limit") or 500)]
+    if c == "player_queues/play_pause" and FLAGS["slow_pause"] and Q["state"] == "playing":
+        # like a real player: Music Assistant still says "playing" for a moment, then the pause arrives
+        await push("queue_updated", "player1", dict(Q))
+        async def later():
+            await asyncio.sleep(2.5); Q["state"] = "paused"; await push("queue_updated", "player1", dict(Q))
+        asyncio.ensure_future(later()); return None
     if c == "player_queues/play_pause":
         if Q["state"] == "idle" and Q["current_item"]: Q["elapsed_time"] = Q.get("resume_pos") or 0   # as Music Assistant: play after a stop resumes
         Q["state"] = "paused" if Q["state"] == "playing" else "playing"; await push("queue_updated", "player1", dict(Q)); return None
