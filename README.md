@@ -129,10 +129,6 @@ The settings are kept on the display in `settings.json`, next to `serve.py`.
 
 Forgotten the PIN? Run `python3 serve.py --reset-pin` on the display.
 
-Already have a `config.js` from an earlier version? The first time MASS starts with `serve.py`, it moves the address,
-token and player from it (and the radio keys saved in the browser) into `settings.json`; then `config.js` can go.
-(Started with plain `python3 -m http.server`, MASS still reads `config.js`, but its settings can't be changed on the
-display or from a phone.)
 
 ## Volume, mute and amplifiers
 Each screen has a volume control: a slider on the CD shelf, the Level slider on the cassette deck and the volume knob on
