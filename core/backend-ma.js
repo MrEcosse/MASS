@@ -10,6 +10,7 @@ import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
 import { playlistOrigin, albumOrigin, bestOf, isOwnSource, streamTier, playFrom } from './sources.js';
 import { partySong } from './party.js';
+import { diag } from './config.js';
 
 const PAGE = 500;
 const LIBRARY_TYPES = new Set(['album', 'playlist', 'podcast', 'audiobook', 'radio']);   // what MASS has shelves for
@@ -350,7 +351,13 @@ export class MABackend {
   next() { return this.q('next'); }
   prev() { return this.q('previous'); }
   seek(sec) { return this.q('seek', { position: Math.round(sec) }); }
-  toggle() { return this.q('play_pause'); }
+  // (player.js has already flipped player.playing: false means this is a pause)
+  toggle() {
+    // a player that can't pause is stopped by Music Assistant instead (it remembers where, and Play resumes there),
+    // so a stop straight after our pause is still that pause
+    if (!player.playing && this.curId) this.pausedOn = this.curId;
+    return this.q('play_pause');
+  }
   stop() { this.pausedOn = null; return this.q('stop'); }
   setShuffle(on) { return this.q('shuffle', { shuffle_enabled: !!on }); }
   setVolume(v) {
@@ -434,13 +441,17 @@ export class MABackend {
     // resumes where it was. So a pause that turns into a stop is still a pause here, and the album stays out.
     // Only a stop that wasn't a pause (Stop & shelve, the end of the album, a stop from elsewhere) puts it away.
     const id = it && (it.queue_item_id || it.uri || it.name);
+    // stopped after a pause, and Music Assistant no longer names the item: leave what is on screen as it is
+    if (q.state === 'idle' && !it && this.pausedOn && player.item) { applyShuffle(q); return; }
     if (q.state === 'paused' && it) this.pausedOn = id;
-    else if (q.state === 'playing' || !it || id !== this.pausedOn) this.pausedOn = null;
+    // (a 'playing' just after our pause is Music Assistant not having caught up: only a real resume ends the pause)
+    else if ((q.state === 'playing' && player.playing) || !it || id !== this.pausedOn) this.pausedOn = null;
+    if (it && q.state !== 'idle') this.curId = id;
     const held = q.state === 'idle' && it && this.pausedOn === id;
     const live = (q.state === 'playing' || q.state === 'paused' || held) && it;
     applyShuffle(q);
     this.refreshOrder(q);
-    if (!live) { applyRemote(null); return; }
+    if (!live) { if (player.item) diag(`queue: ${q.state}${it ? '' : ', no current item'}: putting away ${player.item.title}${this.pausedOn ? ' (after a pause)' : ''}`); applyRemote(null); return; }
     const mi = it.media_item || {};
     const type = mi.media_type || it.media_type;
     const playing = q.state === 'playing';
@@ -460,8 +471,20 @@ export class MABackend {
       // a track: from one of our playlists (the queue says where it was started from), else from an album
       const mi2 = it.media_item || {}, ar = mi2.artists && mi2.artists[0];
       const queue = { index: q.current_index || 0, count: q.items || 0, dur: it.duration || mi2.duration || 0, title: mi2.name || it.name || '', artist: (ar && (ar.name || ar)) || '' };
-      const pl = this.playlistFor(it, q);
-      applyRemote({ ...base, item: pl || this.albumFor(it), trackName: mi2.name || it.name, queueIndex: q.current_index, queue });
+      let item = this.playlistFor(it, q) || this.albumFor(it);
+      // not found from what this update says (some updates name the track's album differently, or not at all),
+      // but it is the queue item already matched, or a track of what is loaded: still that album or playlist
+      const lo = player.item;
+      if (!item && lo && (lo.kind === 'album' || lo.kind === 'playlist')) {
+        const nm = norm(mi2.name || it.name);
+        if ((id && id === this.matchedId) || (nm && player.children.some(t => norm(t.title) === nm))) item = lo;
+      }
+      if (item) this.matchedId = id;
+      else {
+        const c = it.origin && it.origin.container, alb = mi2.album || {};
+        diag(`queue: no album or playlist for "${mi2.name || it.name}" (state ${q.state}; from ${c ? c.uri || c.media_type : 'nowhere'}; album ${alb.uri || alb.item_id || '?'} "${alb.name || ''}"; loaded ${lo ? lo.title : 'nothing'})`);
+      }
+      applyRemote({ ...base, item, trackName: mi2.name || it.name, queueIndex: q.current_index, queue });
     }
   }
   // when shuffled, the order the queue will play in (Music Assistant says when it changes)

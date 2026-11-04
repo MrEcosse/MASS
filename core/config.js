@@ -64,6 +64,15 @@ export async function saveSettings(patch) {
   apply(s);
   return s;
 }
+// a note for diag.log beside settings.json (with MASS's server), and the browser's console: what Music Assistant
+// said when something on screen went unexpectedly. Batched, at most a few a second.
+let diagQ = [], diagT = 0;
+export function diag(line) {
+  console.info('MASS:', line);
+  if (!config.hasServer) return;
+  diagQ.push(String(line));
+  if (!diagT) diagT = setTimeout(() => { const lines = diagQ.splice(0, 50); diagT = 0; call('diag', { lines }).catch(() => {}); }, 500);
+}
 export const settingsRev = () => call('rev').then(r => r.rev);
 export const reportToServer = body => config.hasServer ? call('report', body).catch(() => null) : Promise.resolve(null);
 export const newSetupCode = () => call('pair', {});

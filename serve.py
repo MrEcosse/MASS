@@ -256,7 +256,8 @@ def is_local(addr):
 # what other computers may ask for: the phone setup page and its API (the API checks the code itself)
 PUBLIC = ('/setup', '/setup/', '/setup/index.html', '/api/setup')
 # never served as files, to anyone
-PRIVATE_FILES = ('settings.json', 'settings.tmp')
+PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log')
+DIAG_MAX = 256 * 1024     # diag.log is cut back to its newer half past this
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -335,6 +336,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path == '/api/report':      # the display says which players there are, and whether it is connected
                 s.report = {'players': data.get('players') or [], 'status': data.get('status'), 'at': time.time()}
                 return self.send_json({'rev': s.rev})
+            if path == '/api/diag':        # the display's notes on what Music Assistant told it, for working out problems
+                lines = [str(x)[:2000] for x in (data.get('lines') or [])[:50]]
+                p = pathlib.Path(s.path).with_name('diag.log')
+                try:
+                    with open(p, 'a', encoding='utf-8') as f:
+                        for x in lines: f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + x.replace('\n', ' ') + '\n')
+                    if p.stat().st_size > DIAG_MAX:
+                        keep = p.read_bytes()[-DIAG_MAX // 2:]; p.write_bytes(keep[keep.find(b'\n') + 1:])
+                except OSError: pass
+                return self.send_json({'ok': True})
             if path == '/api/pair':
                 c = s.new_code()
                 return self.send_json({'code': c['code'], 'url': f"http://{lan_address()}:{self.port}/setup?k={c['code']}",

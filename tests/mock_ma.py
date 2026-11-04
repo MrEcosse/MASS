@@ -20,7 +20,7 @@ PARTY = {"installed": "party" in EMPTY, "on": False}
 EXTRA = {}   # queue position -> the party plugin's marks on that item (party_guest, party_boosted)
 OFFLINE = 'offline' in EMPTY   # the player is switched off at start
 MULTI = 'players' in EMPTY     # more players: a kitchen speaker and a garden one that is switched off
-FLAGS = {"no_origin": False, "slow_pause": False}
+FLAGS = {"no_origin": False, "slow_pause": False, "no_pause": False, "thin": False}
 
 random.seed(4)
 names = ["Amber", "Hollow", "Velvet", "Paper", "Midnight", "Copper", "Silver", "Quiet", "Wild", "Slow"]
@@ -197,6 +197,8 @@ def item_at(pos):
     it = (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], ORDER[pos])
     it["queue_item_id"] = f"q{cur['id']}_{ORDER[pos]}"
     it["extra_attributes"] = dict(EXTRA.get(ORDER[pos], {}))
+    if FLAGS["thin"]:   # an update that doesn't say which album the track is from
+        it.pop("origin", None); it["media_item"] = {k: v for k, v in it["media_item"].items() if k != "album"}
     return it
 async def start(kind, ident, ep=None, elapsed=0):
     cur.update(kind=kind, id=ident, ep=ep, n=0)
@@ -302,6 +304,13 @@ async def handle_cmd(c, a):
     if c == "player_queues/items":
         if cur["kind"] not in ("album", "playlist"): return []
         o = a.get("offset") or 0; return [item_at(pos) for pos in range(len(ORDER))][o:o + (a.get("limit") or 500)]
+    if c == "player_queues/play_pause" and FLAGS["no_pause"] and Q["state"] == "playing":
+        # a player that can't pause: Music Assistant stops it instead, remembering where (play resumes there);
+        # like a real player, Music Assistant may still say "playing" once before the stop arrives
+        Q["resume_pos"] = int(Q["elapsed_time"]); await push("queue_updated", "player1", dict(Q))
+        async def stopped():
+            await asyncio.sleep(1); Q["state"] = "idle"; Q["elapsed_time"] = 0; await push("queue_updated", "player1", dict(Q))
+        asyncio.ensure_future(stopped()); return None
     if c == "player_queues/play_pause" and FLAGS["slow_pause"] and Q["state"] == "playing":
         # like a real player: Music Assistant still says "playing" for a moment, then the pause arrives
         await push("queue_updated", "player1", dict(Q))
