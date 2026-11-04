@@ -21,8 +21,10 @@ async def main():
         await pg.goto(BASE + '/app/index.html?browse=4'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1200)
         st = lambda: pg.evaluate("({ open: MASS.views.get('albums').open, item: MASS.player.item && MASS.player.item.title, playing: MASS.player.playing, index: MASS.player.index, el: MASS.player.elapsed })")
 
-        # a track other than the first: one request that starts there, and the indicator never on track 1
         await pg.locator('.shelf.active .book').nth(5).click(); await pg.wait_for_timeout(1500)
+        f = (await pg.text_content(OPEN + '.from')).strip(); src = await pg.evaluate("MASS.views.get('albums').items[5].sources")
+        check('under the volume: one badge, where the album comes from', await pg.locator(OPEN + '.from .qb').count() == 1 and f and src, (f, src))
+        # a track other than the first: one request that starts there, and the indicator never on track 1
         await pg.locator(OPEN + '.row[data-track="4"]').click()
         seen = set()
         for _ in range(20): seen.add((await st())['index']); await pg.wait_for_timeout(100)
@@ -34,6 +36,8 @@ async def main():
         # pause: the album stays out, also after Music Assistant has stopped the paused player
         await pg.wait_for_timeout(2500)
         await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1000)
+        f = (await pg.text_content(OPEN + '.from')).strip(); fr = await pg.evaluate("MASS.player.from")
+        check('while it plays: the service Music Assistant streams it from', fr and await pg.locator(OPEN + '.from .qb').count() == 1, (f, fr))
         s = await st(); check('pause: paused, the album stays out', not s['playing'] and s['open'] >= 0 and s['item'], s)
         el = s['el']
         hit('/_test/autostop'); await pg.wait_for_timeout(6000)   # longer than the browse timeout
