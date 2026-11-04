@@ -1,6 +1,9 @@
 # MASS: Music Assistant Shelf Selector
 
-<p align="center"><img src="assets/mass-logo-wide.svg" alt="MASS logo"> </p>
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/mass-logo-wide.svg">
+  <img src="assets/mass-logo-wide-light.svg" alt="MASS logo">
+</picture></p>
 
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, built for a
 Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
@@ -293,7 +296,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadm
 | `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), `jukebox.js` (party mode), plus `look.js` (generated colours and spine styles) |
 | `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, `jukebox`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
-| `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers) |
+| `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers), each also in a version for light backgrounds (`-light.svg`: dark lettering) |
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
 | `pi/` | Start at boot on a Raspberry Pi: `install.sh`, the server's service file and the full-screen Chromium script |
 | `tests/` | A mock Music Assistant server, a pretend Home Assistant, and end-to-end tests |
