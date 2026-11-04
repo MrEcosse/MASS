@@ -284,7 +284,11 @@ async def handle_cmd(c, a):
         return None   # added to the queue: what plays now carries on
     if c == "player_queues/play_media":
         if a["media"] in ("library://album/%d" % i for i in STUCK): await asyncio.sleep(SLOW)   # it has to list the album first
-        await play_uri(a["media"]); return None
+        await play_uri(a["media"])
+        if a.get("start_item") and cur["kind"] in ("album", "playlist"):   # start the list at that track
+            k = int(str(a["start_item"]).rsplit("_", 1)[1]); Q["current_index"] = ORDER.index(k); Q["current_item"] = item_at(Q["current_index"])
+            await push("queue_updated", "player1", dict(Q))
+        return None
     if c == "player_queues/shuffle":
         if Q["is_dynamic"]: raise ValueError("Cannot change shuffle while the queue is in dynamic mode")
         on = bool(a["shuffle_enabled"]); Q["shuffle_enabled"] = on
@@ -299,6 +303,7 @@ async def handle_cmd(c, a):
         if cur["kind"] not in ("album", "playlist"): return []
         o = a.get("offset") or 0; return [item_at(pos) for pos in range(len(ORDER))][o:o + (a.get("limit") or 500)]
     if c == "player_queues/play_pause":
+        if Q["state"] == "idle" and Q["current_item"]: Q["elapsed_time"] = Q.get("resume_pos") or 0   # as Music Assistant: play after a stop resumes
         Q["state"] = "paused" if Q["state"] == "playing" else "playing"; await push("queue_updated", "player1", dict(Q)); return None
     if c in ("player_queues/next", "player_queues/previous", "player_queues/play_index"):
         if cur["kind"] not in ("album", "playlist"): return None
@@ -377,6 +382,12 @@ async def remote_add(req):
     if req.query.get("event") == "1": await push("media_item_added", f"library://album/{i}", {"media_type": "album", "uri": f"library://album/{i}", "name": title})
     else: await push("music_sync_completed", None, None)
     return web.Response(text=str(i))
+async def remote_autostop(req):
+    # as Music Assistant does to a player paused for 30 seconds: stop it, keeping the queue and where it was
+    if Q["state"] == "paused":
+        Q["state"] = "idle"; Q["resume_pos"] = int(Q["elapsed_time"]); Q["elapsed_time"] = 0
+        await push("queue_updated", "player1", dict(Q))
+    return web.Response(text="ok")
 async def remote_party(req):
     PARTY["on"] = req.query.get("on") == "1"; return web.Response(text="ok")
 async def remote_request(req):
@@ -390,5 +401,5 @@ async def remote_request(req):
 async def on_start(app): app["t"] = asyncio.create_task(ticker())
 app = web.Application(); app.on_startup.append(on_start)
 app.add_routes([web.get("/ws", ws_handler), web.get("/imageproxy/{pid}", img), web.get("/app/config.js", cfgjs),
-                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.get("/_test/party", remote_party), web.get("/_test/add_album", remote_add), web.get("/_test/request", remote_request), web.static("/app", str(ROOT))])
+                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.get("/_test/party", remote_party), web.get("/_test/autostop", remote_autostop), web.get("/_test/add_album", remote_add), web.get("/_test/request", remote_request), web.static("/app", str(ROOT))])
 web.run_app(app, port=PORT, print=None)

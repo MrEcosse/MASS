@@ -326,6 +326,13 @@ export class MABackend {
       const ep = children[k ?? 0];
       return this.q('play_media', { media: ep ? ep.uri : item.uri, option: 'replace' });
     }
+    // a track of an album or playlist: Music Assistant starts the list at that track (start_item), rather than
+    // starting the first track and then jumping, which plays a few notes of track 1 first
+    const start = (item.kind === 'album' || item.kind === 'playlist') && k > 0 ? children[k] : null;
+    if (start && start.uri) {
+      try { await this.q('play_media', { media: item.uri, option: 'replace', start_item: start.uri }, 300000); return; }
+      catch (e) { if (!/start_item|unexpected|argument/i.test(e.message)) throw e; }   // an older server: the old way
+    }
     await this.q('play_media', { media: item.uri, option: 'replace' }, 300000);
     if ((item.kind === 'album' || item.kind === 'playlist') && k > 0) await this.q('play_index', { index: k });
     // a chosen chapter: the server resumes the book itself, so move to the chapter once it is playing
@@ -342,7 +349,7 @@ export class MABackend {
   prev() { return this.q('previous'); }
   seek(sec) { return this.q('seek', { position: Math.round(sec) }); }
   toggle() { return this.q('play_pause'); }
-  stop() { return this.q('stop'); }
+  stop() { this.pausedOn = null; return this.q('stop'); }
   setShuffle(on) { return this.q('shuffle', { shuffle_enabled: !!on }); }
   setVolume(v) {
     if (!this.online) return;
@@ -421,7 +428,14 @@ export class MABackend {
   // work out which of our items the queue is playing
   applyQueue(q) {
     const it = q.current_item;
-    const live = (q.state === 'playing' || q.state === 'paused') && it;
+    // Music Assistant stops a player that has been paused for 30 seconds, but keeps its queue: pressing play
+    // resumes where it was. So a pause that turns into a stop is still a pause here, and the album stays out.
+    // Only a stop that wasn't a pause (Stop & shelve, the end of the album, a stop from elsewhere) puts it away.
+    const id = it && (it.queue_item_id || it.uri || it.name);
+    if (q.state === 'paused' && it) this.pausedOn = id;
+    else if (q.state === 'playing' || !it || id !== this.pausedOn) this.pausedOn = null;
+    const held = q.state === 'idle' && it && this.pausedOn === id;
+    const live = (q.state === 'playing' || q.state === 'paused' || held) && it;
     applyShuffle(q);
     this.refreshOrder(q);
     if (!live) { applyRemote(null); return; }
@@ -429,7 +443,7 @@ export class MABackend {
     const type = mi.media_type || it.media_type;
     const playing = q.state === 'playing';
     // the position was true when the server last measured it; while playing, add the time since then
-    let elapsed = q.elapsed_time || 0;
+    let elapsed = held ? (typeof q.resume_pos === 'number' && q.resume_pos > 0 ? q.resume_pos : player.elapsed) : q.elapsed_time || 0;
     const age = q.elapsed_time_last_updated ? Date.now() / 1000 - q.elapsed_time_last_updated : 0;
     if (playing && age > 0 && age < 6 * 3600) elapsed += age * (q.playback_speed || 1);
     const base = { elapsed, playing, quality: streamTier(it.streamdetails) };   // the LQ / SQ / HQ / HR Music Assistant reports
