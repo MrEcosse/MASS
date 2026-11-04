@@ -300,6 +300,7 @@ python3 tests/e2e_playlists.py 8097   # the cassette deck
 python3 tests/e2e_warmup.py 8097      # the background colours and text fitting, the kept colours, long jumps along the shelf
 python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
 python3 tests/e2e_library.py 8097    # new library items show up by themselves, and Scan for new items
+python3 tests/e2e_pause.py 8097      # a paused album stays out (even after Music Assistant stops it), a tapped track starts at once
 # party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):

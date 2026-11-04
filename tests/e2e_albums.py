@@ -59,8 +59,8 @@ async def main():
         # 7 track tap on a browsed album starts that track
         await pg.locator(BOOK).nth(20).click(); await pg.wait_for_timeout(1800)
         await pg.locator(OPEN+'.row').nth(3).click(); await pg.wait_for_timeout(1500)
-        s=await st(pg); idx=[a for c,a in log() if c=='player_queues/play_index'][-1:]
-        check('track tap on browsed album plays that track',s['open']==20 and s['play']==20 and s['track']==3 and idx and idx[0]['index']==3,(s,idx))
+        s=await st(pg); pm=[a for c,a in log() if c=='player_queues/play_media'][-1:]
+        check('track tap on browsed album plays that track (started there directly)',s['open']==20 and s['play']==20 and s['track']==3 and pm and pm[0].get('start_item','').endswith('_3'),(s,pm))
         # 8 shelve while playing stops
         await pg.locator(OPEN+'.close').click(); await pg.wait_for_timeout(1500)
         s=await st(pg); check('stop & shelve stops and clears pill',s['open']==-1 and s['play']==-1 and cnt('player_queues/stop')==1 and await pg.evaluate('document.getElementById("nowpill").hidden'),s)

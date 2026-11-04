@@ -1,0 +1,53 @@
+"""Pausing an album keeps it out (even after Music Assistant stops a player paused for 30 seconds), and a tapped
+track starts at once without a few notes of track 1 first.
+Start the mock first (python3 tests/mock_ma.py 8097), then: python3 tests/e2e_pause.py 8097"""
+import asyncio, json, sys, urllib.request
+from playwright.async_api import async_playwright
+PORT = sys.argv[1] if len(sys.argv) > 1 else '8097'
+BASE = 'http://127.0.0.1:' + PORT
+OPEN = '.shelf.active .book.open '
+ok = True
+def check(label, cond, extra=''):
+    global ok; ok &= bool(cond); print(('PASS ' if cond else 'FAIL ') + label, extra)
+def hit(path): return urllib.request.urlopen(BASE + path).read().decode()
+def log(): return json.loads(hit('/_test/log'))
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 2560, 'height': 720})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+        pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None)
+        await pg.goto(BASE + '/app/index.html?browse=4'); await pg.wait_for_selector('.shelf.active .book'); await pg.wait_for_timeout(1200)
+        st = lambda: pg.evaluate("({ open: MASS.views.get('albums').open, item: MASS.player.item && MASS.player.item.title, playing: MASS.player.playing, index: MASS.player.index, el: MASS.player.elapsed })")
+
+        # a track other than the first: one request that starts there, and the indicator never on track 1
+        await pg.locator('.shelf.active .book').nth(5).click(); await pg.wait_for_timeout(1500)
+        await pg.locator(OPEN + '.row[data-track="4"]').click()
+        seen = set()
+        for _ in range(20): seen.add((await st())['index']); await pg.wait_for_timeout(100)
+        cmds = [(c, a) for c, a in log() if c.startswith('player_queues/play')]
+        pm = [a for c, a in cmds if c == 'player_queues/play_media']
+        check('a tapped track is started directly (start_item), with no jump afterwards', pm and pm[-1].get('start_item', '').endswith('_4') and not any(c == 'player_queues/play_index' for c, _ in cmds), cmds[-3:])
+        check('the playing-track indicator goes straight to that track', seen == {4}, seen)
+
+        # pause: the album stays out, also after Music Assistant has stopped the paused player
+        await pg.wait_for_timeout(2500)
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1000)
+        s = await st(); check('pause: paused, the album stays out', not s['playing'] and s['open'] >= 0 and s['item'], s)
+        el = s['el']
+        hit('/_test/autostop'); await pg.wait_for_timeout(6000)   # longer than the browse timeout
+        s = await st(); check('after Music Assistant stops the paused player, the album is still out and loaded', s['open'] >= 0 and s['item'] and not s['playing'], s)
+        check('and it still says where it was', abs(s['el'] - el) < 2, (el, s['el']))
+        check('the close button still says Stop & shelve', (await pg.text_content(OPEN + '.close')).strip().lower().startswith('stop'))
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
+        s = await st(); check('play resumes it', s['playing'] and s['el'] >= el - 1, (el, s))
+
+        # Stop & shelve still stops it and puts it away
+        await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(1500)
+        s = await st(); check('Stop & shelve stops and closes it', s['open'] == -1 and not s['item'], s)
+        check('no errors', not errs, errs)
+        await b.close()
+
+asyncio.run(main())
+print('ALL OK' if ok else 'SOME FAILED')
