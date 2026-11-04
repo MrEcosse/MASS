@@ -70,6 +70,8 @@ So MASS can only do what Music Assistant does:
 - Album details, artwork, audio quality and podcast episodes come from Music Assistant, which gets them from the
   services. If they are wrong or missing in Music Assistant, they are wrong or missing in MASS.
 - When Music Assistant is out of reach, MASS says so in the bottom strip and reconnects by itself when it's back.
+- When something on the display goes unexpectedly (an album put away, a track it couldn't place), MASS notes what Music
+  Assistant told it in `diag.log`, next to `settings.json` (on the Pi, `tail -30 ~/mass/diag.log`). It stays on the Pi.
 
 ## Setting up Music Assistant for the first time: be patient with the first sync
 If you are setting up Music Assistant to try MASS, the first sync of a streaming service can take a while. The shelves fill

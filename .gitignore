@@ -5,3 +5,4 @@ __pycache__/
 settings.json
 settings.tmp
 /startup.txt
+diag.log

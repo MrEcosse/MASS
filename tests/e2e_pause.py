@@ -59,6 +59,27 @@ async def main():
         check('and it stays paused when the pause arrives', not s['playing'], s)
         hit('/_test/flag?slow_pause=0')
         await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
+        # a player that can't pause (Music Assistant stops it instead): the album stays out, paused, twice over
+        hit('/_test/flag?no_pause=1')
+        for n in (1, 2):
+            k0 = (await st())['index']
+            await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(2500)
+            s = await st(); check(f'a player that cannot pause ({n}): the album stays out, paused on its track', s['open'] >= 0 and s['item'] and not s['playing'] and s['index'] == k0, (k0, s))
+            check(f'  ({n}) the paused track shows the pause sign', await pg.locator(OPEN + '.row.now').count() == 1)
+            e1 = s['el']
+            await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(2000)
+            s = await st(); check(f'  ({n}) Play carries on with that track, where it was', s['playing'] and s['index'] == k0 and s['el'] >= e1 - 1, (e1, s))
+            pm = [c for c, a in log()[-6:] if c == 'player_queues/play_media']
+            check(f'  ({n}) without starting the album again', not pm, log()[-4:])
+        hit('/_test/flag?no_pause=0')
+        # an update that doesn't say which album the playing track is from: still this album
+        hit('/_test/flag?thin=1')
+        k0 = (await st())['index']
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(2000)
+        s = await st(); check('pause when Music Assistant doesn\'t name the album: it stays out, paused on its track', s['open'] >= 0 and s['item'] and not s['playing'] and s['index'] == k0, (k0, s))
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
+        s = await st(); check('  and Play carries on', s['playing'] and s['item'] and s['index'] == k0, s)
+        hit('/_test/flag?thin=0')
         # Stop & shelve still stops it and puts it away
         await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(1500)
         s = await st(); check('Stop & shelve stops and closes it', s['open'] == -1 and not s['item'], s)
