@@ -493,6 +493,10 @@ export class ShelfView {
       + (view.rows.length > lim ? `<li class="more">+ ${view.rows.length - lim} more ${sec.unit}</li>` : '')
       + (!view.rows.length ? `<li class="more">${this.emptyNote(a)}</li>` : '');
     e.rows = [...l.querySelectorAll('.row')];
+    // the fade at the foot only while there is more to scroll to, so the last row is never covered
+    const more = () => l.classList.toggle('more-below', l.scrollHeight - l.scrollTop - l.clientHeight > 2);
+    if (!l._moreBound) { l._moreBound = true; l.addEventListener('scroll', more, { passive: true }); }
+    requestAnimationFrame(more);
     return view;
   }
 
