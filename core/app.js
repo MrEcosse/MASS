@@ -12,7 +12,7 @@
 import { config, QP, loadSettings, reportToServer, settingsRev, saveSettings } from './config.js';
 import { bus } from './bus.js';
 import { norm } from './util.js';
-import { player, attachBackend, stop } from './player.js';
+import { player, attachBackend, stop, isLoaded } from './player.js';
 import { attachAmp } from './amp.js';
 import { DemoBackend } from './backend-demo.js';
 import { MABackend } from './backend-ma.js';
@@ -231,6 +231,71 @@ setInterval(() => {
 $('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { touch(); setSection(b.dataset.m); } });
 addEventListener('keydown', e => { if (active && !party.on) viewOf(active).key(e); });
 
+/* ---------- keeping up with the library ---------- */
+// MASS reads Music Assistant's library at start, then again whenever Music Assistant says it has finished a sync or
+// something was added or removed, and once an hour in case it missed that. This only reads Music Assistant's own
+// database: it never makes Music Assistant ask the services. Settings > Sections and the phone page can ask for it too.
+// A section someone is using isn't changed under their fingers: it waits until the display has been left alone.
+const RESCAN_MS = (+QP.get('rescan') || 3600) * 1000, IDLE_MS = (+QP.get('idle') || 15) * 1000;
+let scanT = 0, scanning = null, lastScan = 0;
+function scanSoon(ms = 10000) { clearTimeout(scanT); scanT = setTimeout(() => rescan(), ms); }
+bus.on('library-changed', e => scanSoon(e && e.sync ? 5000 : 20000));
+setInterval(() => { if (backend && views.size && Date.now() - lastScan >= RESCAN_MS) rescan(); }, 60000);
+const libSig = list => list.map(a => [a.key, a.title, a.artist, a.total || '', a.image && (a.image.path || a.image.proxy_id) || ''].join('|')).sort().join('\n');
+// returns { added, removed } for each section changed, or null for one that has to wait
+// manual: asked for (the settings button), so it doesn't wait for the display to be left alone, only for browsing to end
+async function rescan(manual = false) {
+  if (scanning || !backend || !views.size) return scanning;
+  scanning = (async () => {
+    const results = await Promise.allSettled(SECTIONS.map(s => backend.loadLibrary(s.kind)));
+    const out = { added: [], removed: 0, waiting: false, failed: results.some(r => r.status === 'rejected') };
+    results.forEach((r, i) => {
+      if (r.status !== 'fulfilled') return;
+      const sec = SECTIONS[i], res = applyLibrary(sec, r.value, manual);
+      if (!res) { out.waiting = true; return; }
+      if (res.added) out.added.push([sec, res.added]);
+      out.removed += res.removed;
+    });
+    lastScan = Date.now();
+    if (out.added.length || out.removed) { const was = active && active.id; buildModes(); if (was) document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === was)); if (active && !visible().includes(active)) applySettings(); }
+    if (out.waiting) scanSoon(60000);
+    if (panel) panel.refresh();
+    return out;
+  })().finally(() => { scanning = null; });
+  return scanning;
+}
+function applyLibrary(sec, fresh, manual) {
+  const v = viewOf(sec); if (!v) return { added: 0, removed: 0 };
+  if (libSig(fresh) === libSig(v.items)) return { added: 0, removed: 0 };
+  if (sec === active && !party.on && (v.isBrowsing() || (!manual && Date.now() - lastActive < IDLE_MS))) return null;
+  // keep what MASS already knows about an item (its colours, its track list, its genre) unless it changed
+  const old = new Map(v.items.map(a => [a.key, a]));
+  const same = (o, n) => o.title === n.title && o.artist === n.artist && JSON.stringify(o.image) === JSON.stringify(n.image);
+  const list = fresh.map(n => {
+    const o = old.get(n.key); if (!o || !same(o, n)) return n;
+    if (n.total != null && n.total !== o.total) { o.total = n.total; if (!isLoaded(o)) o.children = null; }   // a podcast with new episodes
+    return o;
+  });
+  const keep = new Set(list.map(a => a.key)), added = list.filter(a => !old.has(a.key)).length, removed = v.items.filter(a => !keep.has(a.key)).length;
+  // where the shelf was, so it stays there
+  const playingOpen = v.open >= 0 && v.open === v.playIdx?.();
+  let anchor = null, offset = 0;
+  if (v.root && v.x && !playingOpen && v.items.length) {
+    const left = v.root.scrollLeft; let i = 0; while (i + 1 < v.x.length && v.x[i + 1] <= left) i++;
+    anchor = v.items[i] && v.items[i].key; offset = left - (v.x[i] || 0);
+  }
+  if (v.open >= 0) v.closeOpen?.(false);
+  v.setItems(list);
+  if (backend.loadGenres && v.refreshGlyphs && added) backend.loadGenres(sec.kind, v.items).then(c => { if (c) v.refreshGlyphs(); }).catch(() => {});
+  if (sec === active) {
+    if (playingOpen) v.showPlaying();
+    else if (anchor && v.index && v.index.has(anchor) && v.x) v.root.scrollLeft = v.x[v.index.get(anchor)] + offset;
+    if (v.activate && sec.view === 'dial') v.activate();
+  }
+  console.info(`Library: ${sec.label}: ${added} new, ${removed} gone`);
+  return { added, removed };
+}
+
 /* ---------- party mode ---------- */
 // while Music Assistant's Party plugin runs a party, MASS shows only the jukebox: no tabs, no settings, no
 // timing out back to a shelf. It ends when guest access is switched off in Music Assistant (core/party.js).
@@ -300,6 +365,7 @@ async function boot() {
   const want = startSection();
   setSection(visible().some(s => s.id === want) ? want : 'albums');
   backend.start();
+  lastScan = Date.now();
   if (!panel) panel = new SettingsPanel(stage, $('strip'), app);
   if (!jukebox) { loadSkinCSS('jukebox'); jukebox = new Jukebox(stage, ctx); startParty(backend); }
   report();
@@ -314,6 +380,7 @@ let panel = null, followT = 0, jukebox = null;
 const app = {
   get backend() { return backend; }, views, toast, act, touch,
   applySettings,   // after the display's own settings change
+  rescan, get lastScan() { return lastScan; },
 };
 // tell MASS's server which players there are and how the connection is, for the phone setup page
 function report() {
@@ -335,10 +402,11 @@ function applySettings() {
 async function follow() {
   let rev; try { rev = await settingsRev(); } catch (e) { return; }
   if (rev === config.settings.rev) return;
-  const old = config.settings;
+  const old = config.settings, oldScan = old.scanAt;
   let s; try { s = await fetch('api/settings', { cache: 'no-store' }).then(r => r.json()); } catch (e) { return; }
   if (s.ma.server !== old.ma.server || s.ma.token !== old.ma.token) { location.reload(); return; }
   Object.assign(config.settings, s);
+  if (s.scanAt && s.scanAt !== oldScan) rescan(true);   // "Scan for new items" on the phone
   if (!QP.has('browse')) config.browseMs = (s.browseSeconds || 30) * 1000;
   applySettings();
   // the player in use may no longer be allowed, or the phone chose another, or "This device" changed
@@ -373,6 +441,6 @@ window.massDebug = window.spineDebug = async q => {
   return { item: a.title, kind: a.kind, artist: a.artist, image: a.image, url, plainLoad: url ? await test(url, false) : 'no url', corsLoad: url ? await test(url, true) : 'no url' };
 };
 // for the automated tests
-window.MASS = { player, views, config, party, get jukebox() { return jukebox; }, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
+window.MASS = { player, views, config, party, rescan, get jukebox() { return jukebox; }, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
 
 boot();

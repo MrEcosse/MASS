@@ -111,6 +111,17 @@ Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jump
   amp the slider is a spring-loaded lever (rate by distance from the middle). Radio: tap the volume knob = mute (the
   dial dims); with an IR amp the knob turns endlessly, one step per 15°, and the dial flickers per step.
 
+### Keeping up with the library (done 4 Nov 2026)
+- MASS reads the library at start, then again on Music Assistant's `music_sync_completed` event (5 s later), on
+  `media_item_added` / `media_item_deleted` for the kinds it shows (20 s later, batched), every hour (`?rescan=`), and
+  on **Scan for new items** (Settings > Sections, or the phone page through `settings.scanAt`). It reads only Music
+  Assistant's own database (`*/library_items`), so it never makes Music Assistant ask the services.
+- Bulk syncs don't send per-item events (Music Assistant suppresses them), hence listening for the sync's end.
+- A section only changes when something in it did (key, title, artist, episode count, artwork). Items MASS already has
+  keep their colours, track lists and genres; a podcast with new episodes forgets its episode list. The active section
+  waits while it is being browsed or was touched in the last 15 s (`?idle=`); the shelf keeps its place, and a playing
+  item stays open. Sections that gain or lose all their items gain or lose their tab.
+
 ### Party mode (done 3 Nov 2026)
 - **Source:** Music Assistant's Party plugin (`music_assistant/providers/party`). `party/url` gives the guests' join link
   (None while guest access is off), `party/player` the party's queue, `party/config` its name, QR text, badge colours and
@@ -204,7 +215,7 @@ styles/    base.css  settings.css
 setup/     index.html                     (the phone setup page)
 fonts/     the typefaces, served with MASS (Fontsource, SIL Open Font License)
 vendor/    qrcode.js                      (QR codes; qrcode-generator, MIT)
-tests/     mock_ma.py  mock_ha.py  test_serve.py  e2e_volume.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py  e2e_party.py
+tests/     mock_ma.py  mock_ha.py  test_serve.py  e2e_volume.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py  e2e_party.py  e2e_library.py
 planned:   pi/install.sh
 ```
 

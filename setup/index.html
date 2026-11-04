@@ -105,6 +105,8 @@
     <select id="browse"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
     <label class="chk"><input type="checkbox" id="party"><span>Show the jukebox during a party (Music Assistant's Party plugin, while guest access is on). While it shows, the display can't be used for anything else: switch guest access off in Music Assistant to end the party, or untick this.</span></label>
     <div class="row"><button id="save-display">Save</button><span class="saved" id="saved-display">Saved</span></div>
+    <p class="hint">The display looks for new albums, playlists, shows, books and stations by itself whenever Music Assistant finishes a sync, and every hour.</p>
+    <div class="row"><button id="scan">Scan for new items now</button><span class="saved" id="saved-scan">Asked</span></div>
   </section>
   <section id="lock">
     <h2>PIN for the settings</h2>
@@ -170,6 +172,7 @@
       };
       $('save-pin').onclick = () => { const p = $('pin').value.trim(); if (!/^\d{4,8}$/.test(p)) return alert('A PIN is 4 to 8 digits'); save('pin', { pin: p }).then(() => { $('pin').value = ''; }); };
       $('clear-pin').onclick = () => save('pin', { pin: '' });
+      $('scan').onclick = () => save('scan', { scanAt: Date.now() });
       $('ha-server').value = state.ha.server || '';
       $('save-ha').onclick = () => {
         const server = $('ha-server').value.trim(), token = $('ha-token').value.trim();

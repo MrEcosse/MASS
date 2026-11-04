@@ -12,6 +12,7 @@ import { playlistOrigin, albumOrigin, bestOf, isOwnSource, streamTier } from './
 import { partySong } from './party.js';
 
 const PAGE = 500;
+const LIBRARY_TYPES = new Set(['album', 'playlist', 'podcast', 'audiobook', 'radio']);   // what MASS has shelves for
 const IMG_SIZES = [80, 160, 256, 512, 1024];   // the image proxy only serves these sizes (0 = original)
 
 export class MABackend {
@@ -399,6 +400,10 @@ export class MABackend {
     } else if (m.event === 'player_removed' && m.object_id) {
       const n = this.players.length; this.players = this.players.filter(x => x.id !== m.object_id); if (this.players.length !== n) bus.emit('players');
     }
+    // the library changed: a sync finished, or something was added or removed (from Music Assistant, or a service's app)
+    if (m.event === 'music_sync_completed') bus.emit('library-changed', { sync: true });
+    else if ((m.event === 'media_item_added' || m.event === 'media_item_deleted') && LIBRARY_TYPES.has(String((m.data && m.data.media_type) || (m.object_id || '').split('://')[1]?.split('/')[0])))
+      bus.emit('library-changed', {});
     if (m.object_id !== this.queueId) return;
     const d = m.data;
     if ((m.event === 'queue_updated' || m.event === 'queue_added') && d) {

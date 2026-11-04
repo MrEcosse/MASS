@@ -369,6 +369,14 @@ async def remote_flag(req):
     for k in FLAGS: 
         if k in req.query: FLAGS[k] = req.query[k] == "1"
     return web.Response(text="ok")
+async def remote_add(req):
+    # a new album in the library: announced one by one (event=1), or quietly as part of a sync that then says it finished
+    i = len(ALB); title = req.query.get("title", f"Zebra Crossing {i}")
+    ALB.append({"item_id": str(i), "provider": "library", "media_type": "album", "name": title, "year": 2026,
+                "uri": f"library://album/{i}", "artists": [{"name": req.query.get("artist", "Aardvark Brass Band"), "item_id": "x", "provider": "library"}], "metadata": imgs(f"a{i}")})
+    if req.query.get("event") == "1": await push("media_item_added", f"library://album/{i}", {"media_type": "album", "uri": f"library://album/{i}", "name": title})
+    else: await push("music_sync_completed", None, None)
+    return web.Response(text=str(i))
 async def remote_party(req):
     PARTY["on"] = req.query.get("on") == "1"; return web.Response(text="ok")
 async def remote_request(req):
@@ -382,5 +390,5 @@ async def remote_request(req):
 async def on_start(app): app["t"] = asyncio.create_task(ticker())
 app = web.Application(); app.on_startup.append(on_start)
 app.add_routes([web.get("/ws", ws_handler), web.get("/imageproxy/{pid}", img), web.get("/app/config.js", cfgjs),
-                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.get("/_test/party", remote_party), web.get("/_test/request", remote_request), web.static("/app", str(ROOT))])
+                web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.get("/_test/party", remote_party), web.get("/_test/add_album", remote_add), web.get("/_test/request", remote_request), web.static("/app", str(ROOT))])
 web.run_app(app, port=PORT, print=None)
