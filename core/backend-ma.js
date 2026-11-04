@@ -341,15 +341,18 @@ export class MABackend {
     // a chosen chapter: the server resumes the book itself, so move to the chapter once it is playing
     if (item.kind === 'audiobook' && k != null) { await sleep(1500); await this.seek(children[k].start || 0); }
   }
-  playIndex(k) { return this.q('play_index', { index: k }); }
+  // moving to another track: Music Assistant may report the queue idle for a moment while it changes over
+  // (more so from a pause), which isn't the end of the album
+  moving() { this.movingUntil = Date.now() + 8000; }
+  playIndex(k) { this.moving(); return this.q('play_index', { index: k }); }
   // put an album / playlist, or one of its tracks, in the queue without stopping what plays: how = 'next' | 'add'
   enqueue(item, how, track) {
     const media = track ? track.uri : item.uri;
     if (!media) return Promise.reject(new Error("Music Assistant didn't say where that track is"));
     return this.q('play_media', { media, option: how === 'next' ? 'next' : 'add' });
   }
-  next() { return this.q('next'); }
-  prev() { return this.q('previous'); }
+  next() { this.moving(); return this.q('next'); }
+  prev() { this.moving(); return this.q('previous'); }
   seek(sec) { return this.q('seek', { position: Math.round(sec) }); }
   // (player.js has already flipped player.playing: false means this is a pause)
   toggle() {
@@ -358,7 +361,7 @@ export class MABackend {
     if (!player.playing && this.curId) this.pausedOn = this.curId;
     return this.q('play_pause');
   }
-  stop() { this.pausedOn = null; return this.q('stop'); }
+  stop() { this.pausedOn = null; this.movingUntil = 0; return this.q('stop'); }
   setShuffle(on) { return this.q('shuffle', { shuffle_enabled: !!on }); }
   setVolume(v) {
     if (!this.online) return;
@@ -441,6 +444,8 @@ export class MABackend {
     // resumes where it was. So a pause that turns into a stop is still a pause here, and the album stays out.
     // Only a stop that wasn't a pause (Stop & shelve, the end of the album, a stop from elsewhere) puts it away.
     const id = it && (it.queue_item_id || it.uri || it.name);
+    if (q.state === 'playing') this.movingUntil = 0;
+    else if (q.state === 'idle' && player.item && Date.now() < (this.movingUntil || 0)) { applyShuffle(q); return; }   // changing over to the next track
     // stopped after a pause, and Music Assistant no longer names the item: leave what is on screen as it is
     if (q.state === 'idle' && !it && this.pausedOn && player.item) { applyShuffle(q); return; }
     if (q.state === 'paused' && it) this.pausedOn = id;
