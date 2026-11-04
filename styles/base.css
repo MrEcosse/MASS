@@ -27,10 +27,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   max-width:640px;color:var(--ink);background:#14110e;flex:0 1 auto;min-width:0}   /* takes what is left: the player's name never gets cut */
 #nowpill[hidden]{display:none}
 #nowpill img{width:36px;height:36px;border-radius:18px;object-fit:cover;flex:none;background:#222}
-.np-eq i{display:block;width:4px;height:4px;background:var(--ia,#f0a93e);border-radius:1px}
+.np-eq i{display:block;width:4px;height:5px;background:var(--ia,#f0a93e);border-radius:1px}
 #nowpill.playing .np-eq i{animation:eq .9s ease-in-out infinite}
-.np-eq i:nth-child(2){animation-delay:-.3s}
-.np-eq i:nth-child(3){animation-delay:-.6s}
+/* (with #nowpill.playing, or the animation shorthand above sets the delays back to 0 and the bars move together) */
+#nowpill.playing .np-eq i:nth-child(2){animation-delay:-.3s}
+#nowpill.playing .np-eq i:nth-child(3){animation-delay:-.6s}
 #nowpill:not(.playing) .np-eq i{height:13px} #nowpill:not(.playing) .np-eq i:nth-child(3){display:none}   /* paused: a still pause sign */
 .np-txt{display:flex;gap:10px;min-width:0;align-items:baseline;white-space:nowrap}
 .np-t{font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;max-width:280px;flex:0 1 auto}

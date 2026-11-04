@@ -118,12 +118,14 @@
 .vol input::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink)}
 
 .tracks.long{columns:auto;column-count:auto;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain;
-  -webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+  height:222px}
 .tracks.long::-webkit-scrollbar{display:none}
 /* an album with more than 12 tracks: two columns (1-n/2 on the left) that scroll together */
 .tracks.scroll{columns:auto;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows),34px);column-gap:44px;
-  overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain;
-  -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+  overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain;height:222px}
+/* a list that scrolls: six whole rows, and below them half of the next, fading, while there is more to see */
+.tracks.scroll,.tracks.long{scroll-snap-type:y proximity} .tracks.scroll .row,.tracks.long .row{scroll-snap-align:start}
+.tracks.more-below{-webkit-mask-image:linear-gradient(#000 204px,transparent);mask-image:linear-gradient(#000 204px,transparent)}
 .tracks.scroll::-webkit-scrollbar{display:none}
 .tracks.long .row{grid-template-columns:56px 1fr auto}
 .row.played{color:#6f685e}
