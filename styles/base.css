@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #nowpill.playing .np-eq i{animation:eq .9s ease-in-out infinite}
 .np-eq i:nth-child(2){animation-delay:-.3s}
 .np-eq i:nth-child(3){animation-delay:-.6s}
+#nowpill:not(.playing) .np-eq i{height:13px} #nowpill:not(.playing) .np-eq i:nth-child(3){display:none}   /* paused: a still pause sign */
 .np-txt{display:flex;gap:10px;min-width:0;align-items:baseline;white-space:nowrap}
 .np-t{font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;max-width:280px;flex:0 1 auto}
 .np-a{font-size:16px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;max-width:240px;flex:0 20 auto}   /* the artist gives way before the title */

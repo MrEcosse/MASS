@@ -514,7 +514,7 @@ export class ShelfView {
     const qb = isPlay && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
     if (qb !== e.q) { e.q = qb; e.qslot.innerHTML = qb; }
     // the play button shows whether it plays; this line only says what the button can't: starting, shuffled
-    const state = isPlay && player.starting ? 'Starting…' : isPlay && view.shuffled ? 'Shuffled' : '';
+    const state = isPlay && player.starting ? 'Starting…' : isPlay && !player.playing ? 'Paused' : isPlay && view.shuffled ? 'Shuffled' : '';
     e.eyebrow.textContent = (state ? state + ' · ' : '') + e.meta;
     if (isPlay) {
       e.rows.forEach((r, k) => { r.classList.toggle('now', k === view.now); r.classList.toggle('done', this.section.kind !== 'podcast' && k < view.now); });
