@@ -345,6 +345,25 @@ export class MABackend {
   // (more so from a pause), which isn't the end of the album
   moving() { this.movingUntil = Date.now() + 8000; }
   playIndex(k) { this.moving(); return this.q('play_index', { index: k }); }
+  // play track k of the album or playlist that is loaded. The queue doesn't always hold the whole list in order
+  // (started at a track, Music Assistant leaves out the tracks before it), so find that track in the queue;
+  // a track the queue doesn't have starts the list again from it
+  async playTrack(item, k, children) {
+    const t = children[k]; if (!t) return;
+    this.moving();
+    let items = [];
+    try { for (let off = 0; off < 2000; off += PAGE) { const p = await this.cmd('player_queues/items', { queue_id: this.queueId, limit: PAGE, offset: off }) || []; items.push(...p); if (p.length < PAGE) break; } }
+    catch (e) { items = []; }
+    const nm = norm(t.title), mi = x => x.media_item || {};
+    // by the track's uri; else by name, and when a name comes more than once, the one nearest its place in the list
+    const off = items.length === children.length ? 0 : children.length - items.length;
+    const named = items.map((x, i) => [x, i]).filter(([x]) => norm(mi(x).name || x.name) === nm).sort((p, q) => Math.abs(p[1] + off - k) - Math.abs(q[1] + off - k));
+    const hit = (t.uri && items.find(x => mi(x).uri === t.uri)) || (named[0] && named[0][0]);
+    if (hit && hit.queue_item_id) return this.q('play_index', { index: hit.queue_item_id });
+    if (hit) return this.q('play_index', { index: items.indexOf(hit) });
+    diag(`queue: track ${k + 1} "${t.title}" isn't in the queue: starting ${item.title} again from it`);
+    return this.play(item, k, children);
+  }
   // put an album / playlist, or one of its tracks, in the queue without stopping what plays: how = 'next' | 'add'
   enqueue(item, how, track) {
     const media = track ? track.uri : item.uri;
@@ -489,7 +508,7 @@ export class MABackend {
         const c = it.origin && it.origin.container, alb = mi2.album || {};
         diag(`queue: no album or playlist for "${mi2.name || it.name}" (state ${q.state}; from ${c ? c.uri || c.media_type : 'nowhere'}; album ${alb.uri || alb.item_id || '?'} "${alb.name || ''}"; loaded ${lo ? lo.title : 'nothing'})`);
       }
-      applyRemote({ ...base, item, trackName: mi2.name || it.name, queueIndex: q.current_index, queue });
+      applyRemote({ ...base, item, trackName: mi2.name || it.name, trackUri: mi2.uri, queueIndex: q.current_index, queue });
     }
   }
   // when shuffled, the order the queue will play in (Music Assistant says when it changes)

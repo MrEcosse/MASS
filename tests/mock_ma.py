@@ -169,7 +169,7 @@ def playlist_item(i, k):
     container = ({"uri": f"builtin://playlist/{m['item_id']}", "media_type": "playlist", "item_id": m["item_id"], "provider": "builtin", "name": PLAYLISTS[i]["name"]}
                  if i == SYSTEM else {"uri": PLAYLISTS[i]["uri"], "media_type": "playlist", "item_id": str(i), "provider": "library", "name": PLAYLISTS[i]["name"]})
     item = {"queue_id": "player1", "queue_item_id": f"qp{k}", "name": qname(a, t), "duration": t["duration"], "index": k, "streamdetails": chain("standard" if MIXES[i][1] == "spotify" else "lossless"),
-            "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]}}
+            "media_item": {"media_type": "track", "name": t["name"], "uri": t.get("uri"), "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]}}
     if not (FLAGS["no_origin"] and k > 0): item["origin"] = {"container": container}
     return item
 
@@ -183,7 +183,7 @@ def chain(q):
 def album_item(i, k):
     t = TR.setdefault(i, tracks(i))[k]; a = ALB[i]
     return {"queue_id": "player1", "queue_item_id": f"qi{k}", "name": qname(a, t), "duration": t["duration"], "index": k, "streamdetails": {**chain("hi_res" if i % 5 in (1, 3) else "lossless"), "provider": ((a.get("provider_mappings") or [{}])[0]).get("provider_instance", "library")},
-            "media_item": {"media_type": "track", "name": t["name"], "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]},
+            "media_item": {"media_type": "track", "name": t["name"], "uri": f"library://track/{i}_{k}", "album": {"uri": a["uri"], "name": a["name"], "item_id": a["item_id"], "provider": "library"}, "artists": a["artists"]},
             "origin": {"container": {"uri": a["uri"]}}}
 
 SONGS = [("Amber Morning", "Copper Engine"), ("Slow River", "Velvet Lantern"), ("Wild Weather", "Paper Compass")]
@@ -287,8 +287,10 @@ async def handle_cmd(c, a):
     if c == "player_queues/play_media":
         if a["media"] in ("library://album/%d" % i for i in STUCK): await asyncio.sleep(SLOW)   # it has to list the album first
         await play_uri(a["media"])
-        if a.get("start_item") and cur["kind"] in ("album", "playlist"):   # start the list at that track
-            k = int(str(a["start_item"]).rsplit("_", 1)[1]); Q["current_index"] = ORDER.index(k); Q["current_item"] = item_at(Q["current_index"])
+        if a.get("start_item") and cur["kind"] in ("album", "playlist"):
+            # as Music Assistant does: the queue starts at that track, and the tracks before it are left out
+            k = int(str(a["start_item"]).rsplit("_", 1)[1]); ORDER[:] = ORDER[ORDER.index(k):]; Q["items"] = len(ORDER)
+            Q["current_index"] = 0; Q["current_item"] = item_at(0)
             await push("queue_updated", "player1", dict(Q))
         return None
     if c == "player_queues/shuffle":
@@ -323,6 +325,9 @@ async def handle_cmd(c, a):
     if c in ("player_queues/next", "player_queues/previous", "player_queues/play_index"):
         if cur["kind"] not in ("album", "playlist"): return None
         k = {"player_queues/next": (Q["current_index"] or 0) + 1, "player_queues/previous": max(0, (Q["current_index"] or 0) - 1)}.get(c, a.get("index"))
+        if isinstance(k, str):   # a queue item id, as Music Assistant takes too
+            k = next((p for p in range(len(ORDER)) if item_at(p)["queue_item_id"] == k), None)
+            if k is None: raise ValueError("Item not found in queue")
         if Q["state"] != "playing":   # from a pause: the queue moves to the new track while the player is still stopped (idle)
             Q["state"] = "idle"; Q["current_index"] = int(k) % Q["items"]; Q["current_item"] = item_at(Q["current_index"]); Q["elapsed_time"] = 0
             await push("queue_updated", "player1", dict(Q)); await asyncio.sleep(.6)

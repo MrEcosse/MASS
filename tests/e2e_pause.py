@@ -86,6 +86,13 @@ async def main():
         await pg.locator(OPEN + '.row[data-track="1"]').click(timeout=5000); await pg.wait_for_timeout(2500)
         s = await st(); closed = await pg.evaluate('window._closed')
         check('paused, another track tapped: the album never closes, and that track plays', closed == 0 and s['open'] >= 0 and s['playing'] and s['index'] == 1, (closed, s))
+        # started at a later track, Music Assistant's queue leaves out the tracks before it: a tapped track is still that track
+        await pg.locator(OPEN + '.row[data-track="5"]').click(); await pg.wait_for_timeout(2500)
+        await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)
+        for k in (8, 6, 2):   # after it, then one before where the queue starts
+            await pg.locator(OPEN + f'.row[data-track="{k}"]').click(); await pg.wait_for_timeout(2500)
+            s = await st(); np = await pg.evaluate("MASS.player.queue && MASS.player.queue.title"); want = await pg.evaluate(f"MASS.player.children[{k}].title")
+            check(f'started at track 6, track {k + 1} tapped: that track plays', s['playing'] and s['index'] == k and np == want, (s, np, want))
         # Stop & shelve still stops it and puts it away
         await pg.locator(OPEN + '.close').click(); await pg.wait_for_timeout(1500)
         s = await st(); check('Stop & shelve stops and closes it', s['open'] == -1 and not s['item'], s)

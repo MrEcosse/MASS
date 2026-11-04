@@ -125,7 +125,7 @@ export async function jump(k) {
   player.index = k; player.playing = true;
   if (it.kind === 'audiobook') { sync(c.start || 0); bus.emit('player'); return backend.seek(player.elapsed); }
   sync(0); bus.emit('player');
-  return backend.playIndex(k);
+  return backend.playTrack ? backend.playTrack(it, k, player.children) : backend.playIndex(k);
 }
 
 export async function next() {
@@ -231,9 +231,10 @@ function matchIndex(item, r = lastRemote) {
   else if (r.item.kind === 'album' || r.item.kind === 'playlist') {
     const nm = String(r.trackName || '').toLowerCase().trim(), same = t => String(t.title).toLowerCase().trim() === nm;
     const qi = r.queueIndex || 0;
-    let k;
+    let k = r.trackUri ? ch.findIndex(t => t.uri && t.uri === r.trackUri) : -1;   // the track's own uri, when both have one
     // when the queue holds exactly the item's list, its position is the answer (names can repeat)
-    if (r.queue && r.queue.count === ch.length && ch[qi] && (!nm || same(ch[qi]))) k = qi;
+    if (k >= 0) { /* found */ }
+    else if (r.queue && r.queue.count === ch.length && ch[qi] && (!nm || same(ch[qi]))) k = qi;
     else { k = ch.findIndex(same); if (k < 0) k = Math.min(qi, Math.max(0, ch.length - 1)); }
     player.index = k;
   }
