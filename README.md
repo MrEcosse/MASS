@@ -64,6 +64,38 @@ So MASS can only do what Music Assistant does:
   services. If they are wrong or missing in Music Assistant, they are wrong or missing in MASS.
 - When Music Assistant is out of reach, MASS says so in the bottom strip and reconnects by itself when it's back.
 
+## Setting up Music Assistant for the first time: be patient with the first sync
+If you are setting up Music Assistant to try MASS, the first sync of a streaming service can take a while. The shelves fill
+up as Music Assistant imports your library from each service, and with a large library on some services that takes hours.
+It does get there: once the first sync is done, later syncs only fetch what changed and are quick. MASS reads the library
+when it starts, so refresh the display (F5, or restart the Pi) once the sync has finished.
+
+Why: every service limits how fast an app may ask it for things, and Music Assistant keeps to those limits (it is built not
+to hammer the services). How fast it may ask differs a lot from service to service. From Music Assistant's own code
+(October 2026; the pace can change in later versions):
+
+| Service | How fast Music Assistant may ask | What to expect at the first sync |
+|---|---|---|
+| **Spotify** | One request every 2 seconds, and that allowance is **shared by everyone** using Music Assistant's own Spotify app. Spotify can also make it wait longer when the shared allowance runs out. | **Slow.** A large library can take many hours: around a day for one of about 900 albums. Be patient, it will finish. To speed it up, register your own (free) Spotify Client ID in the Spotify provider settings: you then have an allowance of your own, up to one request a second. See [Music Assistant's Spotify page](https://www.music-assistant.io/music-providers/spotify/) for how to do it, and its caveats. |
+| **Apple Music** | Up to 4 requests a second, with an allowance shared by Music Assistant users; short waits now and then. | Usually fine. Occasional pauses of a few seconds. |
+| **Tidal** | Up to 4 requests a second (tested by Music Assistant's developers without hitting the limit). | Fine. |
+| **Qobuz** | Up to 2 requests a second. | Fine; a large library takes a little longer. |
+| **Deezer** | About one request a second for some calls. | Fine. |
+| **YouTube Music, SoundCloud** | Not paced by Music Assistant. Both are reached without an official app, so the service can block now and then. | Usually quick. |
+| **Pandora** | Up to 4 requests a second. It brings stations rather than a library of albums. | Little to sync. |
+| **Your own files, Plex, Jellyfin, Subsonic** | Your own server: no limit. | As fast as your server. |
+
+**Import album tracks makes the first sync longer, and everything after it faster.** By default, when Music Assistant adds
+an album from a streaming service to your library, it imports only the album, not its tracks. Every time that album is
+opened or played, Music Assistant then has to ask the service for the track list, and on a slow service such as Spotify
+that means waiting: in MASS the album opens with "Getting the tracks…" and is slow to start. To avoid this, open the
+service's provider settings in Music Assistant and, under **Sync/import options**, tick **Import album tracks**. The tracks
+are then imported along with the albums (one more request per album at the first sync, which on Spotify adds to the wait),
+and from then on albums open straight away and start playing without waiting on the service.
+
+While the first sync runs, MASS works with what is already there, and albums that are not fully imported yet may be slow to
+open. That is Music Assistant waiting on the service, not MASS.
+
 ## Try it on a PC
 MASS is a set of plain files with no build step, but browsers only run its modules over http, so serve the folder
 with the small server that comes with it:
@@ -144,17 +176,6 @@ shows a party as a jukebox while one is running. There is no tab for it: it come
   is also the way out if Music Assistant can't be reached to switch guest access off.
 
 `?demo&party` shows a pretend party with the demo library.
-
-### Recommended: import album tracks from streaming services
-By default, when Music Assistant adds an album from a streaming service such as Spotify to your library, it imports only
-the album, not its tracks. Every time that album is opened or played, Music Assistant then has to ask the service for
-the track list. Services limit how often Music Assistant may ask, and when the limit is reached Music Assistant waits
-(up to a couple of minutes at a time) before trying again. In MASS the album opens with "Getting the tracks…" and is slow
-to start; in Music Assistant's own screens it keeps loading.
-
-To avoid this, in Music Assistant open the streaming service's provider settings (e.g. Spotify) and, under
-**Sync/import options**, tick **Import album tracks**, so the tracks are imported along with the album at the next sync. The tracks are then in your library, the album
-opens straight away, and it starts playing without waiting on the service.
 
 ## Privacy and security
 MASS is a web page that runs in a browser on your display. Its only server is `serve.py`, which hands MASS's own files
