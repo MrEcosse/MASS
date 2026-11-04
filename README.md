@@ -42,7 +42,7 @@ episodes of a podcast you subscribe to.
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs
   doesn't stop playback, and the button in the bottom strip jumps back to what's playing. Something started
   from your phone shows up by itself, unless you're in the middle of browsing.
-- **Start-up:** the Beyond the Veg animation plays first, on its own so it runs smoothly, then MASS connects and loads
+- **Start-up:** the Beyond the Veg animation plays first, then MASS connects and loads
   the library behind the finished logo (with a line saying what it is doing) and fades into the shelf. Tap to skip it.
 - A browsed item that isn't played goes back after 30 seconds without a touch. This timing can be varied in settings.
 - **New in your library?** MASS picks it up by itself, with no keyboard or refresh needed. It looks again whenever Music
