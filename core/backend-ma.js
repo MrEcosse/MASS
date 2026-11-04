@@ -9,6 +9,7 @@ import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle,
 import { bus } from './bus.js';
 import { FAMILIES, familyOf } from './genres.js';
 import { playlistOrigin, albumOrigin, bestOf, isOwnSource, streamTier } from './sources.js';
+import { partySong } from './party.js';
 
 const PAGE = 500;
 const IMG_SIZES = [80, 160, 256, 512, 1024];   // the image proxy only serves these sizes (0 = original)
@@ -351,8 +352,41 @@ export class MABackend {
   // Music Assistant mutes the player itself, or (if it can't) turns it down to nothing and back
   setMute(on) { return this.cmd('players/cmd/volume_mute', { player_id: this.queueId, muted: !!on }); }
 
+  /* ---------- party mode (Music Assistant's Party plugin; see core/party.js) ---------- */
+  // null without the plugin (its commands don't exist), { on: false } while guest access is off
+  async partyState() {
+    let url;
+    try { url = await this.cmd('party/url', {}, 10000); }
+    catch (e) { if (/invalid command|unknown command|not (found|supported)/i.test(e.message)) return null; throw e; }
+    if (!url) return { on: false };
+    const [playerId, cfg] = await Promise.all([this.cmd('party/player').catch(() => null), this.cmd('party/config').catch(() => null)]);
+    const p = this.players.find(x => x.id === playerId);
+    return { on: true, url, playerId, playerName: p ? this.nameOf(p) : '', config: cfg || {} };
+  }
+  // what is playing at the party and what comes next
+  async partyQueue(id, n) {
+    const q = await this.cmd('player_queues/get', { queue_id: id });
+    if (!q) return null;
+    const live = (q.state === 'playing' || q.state === 'paused') && q.current_item;
+    const img = (x, size) => this.imageURL(x, size);
+    let next = [];
+    if (q.current_index != null) {
+      try { next = await this.cmd('player_queues/items', { queue_id: id, limit: n, offset: (q.current_index || 0) + 1 }) || []; } catch (e) { next = []; }
+    }
+    let elapsed = q.elapsed_time || 0;
+    const age = q.elapsed_time_last_updated ? Date.now() / 1000 - q.elapsed_time_last_updated : 0;
+    if (q.state === 'playing' && age > 0 && age < 6 * 3600) elapsed += age * (q.playback_speed || 1);
+    return { now: live ? partySong(q.current_item, img) : null, next: next.slice(0, n).map(it => partySong(it, img)), playing: q.state === 'playing', elapsed };
+  }
+  watchParty(id) { this.partyId = id; }
+
   /* ---------- events ---------- */
   onEvent(m) {
+    // the party's player (which may not be this display's): its queue changing means reading it again
+    if (this.partyId && m.object_id === this.partyId) {
+      if (m.event === 'queue_time_updated') bus.emit('party-event', { time: m.data });
+      else if (m.event === 'queue_updated' || m.event === 'queue_items_updated') bus.emit('party-event', {});
+    }
     // any player coming, going or changing name: keep the list (for the settings) up to date
     if ((m.event === 'player_added' || m.event === 'player_updated') && m.data && m.data.player_id) {
       const d = m.data, p = this.players.find(x => x.id === d.player_id);

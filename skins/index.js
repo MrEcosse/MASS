@@ -14,6 +14,7 @@ export const SKINS = {
   'newsstand':   { name: 'Newsstand',   view: 'shelf', css: 'skins/newsstand/style.css',   spineClass: 'tile', cover: newsstand.cover, catalogue: newsstand.catalogue, spineWidth: newsstand.spineWidth, tile: newsstand.tile, tag: newsstand.tag, art: newsstand.abstractArt },
   'cassette':    { name: 'Cassette deck', view: 'deck', css: 'skins/cassette/style.css' },
   'valve-radio': { name: 'Valve radio', view: 'dial',  css: 'skins/valve-radio/style.css' },
+  'jukebox':     { name: 'Jukebox',     view: 'party', css: 'skins/jukebox/style.css' },
 };
 
 const loaded = new Set();

@@ -39,6 +39,7 @@ DEFAULTS = {
     'pin': None,                                         # {'salt', 'hash'} when the settings are locked
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
     'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
+    'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
 ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
@@ -125,6 +126,8 @@ class Store:
             except (TypeError, ValueError): return 'Bad browse time'
             if not 5 <= b <= 600: return 'The browse time should be between 5 and 600 seconds'
             d['browseSeconds'] = b
+        if 'party' in patch:
+            d['party'] = bool(patch['party'])
         if 'ha' in patch:
             ha = patch['ha'] or {}
             if 'server' in ha:
