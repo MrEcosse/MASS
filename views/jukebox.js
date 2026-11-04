@@ -25,8 +25,11 @@ const CX = 494, CY = 236, R = 168;        // the record
 const PX = 840, PY = 190;                 // the pivot
 const ARM_L = 220, NECK = 80, BEND = 22;  // the straight shaft, the angled neck to the head's centre, its angle (degrees)
 const SX = -NECK * Math.sin(BEND * Math.PI / 180), SY = ARM_L + NECK * Math.cos(BEND * Math.PI / 180);   // the stylus, in the arm's own coordinates
-const OUTER = 156, INNER = 80;            // where the stylus is at the start and the end of a song
-const REST = 34;                          // the arm's angle on its rest, off the record
+// a jukebox single: a big centre hole (to drop reliably onto the changer's hub), a wide label, the music grooves,
+// and between them the run-out: smooth dead wax with the lead-out groove the arm drifts into at the end
+const HOLE = 36, LABEL = 86, MUSIC_IN = 104, LOCKED = 91;
+const OUTER = 158, INNER = MUSIC_IN;      // where the stylus is at the start and the end of the music
+const REST = 38;                          // the arm's angle on its rest, off the record
 const RPM = 45;
 
 const $ = (root, sel) => root.querySelector(sel);
@@ -46,7 +49,8 @@ function angleFor(r) {
   }
   return REST;
 }
-const A_OUT = angleFor(OUTER), A_IN = angleFor(INNER);
+const A_OUT = angleFor(OUTER), A_IN = angleFor(INNER), A_RUN = angleFor(LOCKED);
+const RUNOUT_MS = 1400, LOCKED_MS = 600;   // the drift into the lead-out groove, and a turn or two in it before the arm lifts
 
 const GRAD = `
  <linearGradient id="jbChr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d7276"/><stop offset=".28" stop-color="#f4f5f2"/><stop offset=".5" stop-color="#9da2a6"/><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#5f6367"/></linearGradient>
@@ -58,7 +62,8 @@ const WINDOW = 'M70 414 L70 284 A424 228 0 0 1 918 284 L918 414 Z';
 function mechanism() {
   const rays = Array.from({ length: 30 }, (_, i) => { const a = i * 12 * Math.PI / 180;
     return `<line x1="760" y1="760" x2="${(760 + 760 * Math.cos(a)).toFixed(0)}" y2="${(760 - 760 * Math.sin(a)).toFixed(0)}" stroke="#fff3b8" stroke-opacity=".16" stroke-width="12"/>`; }).join('');
-  const grooves = Array.from({ length: 19 }, (_, i) => `<circle cx="168" cy="168" r="${72 + i * 5}" fill="none" stroke="#2b2b2b" stroke-width="1"/>`).join('');
+  const grooves = Array.from({ length: 13 }, (_, i) => `<circle cx="168" cy="168" r="${MUSIC_IN + i * 5}" fill="none" stroke="#2b2b2b" stroke-width="1"/>`).join('');
+  const ring = (ro, ri) => `M${168 - ro} 168a${ro} ${ro} 0 1 0 ${2 * ro} 0a${ro} ${ro} 0 1 0 ${-2 * ro} 0Z M${168 - ri} 168a${ri} ${ri} 0 1 1 ${2 * ri} 0a${ri} ${ri} 0 1 1 ${-2 * ri} 0Z`;
   const bands = [0, 1].map(k => `<rect x="20" y="${428 + k * 16}" width="948" height="10" rx="5" fill="url(#jbChrV)"/><rect x="20" y="${432 + k * 16}" width="948" height="3" fill="#c4231d"/>`).join('');
   return `
 <svg class="jb-halo" width="988" height="580" viewBox="0 0 988 580" aria-hidden="true"><defs>${GRAD}<filter id="jbBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>
@@ -74,19 +79,27 @@ function mechanism() {
  <filter id="jbSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs>
  <path d="M70 414 Q 494 344 918 414 Z" fill="#3a1d0e" opacity=".45" clip-path="url(#jbWin)"/>
  <ellipse cx="${CX + 12}" cy="${CY + 20}" rx="${R + 14}" ry="${R + 10}" fill="#000" opacity=".5" filter="url(#jbSoft)"/>
- <circle cx="${CX}" cy="${CY}" r="${R + 14}" fill="url(#jbChrV)"/><circle cx="${CX}" cy="${CY}" r="${R + 2}" fill="#2a2a2a"/></svg>
+ <circle cx="${CX}" cy="${CY}" r="${R + 14}" fill="url(#jbChrV)"/><circle cx="${CX}" cy="${CY}" r="${R + 2}" fill="#2a2a2a"/>
+ <circle cx="${CX}" cy="${CY}" r="${HOLE - 1}" fill="url(#jbChrV)" stroke="#4b4f53" stroke-width="2"/><circle cx="${CX}" cy="${CY}" r="${HOLE - 10}" fill="none" stroke="#7d8287" stroke-width="2"/>
+ <circle cx="${CX}" cy="${CY}" r="7" fill="url(#jbChrV)" stroke="#4b4f53" stroke-width="1.5"/></svg>
 <div class="jb-disc">
  <div class="jb-rec"><svg viewBox="0 0 336 336" aria-hidden="true"><defs>
   <radialGradient id="jbLbl" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="var(--l1)"/><stop offset=".6" stop-color="var(--l2)"/><stop offset="1" stop-color="var(--l3)"/></radialGradient>
-  <path id="jbArcT" d="M122 168 a46 46 0 1 1 92 0"/><path id="jbArcB" d="M118 168 a50 50 0 1 0 100 0"/></defs>
-  <circle cx="168" cy="168" r="168" fill="#0f0f0f"/>${grooves}
-  <circle cx="168" cy="168" r="66" fill="url(#jbLbl)"/><circle cx="168" cy="168" r="60" fill="none" stroke="var(--l4)" stroke-opacity=".7" stroke-width="1.5"/>
-  <text font-family="Oswald" font-weight="600" font-size="13" letter-spacing="1" fill="var(--l4)" text-anchor="middle"><textPath href="#jbArcT" startOffset="50%" class="jb-lt"></textPath></text>
-  <text font-family="Barlow Condensed" font-weight="500" font-size="12" letter-spacing="1" fill="var(--l4)" text-anchor="middle"><textPath href="#jbArcB" startOffset="50%" class="jb-la"></textPath></text>
-  <text x="198" y="172" text-anchor="middle" font-family="DM Mono" font-size="9" fill="var(--l4)">${RPM}</text></svg></div>
+  <path id="jbArcT" d="M104 168 a64 64 0 1 1 128 0"/><path id="jbArcB" d="M96 168 a72 72 0 1 0 144 0"/></defs>
+  <path d="${ring(168, HOLE)}" fill="#0f0f0f" fill-rule="evenodd"/>${grooves}
+  <path d="${ring(MUSIC_IN - 2, LABEL)}" fill="#161616" fill-rule="evenodd"/>
+  <circle cx="168" cy="168" r="${MUSIC_IN - 3}" fill="none" stroke="#3a3a3a" stroke-width="1"/>
+  <path d="M${168 + MUSIC_IN - 4} 168 A${MUSIC_IN - 4} ${MUSIC_IN - 4} 0 0 1 168 ${168 + MUSIC_IN - 6} A${MUSIC_IN - 8} ${MUSIC_IN - 8} 0 0 1 ${168 - LOCKED - 2} 168" fill="none" stroke="#454545" stroke-width="1"/>
+  <circle cx="168" cy="168" r="${LOCKED}" fill="none" stroke="#4a4a4a" stroke-width="1.2"/>
+  <path d="${ring(LABEL, HOLE)}" fill="url(#jbLbl)" fill-rule="evenodd"/>
+  <circle cx="168" cy="168" r="${LABEL - 5}" fill="none" stroke="var(--l4)" stroke-opacity=".6" stroke-width="1.5"/>
+  <circle cx="168" cy="168" r="${HOLE + 1}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="3"/>
+  <text font-family="Oswald" font-weight="600" font-size="15" letter-spacing="1.2" fill="var(--l4)" text-anchor="middle"><textPath href="#jbArcT" startOffset="50%" class="jb-lt"></textPath></text>
+  <text font-family="Barlow Condensed" font-weight="500" font-size="14" letter-spacing="1" fill="var(--l4)" text-anchor="middle"><textPath href="#jbArcB" startOffset="50%" class="jb-la"></textPath></text>
+  <text x="${168 - 61}" y="172" text-anchor="middle" font-family="DM Mono" font-size="9" fill="var(--l4)">${RPM} RPM</text>
+  <text x="${168 + 61}" y="172" text-anchor="middle" font-family="DM Mono" font-size="9" fill="var(--l4)">STEREO</text></svg></div>
  <svg viewBox="0 0 336 336" aria-hidden="true"><defs>${GRAD}</defs>
-  <path d="M168 168 m-162 0 a162 162 0 0 1 324 0" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="44"/>
-  <circle cx="168" cy="168" r="8" fill="url(#jbChrV)"/></svg>
+  <path d="M168 168 m-162 0 a162 162 0 0 1 324 0" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="44"/></svg>
 </div>
 <div class="jb-arm"><div class="jb-lift"><svg viewBox="0 0 120 420" aria-hidden="true"><defs>${GRAD}</defs>
  <circle cx="60" cy="60" r="44" fill="url(#jbChrV)" stroke="#4b4f53" stroke-width="2"/><circle cx="60" cy="60" r="26" fill="url(#jbChr)"/>
@@ -189,6 +202,9 @@ export class Jukebox {
   // the record changer: lift, swing out, record out, next record in, swing back, lower
   async change() {
     this.changing = true; this.flash();
+    if (!this.runout) { this.runOut(); await wait(RUNOUT_MS); }
+    await wait(LOCKED_MS);
+    this.arm.classList.remove('runout'); this.runout = false;
     this.lift.classList.add('up'); await wait(380);
     this.swing(REST); await wait(850);
     this.disc.classList.add('out'); for (const s of this.el.querySelectorAll('.jb-card .sw')) s.classList.add('hide');
@@ -278,6 +294,8 @@ export class Jukebox {
   armFor(el) { const d = this.cur && this.cur.dur; const p = d ? Math.max(0, Math.min(1, el / d)) : 0; return A_OUT + (A_IN - A_OUT) * p; }
   setArm(a) { this.armA = a; this.arm.style.transform = `rotate(${a.toFixed(2)}deg)`; }
   swing(a) { this.arm.classList.add('swing'); this.setArm(a); }
+  // the music has ended: the arm drifts across the dead wax into the lead-out groove, where it stays until it lifts
+  runOut() { this.runout = true; this.arm.classList.add('swing', 'runout'); this.setArm(A_RUN); }
 
   frame(t) {
     if (!this.shown) return;
@@ -287,7 +305,8 @@ export class Jukebox {
     if (this.speed > .002) { this.spin = (this.spin + this.speed * RPM * 6 * dt) % 360; this.rec.style.transform = `rotate(${this.spin.toFixed(2)}deg)`; }
     if (this.cur && !this.changing && !this.arm.classList.contains('swing')) {
       const el = partyElapsed(), d = this.cur.dur;
-      this.setArm(this.armFor(el));
+      if (d && el >= d - .25 && this.cur.id === (party.now && party.now.id)) this.runOut();
+      else this.setArm(this.armFor(el));
       this.bar.style.transform = `scaleX(${d ? Math.min(1, el / d).toFixed(4) : 0})`;
       const txt = fmt(Math.min(el, d || el));
       if (this._el !== txt) { this._el = txt; $(this.el, '.jb-el').textContent = txt; }

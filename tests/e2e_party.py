@@ -64,7 +64,9 @@ async def main():
         boosted_title = await pg.evaluate("MASS.party.next[0].title")
 
         # the next song: the record changer
-        hit('/_test/next'); await pg.wait_for_timeout(600)
+        hit('/_test/next'); await pg.wait_for_timeout(1200)
+        check('a new song: first the arm drifts into the run-out groove', await pg.evaluate("document.querySelector('.jb-arm').classList.contains('runout')"))
+        await pg.wait_for_timeout(1400)
         check('a new song: the arm lifts', await pg.evaluate("document.querySelector('.jb-lift').classList.contains('up')"))
         await pg.wait_for_timeout(4500)
         check('and the new record is on, with its title', await pg.text_content('.jb-t') == boosted_title and await pg.evaluate("document.querySelector('.jb-lt').textContent") == boosted_title.upper(),

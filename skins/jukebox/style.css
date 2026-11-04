@@ -75,6 +75,7 @@ body[data-party=on] #partyTag{display:flex}
 .jb-disc svg{position:absolute;inset:0;width:336px;height:336px}
 .jb-arm{left:780px;top:130px;width:120px;height:420px;transform-origin:60px 60px;will-change:transform}
 .jb-arm.swing{transition:transform .8s cubic-bezier(.45,0,.25,1)}
+.jb-arm.runout{transition:transform 1.4s cubic-bezier(.3,0,.25,1)}
 .jb-lift{width:100%;height:100%;transform-origin:60px 60px;transition:transform .35s ease}
 .jb-lift.up{transform:scale(1.05) translate(4px,-6px)}
 .jb-lift svg{width:120px;height:420px;overflow:visible;filter:drop-shadow(10px 16px 8px rgba(0,0,0,.55))}
