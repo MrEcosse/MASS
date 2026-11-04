@@ -140,6 +140,7 @@ export class DeckView {
     }).join('');
     this.spines = [...this.r.rack.querySelectorAll('.tsp')];
     this.fitSpines();
+    this.root.querySelectorAll('.dk-empty').forEach(e => e.remove());   // set again after a library scan
     if (!items.length) this.r.rack.insertAdjacentHTML('afterend', `<div class="dk-empty">${esc(this.ctx.emptyText(this.section))}</div>`);
   }
   // a name too long for its case would end in '...': once the fonts are in, set it smaller (down to a size

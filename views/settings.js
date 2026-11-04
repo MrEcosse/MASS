@@ -117,7 +117,9 @@ export class SettingsPanel {
     const b = config.settings.browseSeconds || 30;
     return `<div class="st-cols"><div><h3>Sections in the bottom strip</h3>${rows}</div>
       <div><h3>A browsed item goes back after</h3><div class="st-chips">${[15, 30, 60, 120, 300].map(x => `<button data-browse="${x}" class="${x === b ? 'on' : ''}">${x < 60 ? x + ' s' : x / 60 + ' min'}</button>`).join('')}</div>
-      <p class="st-note">How long something you opened but didn't play stays out before the display goes back to what is playing.</p></div></div>`;
+      <p class="st-note">How long something you opened but didn't play stays out before the display goes back to what is playing.</p>
+      <h3 style="margin-top:34px">Your library</h3><button class="st-btn" data-scan="1">Scan for new items</button>
+      <p class="st-note">MASS looks for new albums, playlists, shows, books and stations by itself whenever Music Assistant finishes a sync, and every hour.${this.app.lastScan ? ' Last looked at ' + new Date(this.app.lastScan).toTimeString().slice(0, 5) + '.' : ''}</p></div></div>`;
   }
 
   tab_radio() {
@@ -196,6 +198,13 @@ export class SettingsPanel {
     if (t.dataset.browse) {
       await app.act(() => saveSettings({ browseSeconds: +t.dataset.browse }));
       app.applySettings(); return this.render();
+    }
+    if (t.dataset.scan) {
+      t.disabled = true; t.textContent = 'Scanning…';
+      const r = await app.rescan(true).catch(e => { app.toast(String(e.message || e)); return null; });
+      if (r) app.toast(r.added.length ? 'New: ' + r.added.map(([s, n]) => n + ' ' + (n === 1 ? s.noun.replace(/s$/, '') : s.noun)).join(', ')
+        : r.waiting ? 'Found changes: they appear when you finish browsing' : r.removed ? 'Some items were removed' : r.failed ? "Couldn't read the whole library: try again" : 'Nothing new');
+      return this.render();
     }
     if (t.dataset.clear) {
       const v = app.views.get('radio');

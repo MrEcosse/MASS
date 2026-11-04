@@ -43,6 +43,7 @@ try:
     check('the jukebox shows during a party unless told not to', json.loads(req(L, '/api/settings')[1])['party'] is True)
     check('the phone can turn the jukebox off', req(LAN, f'/api/setup?k={code}', {'party': False})[0] == 200 and json.loads(req(L, '/api/settings')[1])['party'] is False)
     req(LAN, f'/api/setup?k={code}', {'party': True})
+    check('the phone can ask the display to scan for new items', req(LAN, f'/api/setup?k={code}', {'scanAt': 1234})[0] == 200 and json.loads(req(L, '/api/settings')[1])['scanAt'] == 1234)
     check('the phone cannot change the radio keys', (req(LAN, f'/api/setup?k={code}', {'radioPresets': ['x']}), json.loads(req(L, '/api/settings')[1])['radioPresets'])[1] is None)
     req(LAN, f'/api/setup?k={code}', {'pin': '4321'})
     s = json.loads(req(L, '/api/settings')[1])

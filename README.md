@@ -45,6 +45,10 @@ episodes of a podcast you subscribe to.
 - **Start-up:** the Beyond the Veg animation plays first, on its own so it runs smoothly, then MASS connects and loads
   the library behind the finished logo (with a line saying what it is doing) and fades into the shelf. Tap to skip it.
 - A browsed item that isn't played goes back after 30 seconds without a touch. This timing can be varied in settings.
+- **New in your library?** MASS picks it up by itself, with no keyboard or refresh needed. It looks again whenever Music
+  Assistant finishes a sync or says something was added or removed, and every hour in case it missed that. A section
+  someone is using is only changed once the display has been left alone, and the shelf stays where it was. Settings >
+  Sections, and the phone setup page, have **Scan for new items** to look at once.
 - **Player switched off?** The shelves still load. The status line (bottom right) shows the player as offline, and it comes
   back by itself when Music Assistant sees the player again.
 
@@ -264,7 +268,7 @@ If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS displa
 ## URL options
 `?demo` demo library · `?speed=10` faster demo playback · `?browse=5` seconds before a browsed item goes back (default 30) ·
 `?section=podcasts` start on a section (`albums`, `playlists`, `podcasts`, `audiobooks`, `radio`) · `?open=12` open item 12 of it ·
-`?tune=3` tune station 3 (with `?section=radio`) · `?party` a pretend party (with `?demo`) · `?partyCheck=5` seconds between checks for a party (default 30).
+`?tune=3` tune station 3 (with `?section=radio`) · `?party` a pretend party (with `?demo`) · `?partyCheck=5` seconds between checks for a party (default 30) · `?rescan=600` seconds between library checks (default 3600).
 
 ## How the code is organised
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadmap.
@@ -295,6 +299,7 @@ python3 tests/e2e_live.py 8097        # now-playing and time come only from the 
 python3 tests/e2e_playlists.py 8097   # the cassette deck
 python3 tests/e2e_warmup.py 8097      # the background colours and text fitting, the kept colours, long jumps along the shelf
 python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
+python3 tests/e2e_library.py 8097    # new library items show up by themselves, and Scan for new items
 # party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):

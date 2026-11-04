@@ -126,6 +126,9 @@ class Store:
             except (TypeError, ValueError): return 'Bad browse time'
             if not 5 <= b <= 600: return 'The browse time should be between 5 and 600 seconds'
             d['browseSeconds'] = b
+        if 'scanAt' in patch:   # the phone's "Scan for new items": the display looks when this changes
+            try: d['scanAt'] = int(patch['scanAt'])
+            except (TypeError, ValueError): return 'Bad scan time'
         if 'party' in patch:
             d['party'] = bool(patch['party'])
         if 'ha' in patch:
