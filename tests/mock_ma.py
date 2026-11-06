@@ -191,7 +191,7 @@ def radio_item(i, n=0):
     st = RADIO[i]; t, a = SONGS[n % len(SONGS)]
     return {"queue_id": "player1", "queue_item_id": "qr", "name": st["name"], "duration": 0,
             "media_item": {"media_type": "radio", "name": st["name"], "uri": st["uri"], "item_id": st["item_id"], "provider": "library"},
-            "streamdetails": {"stream_metadata": {"title": t, "artist": a}, "stream_title": f"{a} - {t}", **chain("low")}}
+            "streamdetails": {"stream_metadata": {"title": t, "artist": a, **({"image_url": f"http://covers.example/{n % len(SONGS)}.jpg"} if n % len(SONGS) != 2 else {})}, "stream_title": f"{a} - {t}", **chain("low")}}
 
 def item_at(pos):
     it = (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], ORDER[pos])
@@ -423,6 +423,11 @@ async def remote_request(req):
     await push("queue_items_updated", "player1", dict(Q)); return web.Response(text="ok")
 async def on_start(app): app["t"] = asyncio.create_task(ticker())
 app = web.Application(); app.on_startup.append(on_start)
-app.add_routes([web.get("/ws", ws_handler), web.get("/imageproxy/{pid}", img), web.get("/app/config.js", cfgjs),
+async def img_path(req):
+    # a cover by its address (a station's now-playing art): a coloured square
+    seed = sum(map(ord, req.query.get("path", ""))) % 360
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="hsl({seed},60%,45%)"/><circle cx="128" cy="128" r="70" fill="hsl({(seed + 180) % 360},70%,70%)"/></svg>'
+    return web.Response(text=svg, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
+app.add_routes([web.get("/ws", ws_handler), web.get("/imageproxy/{pid}", img), web.get("/imageproxy", img_path), web.get("/app/config.js", cfgjs),
                 web.get("/_test/play", remote_play), web.get("/_test/next", remote_next), web.get("/_test/online", remote_online), web.get("/_test/flag", remote_flag), web.get("/_test/log", log), web.get("/_test/party", remote_party), web.get("/_test/autostop", remote_autostop), web.get("/_test/add_album", remote_add), web.get("/_test/request", remote_request), web.static("/app", str(ROOT))])
 web.run_app(app, port=PORT, print=None)

@@ -174,6 +174,21 @@ export class DialView {
   }
 
   /* ---------- drawing ---------- */
+  // the now-playing cover over the logo: loaded first, then faded in, so a slow image never leaves a blank square
+  showArt(url) {
+    const box = this.r.logo;
+    if ((box.dataset.art || '') === (url || '')) return;
+    box.dataset.art = url || '';
+    if (!url) { box.classList.remove('art'); return; }
+    const im = this.artIm = new Image();   // kept, or it may be collected (and its load dropped) before it arrives
+    im.onload = () => {
+      if (box.dataset.art !== url) return;
+      let el = box.querySelector('.d-art'); if (!el) { el = document.createElement('img'); el.className = 'd-art'; el.alt = ''; }
+      el.src = url; box.appendChild(el); box.classList.add('art');
+    };
+    im.onerror = () => { if (box.dataset.art === url) box.classList.remove('art'); };
+    im.src = url;
+  }
   update() {
     if (!this.r) return;
     const t = this.tunedIdx(), on = t >= 0 && player.playing;
@@ -187,10 +202,13 @@ export class DialView {
       if (this.r.logo.dataset.k !== L.key) {
         this.r.logo.dataset.k = L.key;
         this.r.logo.classList.toggle('has-img', !!url);
-        this.r.logo.innerHTML = url ? `<img src="${esc(url)}" alt="">` : markHTML;
+        this.r.logo.innerHTML = url ? `<img src="${esc(url)}" alt="">` : markHTML; this.r.logo.dataset.art = ''; this.r.logo.classList.remove('art');
         const img = this.r.logo.querySelector('img');
         if (img) img.onerror = () => { this.r.logo.classList.remove('has-img'); this.r.logo.innerHTML = markHTML; };
       }
+      // what is on now: the station's cover for it, when it sends one, in place of the logo (the logo comes back after)
+      const st0 = player.stream, artURL = here && on && st0 && st0.image ? this.ctx.backend.imageURL({ image: st0.image }, 256) : null;
+      this.showArt(artURL);
       this.r.h1.textContent = L.title;
       // the line above the name, with the quality Music Assistant reports while it plays
       const q = here && on && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
@@ -201,6 +219,7 @@ export class DialView {
       else if (here) this.r.now.textContent = 'Press a station key to switch on';
       else this.r.now.textContent = 'Hold here to tune in, or tap the logo';
     } else {
+      this.showArt(null);
       this.r.logo.dataset.k = ''; this.r.logo.classList.remove('has-img');
       this.r.logo.innerHTML = '<div style="font-size:34px;letter-spacing:.1em">· · ·</div>';
       this.r.h1.textContent = on || T ? 'Tuning…' : 'Radio';

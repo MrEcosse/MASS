@@ -22,7 +22,7 @@ export const player = {
   volume: 55,
   muted: false,      // Music Assistant says the player is muted
   seeking: false,    // while the user drags a seek bar
-  stream: null,      // { title, artist } now playing on a radio station, when the station says
+  stream: null,      // { title, artist, image? } now playing on a radio station, when the station says
   from: null,        // the service the stream comes from (its domain: 'spotify', 'filesystem_local'...), when Music Assistant says
   quality: null,     // { min, max }: the quality tier Music Assistant reports for the stream (core/sources.js TIERS)
   queue: null,       // { index, count, dur, title, artist }: where the server's queue is (it can differ from the item's list: shuffle, dynamic playlists)
