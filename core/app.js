@@ -167,13 +167,17 @@ function updatePill() {
   // on the radio dial the dial itself shows the station
   if (!it || (active && active.kind === 'radio' && it.kind === 'radio')) { pill.hidden = true; pill.dataset.k = ''; return; }
   pill.hidden = false;
-  if (pill.dataset.k !== it.key) {
+  // a radio station: what is on now, with its cover when the station sends one
+  const st = it.kind === 'radio' && player.stream, art = st && st.image ? { image: st.image } : null;
+  const pk = it.key + (st ? '|' + st.title + '|' + (st.image && st.image.path || '') : '');
+  if (pill.dataset.k !== pk) {
     const img = pill.querySelector('img'), sec = sectionForKind(it.kind), v = sec && views.get(sec.id);
-    pill.dataset.k = it.key;
-    const gen = v && v.generatedCover ? v.generatedCover(it) : '';
-    img.onerror = () => { img.onerror = null; img.src = gen; };
-    img.src = backend.imageURL(it, 80) || gen;
-    pill.querySelector('.np-t').textContent = it.title; pill.querySelector('.np-a').textContent = it.artist || '';
+    pill.dataset.k = pk;
+    const gen = v && v.generatedCover ? v.generatedCover(it) : '', logo = backend.imageURL(it, 80) || gen;
+    img.onerror = () => { img.onerror = null; img.src = art && img.src !== logo ? logo : gen; };
+    img.src = (art && backend.imageURL(art, 80)) || logo;
+    pill.querySelector('.np-t').textContent = st && st.title ? st.title : it.title;
+    pill.querySelector('.np-a').textContent = st && st.title ? [st.artist, it.title].filter(Boolean).join(' · ') : it.artist || '';
     if (it.pal) pill.style.setProperty('--ia', stageAccent(it.pal));
   }
   pill.classList.toggle('playing', player.playing);

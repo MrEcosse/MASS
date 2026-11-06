@@ -578,7 +578,8 @@ export class MABackend {
 function streamOf(it) {
   const sd = it.streamdetails || {};
   const md = sd.stream_metadata;
-  if (md && md.title) return { title: md.title, artist: md.artist || '' };
+  // a station that sends the cover of what is on now: shown in place of its logo while it lasts
+  if (md && md.title) return { title: md.title, artist: md.artist || '', image: md.image_url ? { path: md.image_url, provider: 'builtin', remotely_accessible: true } : null };
   const t = sd.stream_title;
   if (t) { const [a, b] = t.includes(' - ') ? t.split(' - ', 2) : ['', t]; return { title: b, artist: a }; }
   return null;
