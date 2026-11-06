@@ -31,6 +31,8 @@ change to how it looks. Done so far:
 3. ~~A setup screen: Music Assistant server, target player, other preferences.~~ Done (30 Oct 2026); grouping later.
 4. Optionally run a Sendspin player on the same Pi.
 5. Turning a new Pi 5 into a MASS display with as little technical skill as possible.
+6. Other screens, such as an old tablet on the wall, served by MASS's server running as a Home Assistant add-on
+   (see Other screens: Serving MASS from Home Assistant).
 
 ## Proposed structure
 
@@ -191,15 +193,40 @@ Two stages:
   list). In portrait the shelf might show fewer spines, larger. The core (player store, Music Assistant backend, sections,
   skins) doesn't change; the work is in `app.js` (choosing a layout by screen shape) and the views (the open item drawn in
   the bottom panel instead of inside the shelf).
-- **Serving it:** a tablet has no MASS server of its own. MASS would be served to it from somewhere on the network:
-  the Pi's local server, or a Home Assistant add-on. That means `config.js` can't hold the token (it would be readable
-  by anyone on the network): each device enters or pairs its own token in the settings page, kept on that device. This
-  ties in with the settings work above.
+- **Serving it:** a tablet can't run MASS's server (an iPad not at all; an Android tablet only through something like
+  Termux, which is no way to ask people to set it up). It is served from somewhere else: see the next section.
 - **Running it full screen:** "Add to Home screen" in Chrome, or a kiosk browser app (such as Fully Kiosk Browser,
   which many Home Assistant wall panels use). A proper installable app (PWA) needs `https`, which a plain local address
   doesn't have.
 - **Player:** on a tablet "this device" would usually be another player (the tablet itself isn't a Music Assistant
   player unless it runs a Sendspin client), so the player picker matters more there.
+
+### Serving MASS from Home Assistant (an add-on; roadmap, not scheduled; discussed 6 Nov 2026)
+For screens that can't run the server (tablets), `serve.py` would run as a Home Assistant add-on, beside Music Assistant
+(often an add-on itself). It is standard-library Python, so it fits an add-on container as it is. What changes:
+- **Displays on other machines.** Today the display's private settings go only to a browser on the same machine
+  (loopback). A tablet isn't: each display pairs once, by a code shown on it and confirmed on the phone setup page (as
+  phone setup works now), and gets its own display key, revocable from the phone page. Loopback stays trusted, so a Pi
+  with its own server works exactly as now.
+- **Settings per display.** A kitchen tablet and a lounge Pi want different players and sections: `settings.json`
+  gains a `displays` map (display id -> its own player, sections, browse time, radio keys, party setting), with the
+  shared parts (Music Assistant server and token, Home Assistant, amps) kept once.
+- **The Music Assistant token stays in the add-on.** The browser talks to Music Assistant through the add-on (a
+  websocket and image pass-through) instead of directly with the token, so a token never reaches a tablet. This also
+  avoids mixed-content and cross-origin problems.
+- **No Home Assistant token for IR amps.** An add-on can call Home Assistant with the Supervisor's own token
+  (`homeassistant_api: true`), so users needn't create one.
+- **Where the pages open.** The phone setup page can sit in Home Assistant's sidebar (ingress). The display page uses
+  the add-on's own port on the network, as ingress needs a Home Assistant login that a wall tablet shouldn't have.
+- **Not every Home Assistant has add-ons** (only OS and Supervised installs): the same server would also be published
+  as a plain Docker container.
+- **On the tablet:** the tablet layout (above); a kiosk browser app (Fully Kiosk or similar) to stay full screen, awake
+  and start at boot; older tablets' browsers are slow, so the warm-up work matters more.
+
+**Bearing on the Pi set-up:** none now; the Pi keeps its own server, and nothing it does changes. To keep the door open:
+`serve.py` stays standard-library and free of Pi-only assumptions; new settings are added so they can later move into
+a per-display entry; the display only ever talks to its own server's `api/` (never to files or paths outside it). Later,
+a Pi could also be just a screen for the add-on (no server of its own: a simpler Pi image), as an option.
 
 ## Folder layout (no build step: plain ES modules)
 
@@ -228,7 +255,7 @@ planned:   pi/install.sh
 5. ~~Playlists and the cassette deck.~~ Done.
 6. Skins.
 7. ~~Start at boot on the Pi (`pi/install.sh`: a user service for the server, Chromium full screen on login).~~ Done (3 Nov 2026). Still to do: optional Sendspin; ready-made image later.
-8. Later, not scheduled: wider 3840x1100 bar displays; a tablet layout (see Other screens).
+8. Later, not scheduled: wider 3840x1100 bar displays; a tablet layout, served from a Home Assistant add-on (see Other screens).
 
 ## Open questions
 - (None open at the moment.)
