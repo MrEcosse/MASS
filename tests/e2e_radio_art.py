@@ -17,9 +17,9 @@ async def main():
         await pg.goto(BASE + '/app/index.html?section=radio&tune=1'); await pg.wait_for_selector('.dial-view.active'); await pg.wait_for_timeout(2500)
         await pg.evaluate("MASS.views.get('radio').activate()"); await pg.wait_for_timeout(1500)   # the dial on the station playing
         R = '.dial-view.active .d-logo'
-        st = lambda: pg.evaluate(f"({{ art: document.querySelector('{R}').classList.contains('art'), src: (document.querySelector('{R} .d-art') || {{}}).src || '', song: MASS.player.stream && MASS.player.stream.title, img: !!(MASS.player.stream && MASS.player.stream.image) }})")
+        st = lambda: pg.evaluate(f"({{ art: document.querySelector('{R}').classList.contains('art'), src: (document.querySelector('{R} .d-art') || {{}}).src || '', song: MASS.player.stream && MASS.player.stream.title, img: !!(MASS.player.stream && MASS.player.stream.imageURL) }})")
         s = await st()
-        check('a song with a cover: the dial shows it in place of the logo', s['img'] and s['art'] and 'covers.example' in s['src'], s)
+        check('a song with a cover: the dial shows it in place of the logo', s['img'] and s['art'] and '/imageproxy/cover' in s['src'], s)
         first = s['src']
         # songs change every 5 seconds in the mock: the second has another cover, the third none
         for _ in range(30):

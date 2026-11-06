@@ -4,7 +4,7 @@
 
 import { tierBadge } from '../core/sources.js';
 import { esc, norm } from '../core/util.js';
-import { config } from '../core/config.js';
+import { config, diag } from '../core/config.js';
 import { getSetting, setSetting } from '../core/settings.js';
 import { player, isLoaded, play, stop, setVolume } from '../core/player.js';
 import { irMode, hasIrMute, step, toggleMute } from '../core/amp.js';
@@ -14,6 +14,11 @@ import { styleItem, stageAccent, loadPalette } from './look.js';
 const FMIN = 87.5, PPM = 140, DPAD = 880, LOCK = 0.25, SNAP = 0.6, PRESET_KEYS = 7, HOLD_MS = 800;
 
 const markOf = name => { const w = String(name).replace(/^(the|radio)\s+/i, '').split(/\s+/); return (w[0] || '?').slice(0, 7); };
+
+// two image addresses for the same picture (Music Assistant's image proxy by id, at any size)? Until a station's
+// now-playing art arrives, Music Assistant gives the station's own logo as the "now playing" image.
+const proxyId = u => { const m = /\/imageproxy\/([^?/]+)/.exec(u || ''); return m ? m[1] : u; };
+const sameImage = (a, b) => !!a && !!b && proxyId(a) === proxyId(b);
 
 export class DialView {
   constructor(section, ctx) {
@@ -186,7 +191,7 @@ export class DialView {
       let el = box.querySelector('.d-art'); if (!el) { el = document.createElement('img'); el.className = 'd-art'; el.alt = ''; }
       el.src = url; box.appendChild(el); box.classList.add('art');
     };
-    im.onerror = () => { if (box.dataset.art === url) box.classList.remove('art'); };
+    im.onerror = () => { if (box.dataset.art === url) box.classList.remove('art'); diag('radio: the now-playing art did not load: ' + url); };
     im.src = url;
   }
   update() {
@@ -207,7 +212,7 @@ export class DialView {
         if (img) img.onerror = () => { this.r.logo.classList.remove('has-img'); this.r.logo.innerHTML = markHTML; };
       }
       // what is on now: the station's cover for it, when it sends one, in place of the logo (the logo comes back after)
-      const st0 = player.stream, artURL = here && on && st0 && st0.image ? this.ctx.backend.imageURL({ image: st0.image }, 256) : null;
+      const st0 = player.stream, artURL = here && on && st0 && st0.imageURL && !sameImage(st0.imageURL, this.ctx.backend.imageURL(L)) ? st0.imageURL : null;
       this.showArt(artURL);
       this.r.h1.textContent = L.title;
       // the line above the name, with the quality Music Assistant reports while it plays

@@ -165,6 +165,8 @@ export class MABackend {
   }
 
   /* ---------- library ---------- */
+  // an address Music Assistant gave: relative ones are on its own server
+  fullURL(u) { return /^(https?:|data:)/.test(u) ? u : this.base + (u.startsWith('/') ? '' : '/') + u; }
   imageURL(item, size) {
     const img = item && item.image; if (!img) return null;
     if (size) size = IMG_SIZES.find(v => v >= size) || 1024;
@@ -490,7 +492,7 @@ export class MABackend {
     } else if (type === 'audiobook') {
       applyRemote({ ...base, item: this.match('audiobook', mi) });
     } else if (type === 'radio') {
-      applyRemote({ ...base, item: this.match('radio', mi), stream: streamOf(it) });
+      applyRemote({ ...base, item: this.match('radio', mi), stream: streamOf(it, this) });
     } else {
       // a track: from one of our playlists (the queue says where it was started from), else from an album
       const mi2 = it.media_item || {}, ar = mi2.artists && mi2.artists[0];
@@ -575,11 +577,13 @@ export class MABackend {
 }
 
 // what a radio station says is on now
-function streamOf(it) {
+function streamOf(it, b) {
   const sd = it.streamdetails || {};
   const md = sd.stream_metadata;
   // a station that sends the cover of what is on now: shown in place of its logo while it lasts
-  if (md && md.title) return { title: md.title, artist: md.artist || '', image: md.image_url ? { path: md.image_url, provider: 'builtin', remotely_accessible: true } : null };
+  // (image_url is already an address to show: the art's own, or Music Assistant's image proxy for it; the proxy no
+  // longer takes an address as ?path=, so it is used as it is)
+  if (md && md.title) return { title: md.title, artist: md.artist || '', imageURL: md.image_url ? b.fullURL(md.image_url) : null };
   const t = sd.stream_title;
   if (t) { const [a, b] = t.includes(' - ') ? t.split(' - ', 2) : ['', t]; return { title: b, artist: a }; }
   return null;

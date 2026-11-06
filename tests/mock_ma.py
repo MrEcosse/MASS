@@ -191,7 +191,7 @@ def radio_item(i, n=0):
     st = RADIO[i]; t, a = SONGS[n % len(SONGS)]
     return {"queue_id": "player1", "queue_item_id": "qr", "name": st["name"], "duration": 0,
             "media_item": {"media_type": "radio", "name": st["name"], "uri": st["uri"], "item_id": st["item_id"], "provider": "library"},
-            "streamdetails": {"stream_metadata": {"title": t, "artist": a, **({"image_url": f"http://covers.example/{n % len(SONGS)}.jpg"} if n % len(SONGS) != 2 else {})}, "stream_title": f"{a} - {t}", **chain("low")}}
+            "streamdetails": {"stream_metadata": {"title": t, "artist": a, **({"image_url": f"http://127.0.0.1:{PORT}/imageproxy/cover{n % len(SONGS)}?size=256"} if n % len(SONGS) != 2 else {})}, "stream_title": f"{a} - {t}", **chain("low")}}
 
 def item_at(pos):
     it = (playlist_item if cur["kind"] == "playlist" else album_item)(cur["id"], ORDER[pos])
