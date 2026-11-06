@@ -286,7 +286,8 @@ If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS displa
 `?tune=3` tune station 3 (with `?section=radio`) · `?party` a pretend party (with `?demo`) · `?partyCheck=5` seconds between checks for a party (default 30) · `?rescan=600` seconds between library checks (default 3600).
 
 ## How the code is organised
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadmap.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadmap, including later plans for other screens (an old
+tablet on the wall, served by MASS running as a Home Assistant add-on).
 
 | Folder | What's in it |
 |---|---|
