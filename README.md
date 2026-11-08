@@ -22,31 +22,32 @@ episodes of a podcast you subscribe to.
 > display, and `pi/install.sh` starts MASS full screen at boot. There is no ready-made Pi image yet.
 
 ## What it does
-- **Album spines** end in a colour bar for each source the album is on (light blue Music Assistant, green Spotify, grey
-  local files…) and the audio quality of the best copy, such as FLAC 24/96 or OGG 320.
-- **Albums, Podcasts, Audiobooks:** tap a spine and it swings open to the cover and its list (tracks,
-  episodes newest first, or chapters). Tapping only browses; music starts from the play button, the cover,
-  or a row. Podcast skip buttons go back 15 s / forward 30 s; audiobook skip buttons move between chapters,
-  and an audiobook resumes where you left it.
-- **Playlists:** cassette cases in a rack beside a silver 80s tape deck. Playlists you made are home-made tapes with
-  handwritten labels; ones from a music service are shop-bought, with printed labels and a printed inlay card. The colour of
-  the case says which service it's from (light blue for Music Assistant, green for Spotify, and so on). Music Assistant's own
-  random and mix playlists show only what's playing now, not a track list, since they pick tracks as they go. Tap a case and the cassette goes into the
-  deck, with its handwritten label, and the inlay card beside the deck lists the tracks; nothing plays until you press
-  Play (or tap a track). The mechanical counter shows minutes and seconds of the current track, the hubs turn and the
-  tape moves from one reel to the other through the playlist, and the VU meters move while it plays (simulated: MASS
-  doesn't receive the audio). The red LED is lit while it plays. Shuffle (impossible on a real cassette, so the tape spills
-  out when you press it) turns Music Assistant's shuffle on and off. While shuffled, the inlay card (and an album's track list) shows the tracks in the
-  order they will actually play. Eject stops the tape and puts it back on the rack.
-- **Radio:** a valve radio. Every station is printed along a glowing tuning scale. Drag the dial (or the tuning
-  knob) and rest on a station to tune in, tap a station's name, or press one of seven preset keys. To save a station on a key, tune to it and hold the key down for a moment;
-  empty keys are blank. Saved keys are kept in the browser on this display (they'll move to the settings page). The plate shows the station's logo and what it says is
-  on now; a green magic-eye tuning indicator closes as the needle comes onto a station. Off stops it.
-- **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs
-  doesn't stop playback, and the button in the bottom strip jumps back to what's playing. Something started
-  from your phone shows up by itself, unless you're in the middle of browsing.
-- **Start-up:** the Beyond the Veg animation plays first, then MASS connects and loads
-  the library behind the finished logo (with a line saying what it is doing) and fades into the shelf. Tap to skip it.
+<p align="center"><img src="docs/media/albums.gif" alt="MASS: the CD shelf, an album taken out and played" width="960"></p>
+
+Each part of your library has its own section, chosen from the tabs in the bottom strip. Each has a page with a short
+animation of how it works:
+
+| | Section | |
+|---|---|---|
+| <img src="docs/media/albums.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
+| <img src="docs/media/playlists.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists, shop-bought for a service's. The tape goes in, the reels turn, the VU meters move. |
+| <img src="docs/media/podcasts.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
+| <img src="docs/media/audiobooks.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
+| <img src="docs/media/radio.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |
+
+Two more pages aren't tabs:
+
+| | | |
+|---|---|---|
+| <img src="docs/media/party.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
+| <img src="docs/media/room.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
+
+And everywhere:
+- **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs doesn't stop
+  playback, and the button in the bottom strip jumps back to what's playing. Something started from your phone shows up
+  by itself, unless you're in the middle of browsing.
+- **Start-up:** the Beyond the Veg animation plays first, then MASS connects and loads the library behind the finished
+  logo (with a line saying what it is doing) and fades into the shelf. Tap to skip it.
 - A browsed item that isn't played goes back after 30 seconds without a touch. This timing can be varied in settings.
 - **New in your library?** MASS picks it up by itself, with no keyboard or refresh needed. It looks again whenever Music
   Assistant finishes a sync or says something was added or removed, and every hour in case it missed that. A section
@@ -171,69 +172,6 @@ Assistant at a time and letting go forgets any not yet sent, so the volume stops
 repeat themselves, tick **send them a `steps` count**, and MASS sends `steps: n` in one call instead of n calls.
 In Music Assistant, set the player's own volume to fixed, so there is only one volume control.
 
-## The Room page: heating, lights and windows
-With Home Assistant set up (on the phone page, under **Home Assistant**), the display can also be a wall plate for the
-room it is in: the heating, a few lights, a scene or two and the curtains, in brass, on a painted wall.
-
-**Keep it to the essentials.** The Room page is for the handful of things you reach for from where the display is: the
-main lights, the heating, a favourite scene, the curtains. It isn't meant to put everything in the room on the screen;
-Home Assistant's own app and dashboards are the place for that. A few big, clear controls look and work better than a
-wall of small ones, so each part has a limit:
-
-| Part | What it takes | Up to | On the wall |
-|---|---|---|---|
-| **Heating** | a `climate` entity | 1 | A thermostat. Turn the brass ring to set the temperature (it is sent when you let go); the curved OFF…HEAT plate under the dial switches the heating off and on. The flame shows while it is heating. |
-| **Lights and switches** | `light`, `switch`, `input_boolean`, `fan` | 10 | Switch plates. A light that dims gets a knob: turn it for the brightness, tap it for on and off. |
-| **Scenes and scripts** | `scene`, `script` | 8 | Push buttons. A script lights up while it runs. |
-| **Curtains and blinds** | `cover` | 4 | Windows. Ones that can be set to a position are dragged open and shut; others get ▲ ■ ▼ buttons. |
-
-Leave a part empty and it isn't shown; the rest share the wall, heating on the left, windows on the right.
-
-**Setting it up (on the phone only).** On the phone setup page, under **Room page**:
-- **Room name** (say "Living Room"): shown on the skirting board, and left off the front of names, so "Living Room
-  Lamps" says "Lamps".
-- **Area** narrows the lists to what Home Assistant has in one area (an entity's own area, or its device's). It starts on
-  the area named like the room. What you have ticked always stays in the lists. **Find** narrows them by name.
-- Tick what goes on the page; ticked ones show in the order you ticked them. Each ticked one gets a box for a **shorter
-  name** on the display, for anything still too long.
-- A curtain or blind whose motor runs the other way, so Home Assistant says open when it is closed, can be ticked
-  **Reversed**: the page turns its state and position round, and ▲ and dragging open send the opposite. Better still,
-  reverse it where it comes from if you can (many integrations and covers have an invert or reverse-direction option),
-  so Home Assistant's own app agrees.
-- **Save room.** The display picks it up within a few seconds. Nothing about the Room page is set up on the display.
-
-**Using it.** The switch icon beside the gear opens it; that icon, a section tab, or five minutes without a touch close
-it (back to the music). While it is open it follows changes made elsewhere (at the wall switch, in the Home Assistant
-app) every couple of seconds. It isn't shown during a party.
-
-**What MASS may do in Home Assistant** is in *Privacy and security* below: only the entities you ticked, and only the
-actions that suit them.
-
-## Party mode: the jukebox
-If Music Assistant has its **Party plugin** (Music Assistant 2.8 or newer: Settings > Plugins > Add a plugin > Party), MASS
-shows a party as a jukebox while one is running. There is no tab for it: it comes up by itself.
-
-- **When it shows:** while the plugin's **Enable Guest Access via QR Code** is switched on. Switch it off in Music Assistant
-  and MASS goes back to the shelf within half a minute (that also ends every guest's session). Without the plugin, MASS
-  never shows it.
-- **What it shows:** the guests' QR code on the coin plate (with the plugin's party name and QR text), the song playing
-  on a 45 that spins, with a label in colours from its artwork and a tonearm that moves in as the song plays, and the next
-  six songs on title strips. Songs guests asked for say **Requested**; songs they pushed up say **Boosted**, in the
-  plugin's badge colours. A new song brings on the record changer: the arm lifts, the record slides away and the next
-  one drops on.
-- **Locked while it runs:** no section tabs, no settings gear, no player list, and nothing times out back to a shelf.
-  Guests pick songs on their phones; Music Assistant enforces the plugin's limits on adding, boosting and skipping.
-  The display only shows the party: it doesn't play, skip or change anything itself.
-- **The party's player:** the plugin's **Party Player** (or the one playing, when set to Auto), which may be another
-  player than the display's own; the bottom strip names it.
-- **Who can join:** whoever scans the QR code gets guest access to Music Assistant (search, add, boost). Without Music
-  Assistant's remote access or an external address, the link only works on your own network, and the coin plate says
-  "on the Wi-Fi". That is Music Assistant's rule, not MASS's.
-- **Turning it off for this display:** untick **Show the jukebox during a party** on the phone setup page (Display). This
-  is also the way out if Music Assistant can't be reached to switch guest access off.
-
-`?demo&party` shows a pretend party with the demo library.
-
 ## Privacy and security
 MASS is a web page that runs in a browser on your display. Its only server is `serve.py`, which hands MASS's own files
 to the browser on the same computer. It has no accounts, no analytics and no tracking, and it doesn't phone home.
@@ -347,6 +285,7 @@ tablet on the wall, served by MASS running as a Home Assistant add-on).
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
 | `pi/` | Start at boot on a Raspberry Pi: `install.sh`, the server's service file and the full-screen Chromium script |
 | `tests/` | A mock Music Assistant server, a pretend Home Assistant, and end-to-end tests |
+| `tools/` | `record_docs.py`: makes the animations and stills in `docs/media/` for the guide pages in `docs/guide/` |
 
 ## Tests
 Needs Python with `aiohttp` and `playwright`:

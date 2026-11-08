@@ -1,0 +1,18 @@
+[MASS](../../README.md) › [What it does](../../README.md#what-it-does) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md)
+
+# Podcasts: the newsstand
+
+<p align="center"><img src="../media/podcasts.gif" alt="Podcasts: the newsstand on MASS: a short animation" width="960"></p>
+
+Podcasts are magazines on a newsstand rack. Tap one and it opens to its episodes, newest first.
+
+- **Tap a magazine** to see its episodes, newest first; ones you have played are marked. New episodes of a podcast you
+  subscribe to arrive by themselves.
+- **Tap an episode** to play it. The skip buttons go **back 15 seconds** and **forward 30 seconds**, and the progress bar
+  can be dragged.
+- Everything else works as on the [CD shelf](albums.md): the volume, holding an episode to queue it, closing, and going
+  back by itself when only browsed.
+
+---
+*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+[podcasts.mp4](../media/podcasts.mp4) · still: [podcasts.jpg](../media/podcasts.jpg). They are made by `tools/record_docs.py`.*

@@ -259,13 +259,15 @@ serve.py   MASS's server: files, settings.json, the phone setup page and its API
 config.example.js                         (only for running without serve.py)
 core/      app.js  player.js  amp.js  party.js  backend-ma.js  backend-demo.js  demo-data.js  config.js  settings.js  bus.js  util.js  sources.js  version.js
 sections/  index.js                       (the list of sections)
-views/     shelf.js  shelf.css  deck.js  dial.js  jukebox.js  look.js  settings.js
-skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/  jukebox/   (later: car-radio-60s/  hifi-80s/)
+views/     shelf.js  shelf.css  deck.js  dial.js  jukebox.js  room.js  look.js  settings.js
+skins/     cd/  newsstand/  magazine/  paperback/  cassette/  valve-radio/  jukebox/  wallplate/  (later: car-radio-60s/  hifi-80s/)
 styles/    base.css  settings.css
 setup/     index.html                     (the phone setup page)
 fonts/     the typefaces, served with MASS (Fontsource, SIL Open Font License)
 vendor/    qrcode.js                      (QR codes; qrcode-generator, MIT)
-tests/     mock_ma.py  mock_ha.py  test_serve.py  e2e_volume.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py  e2e_party.py  e2e_library.py
+tests/     mock_ma.py  mock_ha.py  test_serve.py  e2e_volume.py  e2e_albums.py  e2e_sections.py  e2e_live.py  e2e_playlists.py  e2e_empty.py  e2e_offline.py  e2e_settings.py  e2e_party.py  e2e_library.py  e2e_pause.py  e2e_radio_art.py  e2e_room.py
+docs/      ARCHITECTURE.md  guide/ (a page per section, the Room page and party mode)  media/ (their animations and stills)
+tools/     record_docs.py                 (makes docs/media from the demo library: mp4 2560x720, gif 960 wide, jpg still)
 planned:   pi/install.sh
 ```
 

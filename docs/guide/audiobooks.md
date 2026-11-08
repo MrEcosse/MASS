@@ -1,0 +1,16 @@
+[MASS](../../README.md) › [What it does](../../README.md#what-it-does) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md)
+
+# Audiobooks: the paperback shelf
+
+<p align="center"><img src="../media/audiobooks.gif" alt="Audiobooks: the paperback shelf on MASS: a short animation" width="960"></p>
+
+Audiobooks are paperbacks on a shelf. Tap one and it opens to its chapters, and carries on from where you left it.
+
+- **Tap a paperback** to see its chapters. **Play** resumes where you stopped listening (Music Assistant keeps the place),
+  so it is the same on the display, your phone and anything else using Music Assistant.
+- **The skip buttons move between chapters**; tap a chapter to go straight to it.
+- Everything else works as on the [CD shelf](albums.md).
+
+---
+*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+[audiobooks.mp4](../media/audiobooks.mp4) · still: [audiobooks.jpg](../media/audiobooks.jpg). They are made by `tools/record_docs.py`.*
