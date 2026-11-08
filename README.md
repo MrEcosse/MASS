@@ -25,7 +25,7 @@ episodes of a podcast you subscribe to.
 <p align="center"><img src="docs/media/albums.gif" alt="MASS: the CD shelf, an album taken out and played" width="960"></p>
 
 Each part of your library has its own section, chosen from the tabs in the bottom strip. Each has a page with a short
-animation of how it works:
+animation of how it works. To try them yourself, see **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**.
 
 | | Section | |
 |---|---|---|
@@ -121,18 +121,11 @@ While the first sync runs, MASS works with what is already there, and albums tha
 open. That is Music Assistant waiting on the service, not MASS.
 
 ## Try it on a PC
-MASS is a set of plain files with no build step, but browsers only run its modules over http, so serve the folder
-with the small server that comes with it:
+No Pi needed: MASS runs on any Windows, Mac or Linux computer with Python, in Chrome or Edge. **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**
+takes you through it step by step: the demo library first (no Music Assistant needed), then your own Music Assistant.
 
-```
-python3 serve.py
-```
-
-(`python3 -m http.server 8000 --bind 127.0.0.1` works too, but the browser may then keep old copies of MASS's files
-after an update, so you see a mix of new and old until you clear its cache. `serve.py` makes it check for newer files.)
-
-Then open `http://localhost:8000/?demo` for the demo library, or follow the steps below and open
-`http://localhost:8000/` for your own Music Assistant.
+In short, for those who know their way around: `python3 serve.py` in the MASS folder, then
+`http://localhost:8000/?demo` for the demo, or `http://localhost:8000/` to set up your own.
 
 ## Connect to Music Assistant
 1. Start MASS with `python3 serve.py` and open `http://localhost:8000/`. The first time, it shows a QR code.
