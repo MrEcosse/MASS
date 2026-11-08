@@ -95,7 +95,11 @@ try:
     check('the display cannot set up the Room page (the phone does)', req(L, '/api/settings', {'room': room})[0] == 400)
     check('an entity in the wrong part is refused', req(LAN, f'/api/setup?k={code}', {'room': {**room, 'covers': ['light.kitchen']}})[0] == 400)
     check('one thermostat only', req(LAN, f'/api/setup?k={code}', {'room': {**room, 'climate': ['climate.living_room', 'climate.x']}})[0] == 400)
-    check('the phone sets up the Room page', req(LAN, f'/api/setup?k={code}', {'room': room})[0] == 200 and json.loads(req(L, '/api/settings')[1])['room'] == room)
+    check('the phone gets the areas, and which area each is in', [a['name'] for a in j['room']['areas']] == ['Kitchen', 'Living Room']
+          and {x['id']: x['area'] for x in j['room']['switches']}['light.living_room_lamps'] == 'living_room', j['room'].get('areas'))
+    names = {'light.living_room_lamps': '  Lamps by the sofa  ', 'light.kitchen': 'Not chosen', 'scene.evening': ''}
+    st, _ = req(LAN, f'/api/setup?k={code}', {'room': {**room, 'names': names, 'area': 'living_room'}}); got = json.loads(req(L, '/api/settings')[1])['room']
+    check('the phone sets up the Room page; shorter names only for chosen ones', st == 200 and got == {**room, 'names': {'light.living_room_lamps': 'Lamps by the sofa'}, 'area': 'living_room'}, got)
     st, b = req(L, '/api/room/state'); j = json.loads(b)
     check('the display gets the room\'s states (only those)', j['ok'] and sorted(j['states']) == sorted(sum((room[k] for k in ('climate', 'switches', 'scenes', 'covers')), []))
           and j['states']['climate.living_room']['attributes']['current_temperature'] == 20.5, j)

@@ -129,7 +129,12 @@ Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jump
   a wall plate (`views/room.js`, `skins/wallplate/`). Heating left (a brass thermostat; an OFF…HEAT plate under it),
   switch plates and push buttons in the middle, windows right; empty parts aren't shown and the rest share the width.
 - **Set up on the phone only** (`settings.room`: `title`, `climate` (one), `switches`, `scenes`, `covers`, up to 16
-  each; `serve.py` refuses `room` from the display). The phone gets the choices from `GET /api/setup/ha?room=1`.
+  each; `names` (shorter names for chosen entities), `area` (the phone's area filter); `serve.py` refuses `room` from
+  the display). The phone gets the choices from `GET /api/setup/ha?room=1`, with each entity's area and the areas in use.
+- **Areas:** HA's REST API doesn't give areas, and its template API needs an admin user, so `serve.py` has a minimal
+  websocket client (`ha_ws`) for `config/area_registry/list`, `config/device_registry/list` and
+  `config/entity_registry/list` (none needs admin). An entity's area is its own, else its device's. If that fails the
+  phone just has no area choice.
 - **Through serve.py** (the HA token never reaches the browser): `GET /api/room/state` (the chosen entities, with a
   short list of attributes) and `POST /api/room/act {entity, service, data}`, both loopback-only. `ROOM_SERVICES` is the
   allow-list: climate `set_temperature`/`set_hvac_mode`; light `toggle`/`turn_on` (`brightness_pct`)/`turn_off`;

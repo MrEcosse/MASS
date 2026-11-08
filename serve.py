@@ -19,7 +19,7 @@ including config.js and the settings with the Music Assistant token, is only ser
 Files are sent with Cache-Control: no-cache, so after updating MASS the browser asks for newer files (an
 unchanged file costs a quick "not modified" reply) instead of showing a mix of new and old.
 """
-import argparse, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, threading, time
+import argparse, base64, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, ssl, struct, threading, time
 import urllib.error, urllib.request
 from urllib.parse import urlsplit, parse_qs
 
@@ -40,7 +40,7 @@ DEFAULTS = {
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
     'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
     'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
-    'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': []},   # the Room page's Home Assistant entities
+    'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': ''},   # the Room page's Home Assistant entities
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
 ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
@@ -160,6 +160,12 @@ class Store:
                     seen.append(e)
                 if len(seen) > (1 if part == 'climate' else ROOM_MAX): return 'Too many in one part of the room'
                 out[part] = seen
+            # names to show instead of Home Assistant's, for the chosen entities only
+            names = rm.get('names') or {}
+            if not isinstance(names, dict): return 'Bad room settings'
+            chosen = {e for part in ROOM_PARTS for e in out[part]}
+            out['names'] = {e: str(n).strip()[:30] for e, n in names.items() if e in chosen and str(n or '').strip()}
+            out['area'] = str(rm.get('area') or '')[:64]
             d['room'] = out
         if 'scanAt' in patch:   # the phone's "Scan for new items": the display looks when this changes
             try: d['scanAt'] = int(patch['scanAt'])
@@ -248,6 +254,76 @@ def ha_request(ha, method, path, data=None, timeout=20):
         raise HAError('Could not reach Home Assistant: ' + str(getattr(e, 'reason', e)))
 
 
+def ha_ws(ha, commands, timeout=10):
+    """Some commands over Home Assistant's websocket API, which has what its REST API doesn't (areas, and which area
+    each entity is in). A minimal client: sign in, send each command, return the results in order."""
+    u = urlsplit(ha['server']); tls = u.scheme == 'https'
+    host, port = u.hostname, u.port or (443 if tls else 80)
+    try:
+        sock = socket.create_connection((host, port), timeout=timeout)
+        if tls: sock = ssl.create_default_context().wrap_socket(sock, server_hostname=host)
+        key = base64.b64encode(secrets.token_bytes(16)).decode()
+        path = (u.path.rstrip('/') or '') + '/api/websocket'
+        sock.sendall((f'GET {path} HTTP/1.1\r\nHost: {u.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                      f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
+        buf = b''
+        while b'\r\n\r\n' not in buf:
+            chunk = sock.recv(4096)
+            if not chunk: raise HAError('Home Assistant closed the connection')
+            buf += chunk
+        head, buf = buf.split(b'\r\n\r\n', 1)
+        if b' 101 ' not in head.split(b'\r\n', 1)[0]: raise HAError('Home Assistant did not open its websocket')
+        def need(n):
+            nonlocal buf
+            while len(buf) < n:
+                chunk = sock.recv(65536)
+                if not chunk: raise HAError('Home Assistant closed the connection')
+                buf += chunk
+            out, buf = buf[:n], buf[n:]; return out
+        def recv():
+            msg = b''
+            while True:
+                b0, b1 = need(2); n = b1 & 127
+                if n == 126: n = struct.unpack('>H', need(2))[0]
+                elif n == 127: n = struct.unpack('>Q', need(8))[0]
+                if b1 & 128: need(4)   # a server doesn't mask, but just in case
+                data = need(n); op = b0 & 15
+                if op == 8: raise HAError('Home Assistant closed the connection')
+                if op in (9, 10): continue   # ping / pong
+                msg += data
+                if b0 & 128: return json.loads(msg)
+        def send(obj):
+            data = json.dumps(obj).encode(); n = len(data); mask = secrets.token_bytes(4)
+            head = bytes([0x81]) + (bytes([128 | n]) if n < 126 else bytes([128 | 126]) + struct.pack('>H', n) if n < 65536 else bytes([128 | 127]) + struct.pack('>Q', n))
+            sock.sendall(head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+        if recv().get('type') != 'auth_required': raise HAError('Home Assistant did not ask to sign in')
+        send({'type': 'auth', 'access_token': ha['token']})
+        if recv().get('type') != 'auth_ok': raise HAError('Home Assistant refused the token')
+        out = []
+        for i, cmd in enumerate(commands, 1):
+            send({'id': i, **cmd})
+            while True:
+                m = recv()
+                if m.get('id') == i and m.get('type') == 'result': break
+            if not m.get('success'): raise HAError('Home Assistant could not answer ' + cmd.get('type', ''))
+            out.append(m.get('result'))
+        sock.close()
+        return out
+    except (OSError, ValueError, struct.error) as e:
+        raise HAError('Could not reach Home Assistant: ' + str(e))
+
+
+def ha_areas(ha):
+    """Areas, and which area each entity is in (its own, or its device's): ([{'id', 'name'}], {entity_id: area_id}).
+    None if Home Assistant can't say (the lists then aren't narrowed by area)."""
+    try: areas, devices, ents = ha_ws(ha, [{'type': 'config/area_registry/list'}, {'type': 'config/device_registry/list'},
+                                            {'type': 'config/entity_registry/list'}])
+    except HAError: return None
+    dev_area = {d.get('id'): d.get('area_id') for d in devices or []}
+    where = {e['entity_id']: e.get('area_id') or dev_area.get(e.get('device_id')) for e in ents or [] if e.get('entity_id')}
+    return sorted(({'id': a['area_id'], 'name': a.get('name') or a['area_id']} for a in areas or []), key=lambda a: a['name'].lower()), where
+
+
 def ha_press(ha, entity, steps=1, by_steps=False):
     """Run an IR amp's entity: a script is called directly (Home Assistant answers when it has finished, which keeps
     the presses from piling up); a button is pressed. by_steps: the script repeats itself `steps` times."""
@@ -282,6 +358,13 @@ def room_entities(ha):
             if dom in domains:
                 out[part].append({'id': e, 'name': (x.get('attributes') or {}).get('friendly_name') or e})
     for part in out: out[part].sort(key=lambda x: x['name'].lower())
+    got = ha_areas(ha)
+    if got:   # which area each is in, so the phone can narrow the lists to the room's own
+        areas, where = got
+        for part in out:
+            for x in out[part]: x['area'] = where.get(x['id'])
+        used = {x['area'] for part in out for x in out[part]}
+        out['areas'] = [a for a in areas if a['id'] in used]
     return out
 
 

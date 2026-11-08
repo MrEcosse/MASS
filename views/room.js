@@ -100,6 +100,8 @@ export class Room {
     return { state: h.state != null ? h.state : s.state, attributes: { ...s.attributes, ...(h.attributes || {}) } };
   }
   name(id) {
+    const own = (this.room.names || {})[id];   // a shorter name, given on the phone
+    if (own) return own;
     const s = this.states[id], full = (s && s.attributes.friendly_name) || id.split('.')[1].replace(/_/g, ' ');
     const t = (this.room.title || '').trim();
     return t && full.toLowerCase().startsWith(t.toLowerCase() + ' ') ? full.slice(t.length + 1) : full;

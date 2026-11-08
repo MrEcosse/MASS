@@ -51,6 +51,9 @@
   .warn{border-left:3px solid var(--acc);padding:8px 10px;background:var(--bg);border-radius:6px}
   .rl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:2px 12px}
   .rl .sw small{color:var(--mute);margin-left:8px;font-size:13px}
+  .rl .rn{margin:-4px 0 10px;padding:8px 10px;font-size:14px}
+  .rl .rnw{border-bottom:1px solid var(--line)}
+  .rl .rnw .sw{border-bottom:0}
 </style>
 </head>
 <body>
@@ -111,13 +114,18 @@
       <label for="room-title">Room name</label>
       <input id="room-title" type="text" maxlength="40" placeholder="Living Room" autocomplete="off">
       <p class="hint">Shown on the page, and taken off the front of names ("Living Room Lamps" shows as "Lamps").</p>
+      <div id="room-area-box" hidden>
+        <label for="room-area">Area</label>
+        <select id="room-area"><option value="">All areas</option></select>
+        <p class="hint">Shows only what Home Assistant has in that area (what you have ticked always shows).</p>
+      </div>
       <label for="room-find">Find</label>
       <input id="room-find" type="text" placeholder="Type to narrow the lists" autocomplete="off" autocapitalize="off" spellcheck="false">
       <h3>Heating</h3><div id="room-climate" class="rl"></div>
       <h3>Lights and switches</h3><div id="room-switches" class="rl"></div>
       <h3>Scenes and scripts</h3><div id="room-scenes" class="rl"></div>
       <h3>Curtains and blinds</h3><div id="room-covers" class="rl"></div>
-      <p class="hint">Ticked ones show in the order you ticked them.</p>
+      <p class="hint">Ticked ones show in the order you ticked them. Each gets a box for a shorter name on the display; leave it empty for Home Assistant's.</p>
       <div class="row"><button id="save-room">Save room</button><span class="saved" id="saved-room">Saved</span></div>
     </div>
   </section>
@@ -146,7 +154,7 @@
   const code = new URLSearchParams(location.search).get('k') || '';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', entities = [], roomEnts = null, roomPick = null, roomSig = '';
+  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {};
 
   async function api(body) {
     const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
@@ -214,14 +222,22 @@
           .catch(() => alert('That did not work'));
       };
       $('room-find').oninput = () => renderRoom(true);
+      $('room-area').onchange = () => {
+        const a = (roomEnts.areas || []).find(x => x.id === $('room-area').value);
+        if (a && !$('room-title').value.trim()) $('room-title').value = a.name;   // the area's name is a good room name
+        renderRoom(true);
+      };
+      $('room-title').oninput = () => renderRoom(true);   // the names without it, in the shorter-name boxes
+      document.getElementById('room').addEventListener('input', e => { const n = e.target.dataset && e.target.dataset.name; if (n) roomNames[n] = e.target.value; });
       document.getElementById('room').addEventListener('change', e => {
         const c = e.target; if (!c.dataset || !c.dataset.part) return;
         const part = c.dataset.part, list = roomPick[part];
         if (part === 'climate') roomPick.climate = c.value ? [c.value] : [];
         else if (c.checked) { if (!list.includes(c.value)) list.push(c.value); }
         else roomPick[part] = list.filter(x => x !== c.value);
+        renderRoom(true);   // a ticked one gets its name box
       });
-      $('save-room').onclick = () => save('room', { room: { title: $('room-title').value.trim(), ...roomPick } }).then(() => { roomSig = ''; });
+      $('save-room').onclick = () => save('room', { room: { title: $('room-title').value.trim(), area: $('room-area').value, names: roomNames, ...roomPick } }).then(() => { roomSig = ''; });
       $('save-volume').onclick = () => {
         const volume = {};
         for (const row of document.querySelectorAll('.vp')) {
@@ -317,17 +333,29 @@
       roomSig = sig;
       const rm = state.room || {};
       roomPick = Object.fromEntries(PARTS.map(p => [p, [...(rm[p] || [])]]));
+      roomNames = { ...(rm.names || {}) };
       if (document.activeElement !== $('room-title')) $('room-title').value = rm.title || '';
+      // areas, when Home Assistant says which entity is in which; the saved one, or the one named like the room
+      const areas = roomEnts.areas || [];
+      $('room-area-box').hidden = !areas.length;
+      $('room-area').innerHTML = '<option value="">All areas</option>' + areas.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+      const byName = areas.find(a => a.name.toLowerCase() === String(rm.title || '').trim().toLowerCase());
+      $('room-area').value = areas.some(a => a.id === rm.area) ? rm.area : byName ? byName.id : '';
     } else if (!filtering) return;
-    const find = $('room-find').value.trim().toLowerCase();
+    const find = $('room-find').value.trim().toLowerCase(), area = $('room-area').value;
+    const title = $('room-title').value.trim().toLowerCase();
+    const short = n => title && n.toLowerCase().startsWith(title + ' ') ? n.slice(title.length + 1) : n;   // as the display shows it
     for (const part of PARTS) {
       const all = roomEnts[part] || [], picked = roomPick[part], by = Object.fromEntries(all.map(x => [x.id, x]));
       const list = [...picked.map(id => by[id] || { id, name: id + ' (not found)' }), ...all.filter(x => !picked.includes(x.id))]
-        .filter(x => picked.includes(x.id) || !find || (x.name + ' ' + x.id).toLowerCase().includes(find));
+        .filter(x => picked.includes(x.id) || ((!area || x.area === area) && (!find || (x.name + ' ' + x.id).toLowerCase().includes(find))));
       const kind = part === 'climate' ? 'radio' : 'checkbox';
       $('room-' + part).innerHTML = (part === 'climate' ? `<label class="sw"><span>None</span><input type="radio" name="rc" data-part="climate" value="" ${picked.length ? '' : 'checked'}></label>` : '')
-        + (list.length ? list.map(x => `<label class="sw"><span>${esc(x.name)}<small>${esc(x.id)}</small></span><input type="${kind}" ${kind === 'radio' ? 'name="rc"' : ''} data-part="${part}" value="${esc(x.id)}" ${picked.includes(x.id) ? 'checked' : ''}></label>`).join('')
-        : '<p class="hint">Nothing of this kind in Home Assistant.</p>');
+        + (list.length ? list.map(x => {
+          const row = `<label class="sw"><span>${esc(x.name)}<small>${esc(x.id)}</small></span><input type="${kind}" ${kind === 'radio' ? 'name="rc"' : ''} data-part="${part}" value="${esc(x.id)}" ${picked.includes(x.id) ? 'checked' : ''}></label>`;
+          return picked.includes(x.id) ? `<div class="rnw">${row}<input class="rn" type="text" maxlength="30" data-name="${esc(x.id)}" value="${esc(roomNames[x.id] || '')}" placeholder="Name on the display: ${esc(short(x.name))}" aria-label="Name on the display for ${esc(x.name)}" autocomplete="off"></div>` : row;
+        }).join('')
+        : `<p class="hint">${area || find ? 'Nothing of this kind here.' : 'Nothing of this kind in Home Assistant.'}</p>`);
     }
   }
 
