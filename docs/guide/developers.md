@@ -1,0 +1,67 @@
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Developers](developers.md)
+
+# For developers: the code, the tests and the URL options
+
+MASS is plain files: HTML, CSS and JavaScript modules with no build step and no framework, and a small Python server,
+`serve.py`, that uses only Python's standard library. Edit a file, refresh the browser, and you see the change.
+
+## How the code is organised
+See [docs/ARCHITECTURE.md](../ARCHITECTURE.md) for the reasoning and the roadmap, including later plans for other screens (an old
+tablet on the wall, served by MASS running as a Home Assistant add-on).
+
+| Folder | What's in it |
+|---|---|
+| `serve.py` | MASS's server: hands its files to the browser, keeps the settings (`settings.json`), serves the phone setup page |
+| `setup/` | The phone setup page |
+| `vendor/` | The QR code generator (qrcode-generator, MIT licence) |
+| `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `amp.js` (volume and mute, through Music Assistant or an IR amp), `party.js` (Music Assistant's Party plugin), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
+| `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
+| `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), `jukebox.js` (party mode), `room.js` (the Room page), plus `look.js` (generated colours and spine styles) |
+| `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, `jukebox`, `wallplate` (the Room page), and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
+| `styles/` | The stage, bottom strip and messages |
+| `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers), each also in a version for light backgrounds (`-light.svg`: dark lettering) |
+| `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
+| `pi/` | Start at boot on a Raspberry Pi: `install.sh`, the server's service file and the full-screen Chromium script |
+| `tests/` | A mock Music Assistant server, a pretend Home Assistant, and end-to-end tests |
+| `tools/` | `record_docs.py`: makes the animations and stills in `docs/media/` for the guide pages in `docs/guide/` |
+
+## URL options
+For trying things out and for the tests, MASS takes some options after `?` in its address (join several with `&`, as in
+`http://localhost:8000/?demo&section=radio`):
+
+`?demo` demo library · `?speed=10` faster demo playback · `?browse=5` seconds before a browsed item goes back (default 30) ·
+`?section=podcasts` start on a section (`albums`, `playlists`, `podcasts`, `audiobooks`, `radio`) · `?open=12` open item 12 of it ·
+`?tune=3` tune station 3 (with `?section=radio`) · `?party` a pretend party (with `?demo`) · `?partyCheck=5` seconds between checks for a party (default 30) · `?rescan=600` seconds between library checks (default 3600).
+
+## Tests
+Needs Python with `aiohttp` and `playwright`:
+
+```
+python3 tests/mock_ma.py 8097 &
+python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing button, the browse timeout, remote playback
+python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
+python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
+python3 tests/e2e_playlists.py 8097   # the cassette deck
+python3 tests/e2e_warmup.py 8097      # the background colours and text fitting, the kept colours, long jumps along the shelf
+python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
+python3 tests/e2e_library.py 8097    # new library items show up by themselves, and Scan for new items
+python3 tests/e2e_pause.py 8097      # a paused album stays out (even after Music Assistant stops it), a tapped track starts at once
+python3 tests/e2e_room.py 8097       # the Room page (starts serve.py and a pretend Home Assistant)
+python3 tests/e2e_radio_art.py 8097  # a radio stream's artwork for the song playing
+# party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
+python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
+# the settings, first-run phone setup and PIN (a mock with more players):
+# python3 tests/mock_ma.py 8096 players &  then  python3 tests/e2e_settings.py 8096
+# the player switched off at start (a separate mock):
+# python3 tests/mock_ma.py 8099 offline &  then  python3 tests/e2e_offline.py 8099
+# sections with nothing in them are hidden (start a mock with empty sections first):
+# python3 tests/mock_ma.py 8098 audiobooks podcasts &  then  python3 tests/e2e_empty.py 8098
+```
+
+Restart the mock between runs (it keeps its playback state).
+
+## The documentation's animations
+`tools/record_docs.py` records the animations and stills in `docs/media/` from MASS itself, in the demo library (and with
+`serve.py` and the pretend Home Assistant for the Room page). Run it again after the look of a section changes:
+`python3 tools/record_docs.py` for all of them, or name some, such as `python3 tools/record_docs.py radio room`. It needs
+`playwright` and `ffmpeg`.

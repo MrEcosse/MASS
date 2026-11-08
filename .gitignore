@@ -1,6 +1,7 @@
 /config.js
 __pycache__/
 *.png
+!docs/media/*.png
 .DS_Store
 settings.json
 settings.tmp

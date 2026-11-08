@@ -21,6 +21,25 @@ episodes of a podcast you subscribe to.
 > audiobooks and radio all work with a real Music Assistant server. Settings are set up from a phone (QR code) and on the
 > display, and `pi/install.sh` starts MASS full screen at boot. There is no ready-made Pi image yet.
 
+## Contents
+**Using MASS**
+- [What it does](#what-it-does), with a page for each section: [Albums](docs/guide/albums.md) ·
+  [Playlists](docs/guide/playlists.md) · [Podcasts](docs/guide/podcasts.md) · [Audiobooks](docs/guide/audiobooks.md) ·
+  [Radio](docs/guide/radio.md) · [Party mode](docs/guide/party.md) · [The Room page](docs/guide/room.md)
+- [How MASS works with Music Assistant](#how-mass-works-with-music-assistant)
+- [Volume, mute and amplifiers](#volume-mute-and-amplifiers)
+
+**Getting started**
+- [Try MASS on a PC](docs/guide/try-on-a-pc.md), step by step
+- [Setting up Music Assistant for the first time](docs/guide/first-sync.md): the first sync, and a faster Spotify
+- [Connect to Music Assistant](#connect-to-music-assistant)
+- [Setup on the Pi](#setup-on-the-pi)
+
+**Good to know**
+- [Privacy and security](#privacy-and-security)
+- [Tested / not tested](#tested--not-tested)
+- [For developers](docs/guide/developers.md): the code, the URL options and the tests
+
 ## What it does
 <p align="center"><img src="docs/media/albums.gif" alt="MASS: the CD shelf, an album taken out and played" width="960"></p>
 
@@ -71,54 +90,11 @@ So MASS can only do what Music Assistant does:
 - Album details, artwork, audio quality and podcast episodes come from Music Assistant, which gets them from the
   services. If they are wrong or missing in Music Assistant, they are wrong or missing in MASS.
 - When Music Assistant is out of reach, MASS says so in the bottom strip and reconnects by itself when it's back.
+- Setting up Music Assistant to try MASS? Its first sync of a streaming service can take hours (Spotify most of all), and
+  the shelves fill up as it goes. See **[Setting up Music Assistant for the first time](docs/guide/first-sync.md)**, with
+  two settings that make a big difference: your own Spotify Client ID, and Import album tracks.
 - When something on the display goes unexpectedly (an album put away, a track it couldn't place), MASS notes what Music
   Assistant told it in `diag.log`, next to `settings.json` (on the Pi, `tail -30 ~/mass/diag.log`). It stays on the Pi.
-
-## Setting up Music Assistant for the first time: be patient with the first sync
-If you are setting up Music Assistant to try MASS, the first sync of a streaming service can take a while. The shelves fill
-up as Music Assistant imports your library from each service, and with a large library on some services that takes hours.
-It does get there: once the first sync is done, later syncs only fetch what changed and are quick. MASS picks up
-new items by itself as Music Assistant finishes each sync, so the shelves fill up on the display as it goes.
-
-Why: every service limits how fast an app may ask it for things, and Music Assistant keeps to those limits (it is built not
-to hammer the services). How fast it may ask differs a lot from service to service. From Music Assistant's own code
-(October 2026; the pace can change in later versions):
-
-| Service | How fast Music Assistant may ask | What to expect at the first sync |
-|---|---|---|
-| **Spotify** | One request every 2 seconds, and that allowance is **shared by everyone** using Music Assistant's own Spotify app. Spotify can also make it wait longer when the shared allowance runs out. | **Slow.** A large library can take many hours: around a day for one of about 900 albums. Be patient, it will finish. To speed it up, use your own (free) Spotify Client ID: you then have an allowance of your own, up to one request a second (see [below](#your-own-spotify-client-id)). |
-| **Apple Music** | Up to 4 requests a second, with an allowance shared by Music Assistant users; short waits now and then. | Usually fine. Occasional pauses of a few seconds. |
-| **Tidal** | Up to 4 requests a second (tested by Music Assistant's developers without hitting the limit). | Fine. |
-| **Qobuz** | Up to 2 requests a second. | Fine; a large library takes a little longer. |
-| **Deezer** | About one request a second for some calls. | Fine. |
-| **YouTube Music, SoundCloud** | Not paced by Music Assistant. Both are reached without an official app, so the service can block now and then. | Usually quick. |
-| **Pandora** | Up to 4 requests a second. It brings stations rather than a library of albums. | Little to sync. |
-| **Your own files, Plex, Jellyfin, Subsonic** | Your own server: no limit. | As fast as your server. |
-
-### Your own Spotify Client ID
-This speeds up how fast Music Assistant can read your Spotify library, whether Spotify plays through Soloist or librespot.
-It is not a setting you can find later under the Spotify provider's settings (not even the advanced ones): Music Assistant
-offers it only once, at the very end of adding Spotify, as an unticked box, **Use my own Spotify developer key (advanced,
-optional)**, under "Spotify has been added to Music Assistant". It is easy to press Finish without noticing it.
-
-If you didn't tick it then, add it by **reconfiguring** the Spotify provider in Music Assistant: that goes through the
-Spotify steps again, and at the end you tick the box and follow the steps it shows (create an app on the
-[Spotify Developer Dashboard](https://developer.spotify.com/dashboard), add the redirect address it gives you, and paste
-the app's Client ID). Authorise it with the same Spotify account you signed in with. See also
-[Music Assistant's Spotify page](https://www.music-assistant.io/music-providers/spotify/).
-
-<!-- To do (Simon): the exact place of Reconfigure in Music Assistant, what it asks again, and how long a sync takes with a Client ID. -->
-
-**Import album tracks makes the first sync longer, and everything after it faster.** By default, when Music Assistant adds
-an album from a streaming service to your library, it imports only the album, not its tracks. Every time that album is
-opened or played, Music Assistant then has to ask the service for the track list, and on a slow service such as Spotify
-that means waiting: in MASS the album opens with "Getting the tracks…" and is slow to start. To avoid this, open the
-service's provider settings in Music Assistant and, under **Sync/import options**, tick **Import album tracks**. The tracks
-are then imported along with the albums (one more request per album at the first sync, which on Spotify adds to the wait),
-and from then on albums open straight away and start playing without waiting on the service.
-
-While the first sync runs, MASS works with what is already there, and albums that are not fully imported yet may be slow to
-open. That is Music Assistant waiting on the service, not MASS.
 
 ## Try it on a PC
 No Pi needed: MASS runs on any Windows, Mac or Linux computer with Python, in Chrome or Edge. **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**
@@ -255,60 +231,14 @@ below. A mouse works in place of touch (drag the shelf, hold the gear and radio 
 If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS display settings, or add
 `video=HDMI-A-1:2560x720@60` to `/boot/firmware/cmdline.txt`.
 
-## URL options
-`?demo` demo library · `?speed=10` faster demo playback · `?browse=5` seconds before a browsed item goes back (default 30) ·
-`?section=podcasts` start on a section (`albums`, `playlists`, `podcasts`, `audiobooks`, `radio`) · `?open=12` open item 12 of it ·
-`?tune=3` tune station 3 (with `?section=radio`) · `?party` a pretend party (with `?demo`) · `?partyCheck=5` seconds between checks for a party (default 30) · `?rescan=600` seconds between library checks (default 3600).
-
-## How the code is organised
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning and the roadmap, including later plans for other screens (an old
-tablet on the wall, served by MASS running as a Home Assistant add-on).
-
-| Folder | What's in it |
-|---|---|
-| `serve.py` | MASS's server: hands its files to the browser, keeps the settings (`settings.json`), serves the phone setup page |
-| `setup/` | The phone setup page |
-| `vendor/` | The QR code generator (qrcode-generator, MIT licence) |
-| `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `amp.js` (volume and mute, through Music Assistant or an IR amp), `party.js` (Music Assistant's Party plugin), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
-| `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
-| `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), `jukebox.js` (party mode), `room.js` (the Room page), plus `look.js` (generated colours and spine styles) |
-| `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, `jukebox`, `wallplate` (the Room page), and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
-| `styles/` | The stage, bottom strip and messages |
-| `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers), each also in a version for light backgrounds (`-light.svg`: dark lettering) |
-| `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
-| `pi/` | Start at boot on a Raspberry Pi: `install.sh`, the server's service file and the full-screen Chromium script |
-| `tests/` | A mock Music Assistant server, a pretend Home Assistant, and end-to-end tests |
-| `tools/` | `record_docs.py`: makes the animations and stills in `docs/media/` for the guide pages in `docs/guide/` |
-
-## Tests
-Needs Python with `aiohttp` and `playwright`:
-
-```
-python3 tests/mock_ma.py 8097 &
-python3 tests/e2e_albums.py 8097      # browsing, playing, the now-playing button, the browse timeout, remote playback
-python3 tests/e2e_sections.py 8097    # radio, podcasts, audiobooks, switching sections
-python3 tests/e2e_live.py 8097        # now-playing and time come only from the server
-python3 tests/e2e_playlists.py 8097   # the cassette deck
-python3 tests/e2e_warmup.py 8097      # the background colours and text fitting, the kept colours, long jumps along the shelf
-python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
-python3 tests/e2e_library.py 8097    # new library items show up by themselves, and Scan for new items
-python3 tests/e2e_pause.py 8097      # a paused album stays out (even after Music Assistant stops it), a tapped track starts at once
-python3 tests/e2e_room.py 8097       # the Room page (starts serve.py and a pretend Home Assistant)
-# party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
-python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
-# the settings, first-run phone setup and PIN (a mock with more players):
-# python3 tests/mock_ma.py 8096 players &  then  python3 tests/e2e_settings.py 8096
-# the player switched off at start (a separate mock):
-# python3 tests/mock_ma.py 8099 offline &  then  python3 tests/e2e_offline.py 8099
-# sections with nothing in them are hidden (start a mock with empty sections first):
-# python3 tests/mock_ma.py 8098 audiobooks podcasts &  then  python3 tests/e2e_empty.py 8098
-```
-
-Restart the mock between runs (it keeps its playback state).
+## For developers
+How the code is organised, the URL options and the tests are on their own page: **[For developers](docs/guide/developers.md)**.
+The reasoning and the roadmap are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Tested / not tested
 Tested in desktop Chromium against the mock server, which follows the message shapes of the Music Assistant
 client and server (login, paged summary listings, album tracks, podcast episodes, audiobook chapters and resume,
 radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
 service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
-Not yet tested: a touch panel.
+[Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux.
+Not yet tested: a touch panel, and a Mac.
