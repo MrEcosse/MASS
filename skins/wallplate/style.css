@@ -60,7 +60,7 @@ body[data-party=on] #room,body[data-party=on] #roomBtn{display:none}
 .rm-slot.on .rm-lamp{background:#ffcf6a;box-shadow:0 0 14px 4px rgba(255,190,90,.55),inset 0 0 0 2px #c79a45}
 
 .rm-scenes{flex:none}
-.rm-pbs{display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:20px 40px;max-height:540px;zoom:var(--pz,1.15)}
+.rm-pbs{display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:20px 40px;max-height:var(--ph,460px);zoom:var(--pz,1.15)}
 .rm-pb{display:flex;align-items:center;gap:18px;width:300px}
 .rm-pbb{position:relative;flex:none;width:76px;height:76px;border-radius:50%;background:var(--brass);box-shadow:0 8px 14px rgba(0,0,0,.5)}
 .rm-pbb:after{content:'';position:absolute;left:16px;top:16px;width:44px;height:44px;border-radius:50%;

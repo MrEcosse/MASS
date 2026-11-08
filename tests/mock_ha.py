@@ -19,6 +19,7 @@ STATES += [
     ent('fan.living_room', 'off', friendly_name='Living Room Fan'),
     ent('scene.evening', 'scening', friendly_name='Evening'), ent('scene.movie_night', 'scening', friendly_name='Movie night'),
     ent('script.goodnight', 'off', friendly_name='Goodnight'),
+    ent('scene.reading', 'scening', friendly_name='Reading'), ent('scene.all_off', 'scening', friendly_name='All off'),
     ent('cover.bay_curtains', 'open', friendly_name='Bay curtains', device_class='curtain', current_position=60, supported_features=15),
     ent('cover.side_blind', 'open', friendly_name='Side blind', device_class='blind', supported_features=11),
 ]

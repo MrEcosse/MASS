@@ -129,8 +129,10 @@ export class Room {
     const st = this.el.style, GAP = 90;
     const wz = wins ? Math.min(1, 1100 / (wins * 270 - 30)) : 1;
     let W = 2440 - (heat ? 412 + GAP : 0) - (wins ? (wins * 270 - 30) * wz + GAP : 0);
-    const cols = Math.ceil(scenes / 5), pz = scenes > 10 ? .9 : 1.15;
-    if (scenes) W -= cols * 340 * pz + (sw.length ? 70 : 0);
+    // scenes and scripts: one column of up to 5 (a second for more), sized to stand clear of the skirting board
+    const rows = Math.min(scenes, 5), pz = Math.min(1.15, 470 / Math.max(1, rows * 96 - 20)), cols = Math.ceil(scenes / Math.max(1, rows));
+    if (scenes) W -= (cols * 340 - 40) * pz + (sw.length ? 70 : 0);
+    st.setProperty('--ph', (rows * 96 - 20) + 'px');
     const nat = sw.reduce((t, id) => t + (id.startsWith('light.') ? 160 : 118) + 6, 46);
     let gz = Math.min(1.22, W / nat);
     if (gz < .85) gz = Math.min(1, W / (nat / 2 + 160));

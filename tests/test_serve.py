@@ -94,6 +94,7 @@ try:
     room = {'title': 'Living room', 'climate': ['climate.living_room'], 'switches': ['light.living_room_lamps'], 'scenes': ['scene.evening'], 'covers': ['cover.bay_curtains']}
     check('the display cannot set up the Room page (the phone does)', req(L, '/api/settings', {'room': room})[0] == 400)
     check('an entity in the wrong part is refused', req(LAN, f'/api/setup?k={code}', {'room': {**room, 'covers': ['light.kitchen']}})[0] == 400)
+    check('the essentials: up to 4 curtains and blinds', req(LAN, f'/api/setup?k={code}', {'room': {**room, 'covers': [f'cover.c{i}' for i in range(5)]}})[0] == 400)
     check('one thermostat only', req(LAN, f'/api/setup?k={code}', {'room': {**room, 'climate': ['climate.living_room', 'climate.x']}})[0] == 400)
     check('the phone gets the areas, and which area each is in', [a['name'] for a in j['room']['areas']] == ['Kitchen', 'Living Room']
           and {x['id']: x['area'] for x in j['room']['switches']}['light.living_room_lamps'] == 'living_room', j['room'].get('areas'))
