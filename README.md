@@ -33,6 +33,7 @@ episodes of a podcast you subscribe to.
 - [Try MASS on a PC](docs/guide/try-on-a-pc.md), step by step
 - [Setting up Music Assistant for the first time](docs/guide/first-sync.md): the first sync, and a faster Spotify
 - [Connect to Music Assistant](#connect-to-music-assistant)
+- [The settings: the phone setup page](docs/guide/phone-setup.md), every option with pictures and examples
 - [Setup on the Pi](#setup-on-the-pi)
 
 **Good to know**
@@ -41,6 +42,10 @@ episodes of a podcast you subscribe to.
 - [For developers](docs/guide/developers.md): the code, the URL options and the tests
 
 ## What it does
+> **The animations and pictures on these pages use MASS's demo library: made-up artists, albums, podcasts, books and
+> stations, with covers MASS draws itself. Connected to your Music Assistant, MASS shows your own library with the real
+> album, podcast and audiobook covers and station logos.** Footage of MASS on a finished bar display will follow.
+
 <p align="center"><img src="docs/media/albums.gif" alt="MASS: the CD shelf, an album taken out and played" width="960"></p>
 
 Each part of your library has its own section, chosen from the tabs in the bottom strip. Each has a page with a short
@@ -110,6 +115,9 @@ In short, for those who know their way around: `python3 serve.py` in the MASS fo
    with Music Assistant's address (e.g. `http://homeassistant.local:8095`). Save, and the display starts by itself.
 4. On the same page, tick the players this display may control, choose which one is "This device" (the display's own
    player, if it has one), turn sections on or off, and set a PIN for the settings if you like.
+
+Every part of the phone page is explained, with pictures and examples, in
+**[The settings: the phone setup page](docs/guide/phone-setup.md)**.
 
 To switch player, **tap the player's name** at the bottom right: it lists the players this display may use.
 **Hold the gear** beside it to open the settings: choose the player, turn sections

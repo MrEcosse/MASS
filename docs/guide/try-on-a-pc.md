@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Developers](developers.md)
 
 # Try MASS on a PC
 
@@ -190,7 +190,7 @@ Now take an album out and press play: it plays on that player.
 
 ### Step 6: Everything else (optional)
 
-The same phone page also has the sections to show, how long a browsed album stays out, a PIN to lock the settings, an IR
+The same phone page (every part of it is explained in [The settings: the phone setup page](phone-setup.md)) also has the sections to show, how long a browsed album stays out, a PIN to lock the settings, an IR
 amp, Home Assistant and the [Room page](room.md). On the computer, **hold the gear** (bottom right, beside the player) for
 the display's own settings, or to show the QR code again: a code works for 30 minutes.
 
