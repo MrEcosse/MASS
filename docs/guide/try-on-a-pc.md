@@ -1,4 +1,4 @@
-[MASS](../../README.md) › Try it on a PC · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Developers](developers.md)
 
 # Try MASS on a PC
 
@@ -18,8 +18,8 @@ you through it step by step:
 > - A mouse works in place of touch: click to tap, drag to swipe, and hold the button down where MASS says *hold*.
 > - MASS plays no sound itself. It is a remote control for Music Assistant: music plays on Music Assistant's players
 >   (your speakers), not on the computer, unless the computer is one of those players.
-> - It is tested on Linux and on a Raspberry Pi. Windows and Mac should work the same way; if something on these steps
->   doesn't, please open an issue.
+> - These steps have been tested on **Windows** and **Linux** (and MASS runs on a Raspberry Pi). A Mac should work the
+>   same way, but hasn't been tried yet; if something on these steps doesn't work, please open an issue.
 
 ---
 
@@ -123,7 +123,7 @@ Click in the terminal window and press **Ctrl+C**, or just close the window. To 
 
 - A **Music Assistant** server you can open in a browser (for example the Home Assistant add-on, at
   `http://homeassistant.local:8095`). If you have only just set it up, give its first library sync time to finish:
-  see [be patient with the first sync](../../README.md#setting-up-music-assistant-for-the-first-time-be-patient-with-the-first-sync).
+  see [be patient with the first sync](first-sync.md).
 - A **phone** on the **same Wi-Fi** as the computer. You set MASS up from the phone, so that you can paste the token
   there, and so that a display on the wall never needs a keyboard.
 - MASS **running** on the computer (Part 1, Steps 3 and 4).
