@@ -173,22 +173,37 @@ In Music Assistant, set the player's own volume to fixed, so there is only one v
 
 ## The Room page: heating, lights and windows
 With Home Assistant set up (on the phone page, under **Home Assistant**), the display can also be a wall plate for the
-room it is in. On the phone setup page, under **Room page**, choose what goes on it:
+room it is in: the heating, a few lights, a scene or two and the curtains, in brass, on a painted wall.
 
-- **Heating:** one thermostat (a `climate` entity). Turn the brass ring to set the temperature (it is sent when you let
-  go); the curved OFF…HEAT plate under the dial switches the heating off and on. The flame shows while it is heating.
-- **Lights and switches:** up to 16 `light`, `switch`, `input_boolean` or `fan` entities, as switch plates. A light that
-  dims gets a knob: turn it for the brightness, tap it for on and off.
-- **Scenes and scripts:** up to 16, as push buttons. A script lights up while it runs.
-- **Curtains and blinds:** up to 16 `cover` entities. Ones that can be set to a position are dragged open and shut;
-  others get ▲ ■ ▼ buttons.
+**Keep it to the essentials.** The Room page is for the handful of things you reach for from where the display is: the
+main lights, the heating, a favourite scene, the curtains. It isn't meant to put everything in the room on the screen;
+Home Assistant's own app and dashboards are the place for that. A few big, clear controls look and work better than a
+wall of small ones, so each part has a limit:
 
-Leave a part empty and it isn't shown; the rest share the wall. A **room name** (say "Living Room") is left off the
-front of the entities' names, so "Living Room Lamps" says "Lamps"; for anything still too long, each ticked entity has a
-box for a shorter name on the display. **Area** narrows the lists to what Home Assistant has in one area (an entity's own
-area, or its device's); it starts on the area named like the room, and what you have ticked always stays in the lists. The page opens from the switch icon beside the gear,
-and closes with that icon, a section tab, or after five minutes without a touch. It follows changes made elsewhere (at
-the wall, in the Home Assistant app) every couple of seconds while it is open. Nothing about it is set up on the display.
+| Part | What it takes | Up to | On the wall |
+|---|---|---|---|
+| **Heating** | a `climate` entity | 1 | A thermostat. Turn the brass ring to set the temperature (it is sent when you let go); the curved OFF…HEAT plate under the dial switches the heating off and on. The flame shows while it is heating. |
+| **Lights and switches** | `light`, `switch`, `input_boolean`, `fan` | 10 | Switch plates. A light that dims gets a knob: turn it for the brightness, tap it for on and off. |
+| **Scenes and scripts** | `scene`, `script` | 8 | Push buttons. A script lights up while it runs. |
+| **Curtains and blinds** | `cover` | 4 | Windows. Ones that can be set to a position are dragged open and shut; others get ▲ ■ ▼ buttons. |
+
+Leave a part empty and it isn't shown; the rest share the wall, heating on the left, windows on the right.
+
+**Setting it up (on the phone only).** On the phone setup page, under **Room page**:
+- **Room name** (say "Living Room"): shown on the skirting board, and left off the front of names, so "Living Room
+  Lamps" says "Lamps".
+- **Area** narrows the lists to what Home Assistant has in one area (an entity's own area, or its device's). It starts on
+  the area named like the room. What you have ticked always stays in the lists. **Find** narrows them by name.
+- Tick what goes on the page; ticked ones show in the order you ticked them. Each ticked one gets a box for a **shorter
+  name** on the display, for anything still too long.
+- **Save room.** The display picks it up within a few seconds. Nothing about the Room page is set up on the display.
+
+**Using it.** The switch icon beside the gear opens it; that icon, a section tab, or five minutes without a touch close
+it (back to the music). While it is open it follows changes made elsewhere (at the wall switch, in the Home Assistant
+app) every couple of seconds. It isn't shown during a party.
+
+**What MASS may do in Home Assistant** is in *Privacy and security* below: only the entities you ticked, and only the
+actions that suit them.
 
 ## Party mode: the jukebox
 If Music Assistant has its **Party plugin** (Music Assistant 2.8 or newer: Settings > Plugins > Add a plugin > Party), MASS

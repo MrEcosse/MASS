@@ -22,7 +22,7 @@ CODE = post(APP + 'api/pair', {})['code']
 def phone(patch): return post(APP + f'api/setup?k={CODE}', patch)
 ROOM = {'title': 'Living Room', 'climate': ['climate.living_room'],
         'switches': ['light.living_room_ceiling', 'light.living_room_lamps', 'switch.shelf_leds', 'input_boolean.fire_glow', 'fan.living_room'],
-        'scenes': ['scene.evening', 'scene.movie_night', 'script.goodnight'], 'covers': ['cover.bay_curtains', 'cover.side_blind']}
+        'scenes': ['scene.evening', 'scene.movie_night', 'script.goodnight', 'scene.reading', 'scene.all_off'], 'covers': ['cover.bay_curtains', 'cover.side_blind']}
 ok = True
 def check(label, cond, extra=''):
     global ok; ok &= bool(cond); print(('PASS ' if cond else 'FAIL ') + label, extra)
@@ -49,7 +49,7 @@ async def main():
               and await pg.locator('#room .rm-slot[data-kind=dim]').count() == 1)
         check('  named without the room\'s name', 'Ceiling' == (await pg.text_content('.rm-slot[data-id="light.living_room_ceiling"] .rm-eng'))
               and 'Lamps · 60%' == (await pg.text_content('.rm-slot[data-id="light.living_room_lamps"] .rm-eng')))
-        check('scenes and scripts: three buttons', await pg.locator('#room .rm-pb').count() == 3)
+        check('scenes and scripts: five buttons', await pg.locator('#room .rm-pb').count() == 5)
         check('curtains (drag) and a blind (buttons)', await pg.locator('.rm-win[data-kind=cp]').count() == 1 and await pg.locator('.rm-win[data-kind=b] .rm-btns3 i').count() == 3)
         check('  the curtains say how open they are', (await pg.text_content('.rm-win[data-id="cover.bay_curtains"] .rm-wn span')) == '60% open')
         # a shorter name, given on the phone
@@ -57,9 +57,12 @@ async def main():
         check('a name given on the phone is used instead', (await pg.text_content('.rm-slot[data-id="light.living_room_ceiling"] .rm-eng')) == 'Big light')
         # nothing overlaps and everything is on the wall
         boxes = await pg.evaluate("""() => [...document.querySelectorAll('#room .rm-sec')].map(e => { const r = e.getBoundingClientRect(); return [e.className, r.left, r.right, r.top, r.bottom]; })""")
-        inside = all(l >= 0 and r <= 2560 and t >= 0 and bt <= 650 for _, l, r, t, bt in boxes)
+        boxes = await pg.evaluate("""() => [...document.querySelectorAll('#room .rm-sec')].map(e => { const r = e.getBoundingClientRect(),
+            b = Math.max(...[...e.querySelectorAll('*')].map(c => c.getBoundingClientRect().bottom)); return [e.className, r.left, r.right, r.top, b]; })""")
+        skirt = await pg.evaluate("document.querySelector('#room .rm-skirt').getBoundingClientRect().top")
+        inside = all(l >= 0 and r <= 2560 and t >= 0 and bt <= skirt for _, l, r, t, bt in boxes)
         apart = all(boxes[i][2] <= boxes[i + 1][1] for i in range(len(boxes) - 1))
-        check('the parts are side by side, on the wall, heating left and windows right', inside and apart and 'rm-heat' in boxes[0][0] and 'rm-wins' in boxes[-1][0], boxes)
+        check('the parts are side by side, above the skirting board, heating left and windows right', inside and apart and 'rm-heat' in boxes[0][0] and 'rm-wins' in boxes[-1][0], boxes)
         if SHOTS: await pg.screenshot(path=str(SHOTS / 'room.png'))
 
         ha_reset()

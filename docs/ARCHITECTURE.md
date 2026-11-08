@@ -128,8 +128,10 @@ Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jump
 - **What:** the room's heating, lights and switches, scenes and scripts, and curtains and blinds, from Home Assistant, as
   a wall plate (`views/room.js`, `skins/wallplate/`). Heating left (a brass thermostat; an OFF…HEAT plate under it),
   switch plates and push buttons in the middle, windows right; empty parts aren't shown and the rest share the width.
-- **Set up on the phone only** (`settings.room`: `title`, `climate` (one), `switches`, `scenes`, `covers`, up to 16
-  each; `names` (shorter names for chosen entities), `area` (the phone's area filter); `serve.py` refuses `room` from
+- **Essentials, not everything:** limits per part (`ROOM_MAX`: heating 1, switches 10, scenes 8, covers 4), so the controls stay
+  big; the phone greys out more once a part is full, and the README says to keep it to what you reach for from the display.
+  Scenes go in a column of up to 5 (two for more), sized to clear the skirting board.
+- **Set up on the phone only** (`settings.room`: `title`, `climate`, `switches`, `scenes`, `covers`; `names` (shorter names for chosen entities), `area` (the phone's area filter); `serve.py` refuses `room` from
   the display). The phone gets the choices from `GET /api/setup/ha?room=1`, with each entity's area and the areas in use.
 - **Areas:** HA's REST API doesn't give areas, and its template API needs an admin user, so `serve.py` has a minimal
   websocket client (`ha_ws`) for `config/area_registry/list`, `config/device_registry/list` and

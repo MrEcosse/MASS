@@ -48,7 +48,7 @@ ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
 # The display can only touch the entities chosen on the phone, with only these services.
 ROOM_PARTS = {'climate': ('climate',), 'switches': ('light', 'switch', 'input_boolean', 'fan'),
               'scenes': ('scene', 'script'), 'covers': ('cover',)}
-ROOM_MAX = 16                                  # entities in a part
+ROOM_MAX = {'climate': 1, 'switches': 10, 'scenes': 8, 'covers': 4}   # in each part: the essentials, not everything in the room
 ROOM_ENTITY = re.compile(r'^[a-z_]+\.[a-z0-9_]+$')
 ROOM_SERVICES = {
     'climate': {'set_temperature': {'temperature': float}, 'set_hvac_mode': {'hvac_mode': str}},
@@ -158,7 +158,7 @@ class Store:
                     if not e or e in seen: continue
                     if not ROOM_ENTITY.match(e) or e.split('.')[0] not in domains: return f'"{e}" can\'t go there'
                     seen.append(e)
-                if len(seen) > (1 if part == 'climate' else ROOM_MAX): return 'Too many in one part of the room'
+                if len(seen) > ROOM_MAX[part]: return f'Up to {ROOM_MAX[part]} in one part of the room'
                 out[part] = seen
             # names to show instead of Home Assistant's, for the chosen entities only
             names = rm.get('names') or {}
