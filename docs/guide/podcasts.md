@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [What it does](../../README.md#what-it-does) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md)
+[MASS](../../README.md) › [What it does](../../README.md#what-it-does) · [Try it on a PC](try-on-a-pc.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md)
 
 # Podcasts: the newsstand
 
