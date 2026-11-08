@@ -98,6 +98,8 @@ export const DemoBackend = {
   async play(item) {
     radioTick = 0;
     if (item.kind === 'radio') player.stream = radioNow(item, 0);
+    // the demo "starts" at once, after a moment (with Music Assistant, its first queue update ends Starting…)
+    setTimeout(() => { if (player.item === item) { player.starting = false; bus.emit('player'); } }, 600);
   },
   async playIndex(k) { player.index = k; player.elapsed = 0; player.playing = true; bus.emit('player'); },
   async next() { go(1); },
