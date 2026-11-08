@@ -49,6 +49,8 @@
   .vp .try button{padding:8px 14px}
   .chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px;margin-top:10px}
   .warn{border-left:3px solid var(--acc);padding:8px 10px;background:var(--bg);border-radius:6px}
+  .rl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:2px 12px}
+  .rl .sw small{color:var(--mute);margin-left:8px;font-size:13px}
 </style>
 </head>
 <body>
@@ -81,10 +83,14 @@
       Music Assistant (its Home Assistant plugin can link an amp's volume, mute and power). For an amp that only answers to infrared,
       MASS can press your Home Assistant scripts instead: choose "IR amp" for its player.</p>
     <div id="vol-list"></div>
-    <div id="ha-box" hidden>
-      <h3>Home Assistant (for IR amps)</h3>
+    <datalist id="ha-ents"></datalist>
+    <div class="row"><button id="save-volume">Save volume</button><span class="saved" id="saved-volume">Saved</span></div>
+  </section>
+    <section id="ha-box" hidden>
+      <h2>Home Assistant</h2>
+      <p class="hint" style="margin-top:0">For IR amps (above) and the Room page (below).</p>
       <p class="hint warn">MASS's server on the display keeps this token and uses it only to run the volume up, volume down and mute
-        scripts you choose for each player above. But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
+        scripts you choose for each player, and the room's heating, lights, scenes and windows you choose below (nothing else). But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
         Home Assistant user for the display (not an administrator), create the token as that user, and revoke it there if you stop using
         this. The token never goes to the display's browser or back to this phone.</p>
       <label for="ha-server">Address</label>
@@ -94,9 +100,26 @@
       <p class="hint">In Home Assistant, signed in as that user: your profile, Security, Long-lived access tokens, Create token.</p>
       <div class="row"><button id="save-ha">Save and check</button><button class="plain" id="clear-ha">Remove token</button><span class="saved" id="saved-ha">Saved</span></div>
       <div class="status" id="ha-status">…</div>
+    </section>
+  <section id="room">
+    <h2>Room page</h2>
+    <p class="hint" style="margin-top:0">An optional page for the room the display is in: heating, lights and switches, scenes and scripts, and
+      curtains and blinds, from Home Assistant. It opens from the switch icon beside the gear. Choose what goes on it; leave a part empty to
+      leave it off. The display can only use what you tick here.</p>
+    <div id="room-off" class="status">Set up Home Assistant above first.</div>
+    <div id="room-on" hidden>
+      <label for="room-title">Room name</label>
+      <input id="room-title" type="text" maxlength="40" placeholder="Living Room" autocomplete="off">
+      <p class="hint">Shown on the page, and taken off the front of names ("Living Room Lamps" shows as "Lamps").</p>
+      <label for="room-find">Find</label>
+      <input id="room-find" type="text" placeholder="Type to narrow the lists" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <h3>Heating</h3><div id="room-climate" class="rl"></div>
+      <h3>Lights and switches</h3><div id="room-switches" class="rl"></div>
+      <h3>Scenes and scripts</h3><div id="room-scenes" class="rl"></div>
+      <h3>Curtains and blinds</h3><div id="room-covers" class="rl"></div>
+      <p class="hint">Ticked ones show in the order you ticked them.</p>
+      <div class="row"><button id="save-room">Save room</button><span class="saved" id="saved-room">Saved</span></div>
     </div>
-    <datalist id="ha-ents"></datalist>
-    <div class="row"><button id="save-volume">Save volume</button><span class="saved" id="saved-volume">Saved</span></div>
   </section>
   <section id="display">
     <h2>Display</h2>
@@ -123,7 +146,7 @@
   const code = new URLSearchParams(location.search).get('k') || '';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', entities = [];
+  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', entities = [], roomEnts = null, roomPick = null, roomSig = '';
 
   async function api(body) {
     const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
@@ -190,6 +213,15 @@
           .then(r => r.json().then(j => { if (!r.ok) alert(j.error || 'That did not work'); }))
           .catch(() => alert('That did not work'));
       };
+      $('room-find').oninput = () => renderRoom(true);
+      document.getElementById('room').addEventListener('change', e => {
+        const c = e.target; if (!c.dataset || !c.dataset.part) return;
+        const part = c.dataset.part, list = roomPick[part];
+        if (part === 'climate') roomPick.climate = c.value ? [c.value] : [];
+        else if (c.checked) { if (!list.includes(c.value)) list.push(c.value); }
+        else roomPick[part] = list.filter(x => x !== c.value);
+      });
+      $('save-room').onclick = () => save('room', { room: { title: $('room-title').value.trim(), ...roomPick } }).then(() => { roomSig = ''; });
       $('save-volume').onclick = () => {
         const volume = {};
         for (const row of document.querySelectorAll('.vp')) {
@@ -204,6 +236,7 @@
     }
     $('token').placeholder = state.ma.tokenSet ? 'Saved (paste a new one to change it)' : 'Paste a long-lived token';
     renderVolume();
+    renderRoom();
     $('pin-state').textContent = state.pinSet ? 'The settings on the display are locked with a PIN.' : 'No PIN: anyone at the display can open the settings.';
     // what the display says about its connection
     const rep = state.report || {}, st = rep.status, age = rep.at ? Date.now() / 1000 - rep.at : 1e9, el = $('status');
@@ -252,11 +285,12 @@
     const haSig = state.ha.server + state.ha.tokenSet;
     if (state.ha.tokenSet && haChecked !== haSig) {
       haChecked = haSig; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
-      fetch('/api/setup/ha?k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
+      fetch('/api/setup/ha?room=1&k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
         const el = $('ha-status');
         if (j.ok) {
           entities = j.entities || [];
           $('ha-ents').innerHTML = entities.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+          roomEnts = j.room || null; roomSig = ''; renderRoom();
           el.className = 'status good'; el.textContent = `Connected · ${entities.length} scripts and buttons`;
         } else { el.className = 'status bad'; el.textContent = j.error || 'Home Assistant did not answer'; }
       }).catch(() => { $('ha-status').className = 'status bad'; $('ha-status').textContent = 'Could not check Home Assistant'; });
@@ -269,7 +303,32 @@
       const ir = row.querySelector('[data-mode]').value === 'ir'; any ||= ir;
       row.querySelector('.ir').hidden = !ir;
     }
-    $('ha-box').hidden = !any && !state.ha.tokenSet;
+    $('ha-box').hidden = false;
+  }
+
+  // the Room card: what Home Assistant has, by part; ticked ones first, in the order they were ticked
+  const PARTS = ['climate', 'switches', 'scenes', 'covers'];
+  function renderRoom(filtering) {
+    const ok = !!(state.ha.tokenSet && roomEnts);
+    $('room-off').hidden = ok; $('room-on').hidden = !ok;
+    if (!ok) { $('room-off').textContent = state.ha.tokenSet ? 'Checking Home Assistant…' : 'Set up Home Assistant above first.'; return; }
+    const sig = JSON.stringify(state.room) + JSON.stringify(roomEnts);
+    if (sig !== roomSig) {
+      roomSig = sig;
+      const rm = state.room || {};
+      roomPick = Object.fromEntries(PARTS.map(p => [p, [...(rm[p] || [])]]));
+      if (document.activeElement !== $('room-title')) $('room-title').value = rm.title || '';
+    } else if (!filtering) return;
+    const find = $('room-find').value.trim().toLowerCase();
+    for (const part of PARTS) {
+      const all = roomEnts[part] || [], picked = roomPick[part], by = Object.fromEntries(all.map(x => [x.id, x]));
+      const list = [...picked.map(id => by[id] || { id, name: id + ' (not found)' }), ...all.filter(x => !picked.includes(x.id))]
+        .filter(x => picked.includes(x.id) || !find || (x.name + ' ' + x.id).toLowerCase().includes(find));
+      const kind = part === 'climate' ? 'radio' : 'checkbox';
+      $('room-' + part).innerHTML = (part === 'climate' ? `<label class="sw"><span>None</span><input type="radio" name="rc" data-part="climate" value="" ${picked.length ? '' : 'checked'}></label>` : '')
+        + (list.length ? list.map(x => `<label class="sw"><span>${esc(x.name)}<small>${esc(x.id)}</small></span><input type="${kind}" ${kind === 'radio' ? 'name="rc"' : ''} data-part="${part}" value="${esc(x.id)}" ${picked.includes(x.id) ? 'checked' : ''}></label>`).join('')
+        : '<p class="hint">Nothing of this kind in Home Assistant.</p>');
+    }
   }
 
   async function refresh() { try { state = await api(); render(); } catch (e) { /* shown already */ } }

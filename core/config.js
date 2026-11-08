@@ -76,4 +76,7 @@ export function diag(line) {
 export const settingsRev = () => call('rev').then(r => r.rev);
 export const reportToServer = body => config.hasServer ? call('report', body).catch(() => null) : Promise.resolve(null);
 export const newSetupCode = () => call('pair', {});
+// the Room page: Home Assistant, through MASS's server (which keeps the token and says what may be touched)
+export const roomState = () => call('room/state');
+export const roomAct = body => call('room/act', body);
 export const checkPin = pin => call('pin', { pin }).then(r => r.ok);
