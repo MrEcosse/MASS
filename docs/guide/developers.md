@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Developers](developers.md)
 
 # For developers: the code, the tests and the URL options
 
@@ -64,4 +64,5 @@ Restart the mock between runs (it keeps its playback state).
 `tools/record_docs.py` records the animations and stills in `docs/media/` from MASS itself, in the demo library (and with
 `serve.py` and the pretend Home Assistant for the Room page). Run it again after the look of a section changes:
 `python3 tools/record_docs.py` for all of them, or name some, such as `python3 tools/record_docs.py radio room`. It needs
-`playwright` and `ffmpeg`.
+`playwright` and `ffmpeg`. The pictures of the settings in [the phone setup page](phone-setup.md) come from
+`python3 tools/shoot_settings.py`.

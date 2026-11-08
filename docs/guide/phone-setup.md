@@ -1,0 +1,172 @@
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Developers](developers.md)
+
+# The settings: the phone setup page
+
+MASS is set up from a phone, not on the display. A wall display has no keyboard, and long things such as tokens and
+addresses are far easier to paste on a phone. The display itself only has a few quick settings, under the gear.
+
+**Contents:** [Opening the page](#opening-the-page) · [Music Assistant](#music-assistant) · [Players](#players) ·
+[Volume](#volume) · [Home Assistant](#home-assistant) · [Room page](#room-page) · [Display](#display) ·
+[PIN for the settings](#pin-for-the-settings) · [The settings on the display](#the-settings-on-the-display) ·
+[Where the settings are kept](#where-the-settings-are-kept)
+
+Each part of the page has its own **Save** button, which saves only that part. "Saved" appears beside it, and the
+display follows within a few seconds: there is no need to restart anything.
+
+## Opening the page
+
+The first time MASS starts, the display shows a QR code. After that, open it from the display: **hold the gear** (bottom
+right) and choose **Phone setup**.
+
+<p align="center"><img src="../media/display-phone-setup.jpg" alt="The display settings: Phone setup, with the QR code" width="960"></p>
+
+1. Join the phone to the **same Wi-Fi** as the display.
+2. Scan the QR code with the phone's camera and open the link.
+
+The link holds a one-time code. It works for **30 minutes** after it was last used, a new code replaces the old one, and
+it only works on your own network. If it has run out, the page says so: show the code on the display again and scan it.
+
+<p align="center"><img src="../media/phone-expired.jpg" alt="The phone page when the link has run out: Scan the code again" width="360"></p>
+
+## Music Assistant
+
+<p align="center"><img src="../media/phone-ma.jpg" alt="The Music Assistant part: address, token, Save and connect" width="360"></p>
+
+How the display reaches your Music Assistant.
+
+- **Address:** the address you open Music Assistant at in a browser, **with its port**. For example:
+  - `http://homeassistant.local:8095` — the Home Assistant add-on (8095 is Music Assistant's port, not Home
+    Assistant's 8123);
+  - `http://192.168.1.10:8095` — the same, by its IP address (more dependable if `.local` names don't work on your
+    network);
+  - `https://music.example.com` — if you reach Music Assistant through your own secure address.
+- **Token:** a long-lived token from Music Assistant: open your profile in Music Assistant and create one, then paste it
+  here. Once saved, the box says *Saved (paste a new one to change it)*: the token is never shown again, on the phone or
+  anywhere else. Leave the box empty to keep the saved one.
+- **Save and connect.** The line underneath says how it went, such as *Connected · 3 players in Music Assistant*.
+
+> **Tip:** if your Music Assistant has user roles, make a separate user for the display with the **User** role, and
+> create the token as that user. You can revoke the token in Music Assistant at any time; MASS then stops until you give
+> it a new one.
+
+## Players
+
+<p align="center"><img src="../media/phone-players.jpg" alt="The Players part: Garden, Kitchen and Living Room ticked, Living Room is This device" width="360"></p>
+
+Which of Music Assistant's players (speakers) this display may control.
+
+- **Tick** each player the display may use. Only ticked players appear in the display's player list (tap the player's
+  name at the bottom right of the display to switch).
+- **This device** marks the player that is the display's own, such as a speaker or amp connected to the Pi. It is then
+  listed first on the display, as *This device*. Choose **None** if the display has no player of its own.
+- Each player shows its kind and whether it is *offline* or *in use* right now.
+
+**Example:** a display in the living room, with a Sendspin player on the Pi itself, that should also be able to play in
+the kitchen and the garden: tick all three, and choose *This device* for Living Room (as in the picture).
+
+## Volume
+
+<p align="center"><img src="../media/phone-volume.jpg" alt="The Volume part: Living Room set to IR amp with its three scripts" width="360"></p>
+
+How each player's volume and mute are done. There is a line for each ticked player.
+
+- **Music Assistant** (the usual choice): the display's volume and mute go to Music Assistant. That includes an amp you
+  have linked to the player *in Music Assistant*: its Home Assistant plugin can hand a player's volume, mute and power to
+  Home Assistant entities.
+- **IR amp:** for an amp that only answers to an infrared remote. MASS presses your Home Assistant scripts (or buttons)
+  for it instead:
+  - **Volume up** and **Volume down**: for example `script.amp_volume_up` and `script.amp_volume_down`. Start typing
+    and the box suggests the scripts and buttons Home Assistant has.
+  - **Mute toggle** (optional): for example `script.amp_mute`.
+  - **My volume scripts repeat themselves: send them a `steps` count** — tick this if your scripts take a `steps`
+    variable, so that turning the volume up by five sends one call with `steps: 5` instead of five calls.
+  - **Try −, Try +, Try mute** press them once from the phone, to check.
+
+  This needs [Home Assistant](#home-assistant) set up below. In Music Assistant, set the player's own volume to fixed,
+  so there is only one volume control. More in [Volume, mute and amplifiers](../../README.md#volume-mute-and-amplifiers).
+
+## Home Assistant
+
+<p align="center"><img src="../media/phone-ha.jpg" alt="The Home Assistant part: address, token, Save and check, Remove token" width="360"></p>
+
+Only needed for an **IR amp** or the **[Room page](room.md)**. Without them, MASS never talks to Home Assistant.
+
+- **Address:** your Home Assistant, for example `http://homeassistant.local:8123`.
+- **Long-lived access token:** in Home Assistant, signed in as the user the display should use: your profile,
+  **Security**, **Long-lived access tokens**, **Create token**. Paste it here.
+- **Save and check** saves it and checks that Home Assistant answers, such as *Connected · 5 scripts and buttons*.
+- **Remove token** deletes it from the display.
+
+> **Make a separate Home Assistant user for the display**, not an administrator, and create the token as that user. A
+> Home Assistant token can't be limited to a few things, so this keeps what it could do small. MASS itself only uses the
+> scripts and entities you choose on this page. The token stays on the display: it is never sent to the display's
+> browser or back to the phone. See [Privacy and security](../../README.md#privacy-and-security).
+
+## Room page
+
+<p align="center"><img src="../media/phone-room.jpg" alt="The Room page part: Living Room, with the heating, two lights, a scene and the bay curtains ticked" width="360"></p>
+
+What goes on the [Room page](room.md): the heating, lights and switches, scenes and scripts, and curtains and blinds of
+the room the display is in. Leave everything unticked and there is no Room page.
+
+- **Room name:** shown on the page, and taken off the front of names: with *Living Room*, "Living Room Lamps" shows as
+  "Lamps".
+- **Area:** shows only what Home Assistant has in one of its areas. It starts on the area with the same name as the room.
+- **Find:** type part of a name to narrow the lists further.
+- **The four lists:** tick what goes on the page, up to one thermostat, 10 lights and switches, 8 scenes and scripts, and
+  4 curtains and blinds. Ticked ones always stay in the lists, and show on the display in the order you ticked them.
+- **Name on the display:** each ticked one gets a box for a shorter name. In the picture, *Living Room Ceiling* will show
+  as **Big light**; the others keep Home Assistant's names, shortened by the room name (the grey text in the box shows
+  what the display will say).
+- **Reversed** (curtains and blinds): tick it if Home Assistant says *open* when the curtain or blind is closed.
+
+**Keep it to the essentials:** the few things you reach for from where the display is. Home Assistant's own app is the
+place for the rest.
+
+## Display
+
+<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, the jukebox, Scan for new items" width="360"></p>
+
+- **Sections:** untick a section to hide its tab, say Audiobooks if you have none. (A section with nothing in it is
+  hidden by itself anyway.)
+- **A browsed item goes back after:** how long an album, tape or book you only browsed stays out before it goes back
+  by itself (15 seconds to 5 minutes; 30 seconds to start with). Something that is playing stays out.
+- **Show the jukebox during a party:** while Music Assistant's Party plugin runs a party, the display shows the
+  [jukebox](party.md) and nothing else. Untick it to keep this display out of parties. It is also the way out if Music
+  Assistant can't be reached to end the party.
+- **Scan for new items now:** the display finds new albums, playlists, shows, books and stations by itself whenever
+  Music Assistant finishes a sync, and every hour. This asks it to look straight away.
+
+## PIN for the settings
+
+<p align="center"><img src="../media/phone-pin.jpg" alt="The PIN part: New PIN, Set PIN, Remove PIN" width="360"></p>
+
+An optional PIN, 4 to 8 digits, that locks the settings **on the display** (the gear), so that a visitor can't change the
+player or the sections. The phone page doesn't need it: it has the QR code's one-time code instead.
+
+- **Set PIN** sets or changes it; **Remove PIN** takes it off.
+- It is kept only as a salted hash, never as the PIN itself.
+- **Forgotten it?** On the display's computer, run `python3 serve.py --reset-pin`.
+
+With a PIN set, holding the gear on the display asks for it first:
+
+<p align="center"><img src="../media/display-pin.jpg" alt="The display asking for the PIN" width="960"></p>
+
+## The settings on the display
+
+**Hold the gear** at the bottom right for a moment (a short tap only says *Hold the gear*), and enter the PIN if one is set.
+
+<p align="center"><img src="../media/display-settings.jpg" alt="The display settings: Player, Sections, Radio keys, Phone setup, About" width="960"></p>
+
+- **Player:** which of the ticked players the display controls. Music that is playing carries on on the old player.
+- **Sections:** the sections in the bottom strip, how long a browsed item stays out, and **Scan for new items**.
+- **Radio keys:** the radio's preset keys, with a button to clear each. (To save a station on a key, tune to it on the
+  radio and hold the key down.)
+- **Phone setup:** the QR code for this page.
+- **About:** the version and how the display is connected.
+
+## Where the settings are kept
+
+Everything is saved on the display, in `settings.json` beside `serve.py`, readable only by the user MASS runs as. Nothing
+is kept on the phone or sent anywhere else. To start again from scratch, stop MASS, delete `settings.json`, and start it
+again: the display shows the QR code as on the first day.
