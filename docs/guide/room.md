@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
 
 # The Room page: heating, lights and windows
 
@@ -38,7 +38,7 @@ Leave a part empty and it isn't shown; the rest share the wall, heating on the l
 it (back to the music). While it is open it follows changes made elsewhere (at the wall switch, in the Home Assistant
 app) every couple of seconds. It isn't shown during a party.
 
-**What MASS may do in Home Assistant** is in [Privacy and security](../../README.md#privacy-and-security): only the entities you ticked, and only the
+**What MASS may do in Home Assistant** is in [Privacy and security](privacy.md): only the entities you ticked, and only the
 actions that suit them.
 
 ---
