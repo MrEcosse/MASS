@@ -52,6 +52,9 @@ async def main():
         check('scenes and scripts: three buttons', await pg.locator('#room .rm-pb').count() == 3)
         check('curtains (drag) and a blind (buttons)', await pg.locator('.rm-win[data-kind=cp]').count() == 1 and await pg.locator('.rm-win[data-kind=b] .rm-btns3 i').count() == 3)
         check('  the curtains say how open they are', (await pg.text_content('.rm-win[data-id="cover.bay_curtains"] .rm-wn span')) == '60% open')
+        # a shorter name, given on the phone
+        phone({'room': {**ROOM, 'names': {'light.living_room_ceiling': 'Big light'}}}); await pg.wait_for_timeout(4000)
+        check('a name given on the phone is used instead', (await pg.text_content('.rm-slot[data-id="light.living_room_ceiling"] .rm-eng')) == 'Big light')
         # nothing overlaps and everything is on the wall
         boxes = await pg.evaluate("""() => [...document.querySelectorAll('#room .rm-sec')].map(e => { const r = e.getBoundingClientRect(); return [e.className, r.left, r.right, r.top, r.bottom]; })""")
         inside = all(l >= 0 and r <= 2560 and t >= 0 and bt <= 650 for _, l, r, t, bt in boxes)
@@ -130,8 +133,30 @@ async def main():
         phone({'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': []}}); await pg.wait_for_timeout(4000)
         check('nothing chosen any more: the page closes and the icon goes', await pg.locator('#room').is_hidden() and await pg.locator('#roomBtn').is_hidden())
 
-        # a party: no Room page
-        phone({'room': ROOM}); await pg.wait_for_timeout(4000)
+        # the phone's Room card: narrowed to an area, and a box for a shorter name for each ticked one
+        ph = await b.new_page(viewport={'width': 400, 'height': 900})
+        ph.on('pageerror', lambda e: errs.append('PHONE ' + str(e)))
+        phone({'room': {'title': 'Living Room', 'climate': [], 'switches': ['light.living_room_lamps'], 'scenes': [], 'covers': []}})
+        await ph.goto(APP + f'setup?k={CODE}'); await ph.wait_for_selector('#room-on:not([hidden])'); await ph.wait_for_timeout(500)
+        ids = lambda part: ph.eval_on_selector_all(f'#room-{part} input[data-part]', 'els => els.map(e => e.value)')
+        check('phone: the area named like the room is chosen', await ph.input_value('#room-area') == 'living_room')
+        sw = await ids('switches')
+        check('  the lists show only that area\'s', 'light.kitchen' not in sw and 'switch.shelf_leds' in sw and 'cover.side_blind' not in await ids('covers'), sw)
+        await ph.select_option('#room-area', ''); sw = await ids('switches')
+        check('  All areas shows everything', 'light.kitchen' in sw, sw)
+        await ph.select_option('#room-area', 'kitchen'); sw = await ids('switches')
+        check('  a ticked one from another area stays', sw[0] == 'light.living_room_lamps' and 'light.kitchen' in sw and 'switch.shelf_leds' not in sw, sw)
+        await ph.select_option('#room-area', 'living_room')
+        check('  a ticked one has a name box, showing what the display would say', await ph.get_attribute('[data-name="light.living_room_lamps"]', 'placeholder') == 'Name on the display: Lamps')
+        await ph.check('#room-switches input[value="fan.living_room"]')
+        await ph.fill('[data-name="fan.living_room"]', 'Fan'); await ph.click('#save-room'); await ph.wait_for_timeout(500)
+        rm = json.load(urllib.request.urlopen(APP + 'api/settings'))['room']
+        check('  saved: the ticked ones, the area and the name', rm['switches'] == ['light.living_room_lamps', 'fan.living_room'] and rm['names'] == {'fan.living_room': 'Fan'} and rm['area'] == 'living_room', rm)
+        if SHOTS: await ph.locator('#room').screenshot(path=str(SHOTS / 'phone-room.png'))
+        # Home Assistant that can't say which area is which: no area choice, the lists as before
+        post(HA + '/_ws', {'off': True}); await ph.reload(); await ph.wait_for_selector('#room-on:not([hidden])'); await ph.wait_for_timeout(500)
+        check('phone: without areas from Home Assistant, no area choice and every entity listed', await ph.locator('#room-area-box').is_hidden() and 'light.kitchen' in await ids('switches'))
+        post(HA + '/_ws', {'off': False})
         check('no errors', not errs, errs)
         await b.close()
 

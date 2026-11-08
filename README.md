@@ -184,7 +184,9 @@ room it is in. On the phone setup page, under **Room page**, choose what goes on
   others get ▲ ■ ▼ buttons.
 
 Leave a part empty and it isn't shown; the rest share the wall. A **room name** (say "Living Room") is left off the
-front of the entities' names, so "Living Room Lamps" says "Lamps". The page opens from the switch icon beside the gear,
+front of the entities' names, so "Living Room Lamps" says "Lamps"; for anything still too long, each ticked entity has a
+box for a shorter name on the display. **Area** narrows the lists to what Home Assistant has in one area (an entity's own
+area, or its device's); it starts on the area named like the room, and what you have ticked always stays in the lists. The page opens from the switch icon beside the gear,
 and closes with that icon, a section tab, or after five minutes without a touch. It follows changes made elsewhere (at
 the wall, in the Home Assistant app) every couple of seconds while it is open. Nothing about it is set up on the display.
 
@@ -228,7 +230,9 @@ to the browser on the same computer. It has no accounts, no analytics and no tra
   to Home Assistant. With an IR amp (see *Volume, mute and amplifiers*), `serve.py` on the display calls the volume up,
   volume down and mute scripts you chose, through Home Assistant's REST API. With the Room page, it reads the states of
   the entities you chose for it and calls only the services that suit them (set a temperature or heating mode, toggle
-  or dim a light, run a scene or script, open, close or position a cover), and nothing else.
+  or dim a light, run a scene or script, open, close or position a cover), and nothing else. For the phone's lists it
+  also reads Home Assistant's area, device and entity lists (which area each entity is in), over Home Assistant's
+  websocket API; that needs no administrator rights.
 - **Not your music services.** MASS never sees your Spotify (or other) login. Music Assistant holds those, and MASS only
   asks Music Assistant for your library.
 

@@ -1,7 +1,7 @@
 """A pretend Home Assistant for the IR amp tests: the REST API's /api/states and /api/services, with a token.
 Each script call takes a moment (as sending infrared does). GET /_calls lists the calls; POST /_reset clears them.
 Run: python3 tests/mock_ha.py 8123"""
-import http.server, json, sys, threading, time
+import base64, hashlib, http.server, json, struct, sys, threading, time
 TOKEN = 'hatoken'
 CALLS = []
 STATES = [{'entity_id': e, 'attributes': {'friendly_name': n}} for e, n in [
@@ -23,6 +23,13 @@ STATES += [
     ent('cover.side_blind', 'open', friendly_name='Side blind', device_class='blind', supported_features=11),
 ]
 BY = {x['entity_id']: x for x in STATES}
+# areas, over the websocket API: the lamps are in the living room through their device, the rest directly
+AREAS = [{'area_id': 'living_room', 'name': 'Living Room'}, {'area_id': 'kitchen', 'name': 'Kitchen'}, {'area_id': 'garage', 'name': 'Garage'}]
+DEVICES = [{'id': 'dev_lamps', 'area_id': 'living_room'}]
+REG = [{'entity_id': e, 'area_id': None if e == 'light.living_room_lamps' else a, 'device_id': 'dev_lamps' if e == 'light.living_room_lamps' else None}
+       for e, a in [('light.kitchen', 'kitchen'), ('light.living_room_lamps', None), ('cover.side_blind', 'kitchen')]
+       + [(x['entity_id'], 'living_room') for x in STATES if x['entity_id'] not in ('light.kitchen', 'light.living_room_lamps', 'cover.side_blind') and not x['entity_id'].startswith(('script.amp', 'button.'))]]
+WS = {'off': False}   # POST /_ws {"off": true}: an older Home Assistant, or no websocket
 
 def apply(domain, service, data):
     """What a service does to the pretend room."""
@@ -49,7 +56,32 @@ class H(http.server.BaseHTTPRequestHandler):
     def authed(self):
         if self.headers.get('Authorization') == 'Bearer ' + TOKEN: return True
         self.reply({'message': '401: Unauthorized'}, 401); return False
+    def ws(self):
+        if WS['off']: return self.reply({}, 404)
+        acc = base64.b64encode(hashlib.sha1((self.headers['Sec-WebSocket-Key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+        self.send_response(101); self.send_header('Upgrade', 'websocket'); self.send_header('Connection', 'Upgrade')
+        self.send_header('Sec-WebSocket-Accept', acc); self.end_headers(); self.wfile.flush()
+        def send(obj):
+            d = json.dumps(obj).encode(); n = len(d)
+            h = bytes([0x81]) + (bytes([n]) if n < 126 else bytes([126]) + struct.pack('>H', n) if n < 65536 else bytes([127]) + struct.pack('>Q', n))
+            self.wfile.write(h + d); self.wfile.flush()
+        def recv():
+            b0, b1 = self.rfile.read(2); n = b1 & 127
+            if n == 126: n = struct.unpack('>H', self.rfile.read(2))[0]
+            elif n == 127: n = struct.unpack('>Q', self.rfile.read(8))[0]
+            m = self.rfile.read(4); d = self.rfile.read(n)
+            return json.loads(bytes(c ^ m[i % 4] for i, c in enumerate(d)))
+        send({'type': 'auth_required'})
+        if recv().get('access_token') != TOKEN: return send({'type': 'auth_invalid'})
+        send({'type': 'auth_ok'})
+        res = {'config/area_registry/list': AREAS, 'config/device_registry/list': DEVICES, 'config/entity_registry/list': REG}
+        try:
+            while True:
+                m = recv(); t = m.get('type')
+                send({'id': m['id'], 'type': 'result', 'success': t in res, 'result': res.get(t)})
+        except (ValueError, OSError): pass
     def do_GET(self):
+        if self.path == '/api/websocket': return self.ws()
         if self.path == '/_calls': return self.reply(CALLS)
         if not self.authed(): return
         if self.path == '/api/states': return self.reply(STATES)
@@ -57,6 +89,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0); data = json.loads(self.rfile.read(n) or b'{}') if n else {}
         if self.path == '/_reset': CALLS.clear(); return self.reply({})
+        if self.path == '/_ws': WS['off'] = bool(data.get('off')); return self.reply({})
         if self.path == '/_set':   # change a state from outside (someone at the wall switch)
             x = BY.get(data.get('entity_id'))
             if x: x['state'] = data.get('state', x['state']); x['attributes'].update(data.get('attributes') or {})
