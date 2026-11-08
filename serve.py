@@ -40,7 +40,7 @@ DEFAULTS = {
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
     'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
     'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
-    'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': ''},   # the Room page's Home Assistant entities
+    'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': '', 'inverted': []},   # the Room page's Home Assistant entities
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
 ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
@@ -166,6 +166,10 @@ class Store:
             chosen = {e for part in ROOM_PARTS for e in out[part]}
             out['names'] = {e: str(n).strip()[:30] for e, n in names.items() if e in chosen and str(n or '').strip()}
             out['area'] = str(rm.get('area') or '')[:64]
+            # covers whose motor runs the other way: the display turns their state round
+            inv = rm.get('inverted') or []
+            if not isinstance(inv, list): return 'Bad room settings'
+            out['inverted'] = [e for e in out['covers'] if e in inv]
             d['room'] = out
         if 'scanAt' in patch:   # the phone's "Scan for new items": the display looks when this changes
             try: d['scanAt'] = int(patch['scanAt'])

@@ -196,6 +196,10 @@ Leave a part empty and it isn't shown; the rest share the wall, heating on the l
   the area named like the room. What you have ticked always stays in the lists. **Find** narrows them by name.
 - Tick what goes on the page; ticked ones show in the order you ticked them. Each ticked one gets a box for a **shorter
   name** on the display, for anything still too long.
+- A curtain or blind whose motor runs the other way, so Home Assistant says open when it is closed, can be ticked
+  **Reversed**: the page turns its state and position round, and ▲ and dragging open send the opposite. Better still,
+  reverse it where it comes from if you can (many integrations and covers have an invert or reverse-direction option),
+  so Home Assistant's own app agrees.
 - **Save room.** The display picks it up within a few seconds. Nothing about the Room page is set up on the display.
 
 **Using it.** The switch icon beside the gear opens it; that icon, a section tab, or five minutes without a touch close
