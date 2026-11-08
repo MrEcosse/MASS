@@ -114,6 +114,22 @@ async def main():
         await pg.wait_for_timeout(1200); c = calls()
         check('drawing the curtains back opens them further', len(c) == 1 and c[0][0] == 'cover/set_cover_position' and c[0][1]['position'] > 60, c)
 
+        # a cover whose motor runs the other way, ticked Reversed on the phone
+        post(HA + '/_set', {'entity_id': 'cover.bay_curtains', 'state': 'open', 'attributes': {'current_position': 70}})
+        post(HA + '/_set', {'entity_id': 'cover.side_blind', 'state': 'open'})
+        phone({'room': {**ROOM, 'inverted': ['cover.bay_curtains', 'cover.side_blind']}}); await pg.wait_for_timeout(4000)
+        span = lambda e: pg.text_content(f'.rm-win[data-id="{e}"] .rm-wn span')
+        check('reversed: what Home Assistant calls open shows closed', await span('cover.side_blind') == 'closed' and await span('cover.bay_curtains') == '30% open',
+              (await span('cover.side_blind'), await span('cover.bay_curtains')))
+        ha_reset()
+        await pg.locator('.rm-win[data-id="cover.side_blind"] [data-cv=open]').click(); await pg.wait_for_timeout(1200)
+        check('  and ▲ (open) sends close', calls() == [('cover/close_cover', {}, 'cover.side_blind')], calls())
+        ha_reset()
+        await pg.mouse.move(f['x'] + f['width'] * .3, f['y'] + 200); await pg.mouse.down(); await pg.mouse.move(f['x'] + f['width'] * .3 - 40, f['y'] + 200, steps=6); await pg.mouse.up()
+        await pg.wait_for_timeout(1200); c = calls()
+        check('  drawing reversed curtains back sends the position turned round', len(c) == 1 and c[0][1]['position'] < 70, c)   # shown 30% open, opened further: Home Assistant's 70 goes down
+        phone({'room': ROOM}); await pg.wait_for_timeout(4000)
+
         # someone at the wall switch: the page follows
         post(HA + '/_set', {'entity_id': 'input_boolean.fire_glow', 'state': 'off'}); post(HA + '/_set', {'entity_id': 'climate.living_room', 'attributes': {'current_temperature': 19}})
         await pg.wait_for_timeout(2800)

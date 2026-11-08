@@ -86,6 +86,10 @@ export class Room {
 
   // a service on an entity; the page shows the change at once and Home Assistant's state follows
   async act(entity, service, data = {}, guess) {
+    if (this.rev(entity)) {
+      service = ({ open_cover: 'close_cover', close_cover: 'open_cover' })[service] || service;
+      if (data.position != null) data = { ...data, position: 100 - data.position };
+    }
     if (guess) { this.held[entity] = { until: Date.now() + 4000, ...guess }; this.render(); }
     try { await roomAct({ entity, service, data }); }
     catch (e) { delete this.held[entity]; bus.emit('toast', e.message); this.render(); return; }
@@ -94,10 +98,19 @@ export class Room {
   }
   // an entity's state as shown: Home Assistant's, unless a change was just made here and it hasn't caught up
   st(id) {
-    const s = this.states[id] || { state: 'unavailable', attributes: {} }, h = this.held[id];
+    const s = this.flip(id, this.states[id] || { state: 'unavailable', attributes: {} }), h = this.held[id];
     if (!h) return s;
     if (Date.now() > h.until) { delete this.held[id]; return s; }
     return { state: h.state != null ? h.state : s.state, attributes: { ...s.attributes, ...(h.attributes || {}) } };
+  }
+  // a cover whose motor runs the other way (ticked "Reversed" on the phone): Home Assistant says open when it is
+  // closed, so the page turns its state and position round, and the buttons and drags send the opposite
+  rev(id) { return (this.room.inverted || []).includes(id); }
+  flip(id, s) {
+    if (!this.rev(id)) return s;
+    const a = { ...s.attributes };
+    if (a.current_position != null) a.current_position = 100 - a.current_position;
+    return { state: ({ open: 'closed', closed: 'open', opening: 'closing', closing: 'opening' })[s.state] || s.state, attributes: a };
   }
   name(id) {
     const own = (this.room.names || {})[id];   // a shorter name, given on the phone
