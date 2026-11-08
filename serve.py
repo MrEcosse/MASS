@@ -40,9 +40,26 @@ DEFAULTS = {
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
     'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
     'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
+    'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': []},   # the Room page's Home Assistant entities
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
 ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
+# the Room page: which kinds of Home Assistant entity go in which part, and what the display may do to each.
+# The display can only touch the entities chosen on the phone, with only these services.
+ROOM_PARTS = {'climate': ('climate',), 'switches': ('light', 'switch', 'input_boolean', 'fan'),
+              'scenes': ('scene', 'script'), 'covers': ('cover',)}
+ROOM_MAX = 16                                  # entities in a part
+ROOM_ENTITY = re.compile(r'^[a-z_]+\.[a-z0-9_]+$')
+ROOM_SERVICES = {
+    'climate': {'set_temperature': {'temperature': float}, 'set_hvac_mode': {'hvac_mode': str}},
+    'light': {'toggle': {}, 'turn_on': {'brightness_pct': int}, 'turn_off': {}},
+    'switch': {'toggle': {}}, 'input_boolean': {'toggle': {}}, 'fan': {'toggle': {}},
+    'scene': {'turn_on': {}}, 'script': {'turn_on': {}},
+    'cover': {'open_cover': {}, 'close_cover': {}, 'stop_cover': {}, 'set_cover_position': {'position': int}},
+}
+ROOM_ATTRS = ('friendly_name', 'current_temperature', 'temperature', 'min_temp', 'max_temp', 'target_temp_step', 'hvac_modes',
+              'hvac_action', 'brightness', 'supported_color_modes', 'current_position', 'supported_features', 'device_class',
+              'temperature_unit')
 MAX_STEPS = 10
 
 
@@ -126,6 +143,24 @@ class Store:
             except (TypeError, ValueError): return 'Bad browse time'
             if not 5 <= b <= 600: return 'The browse time should be between 5 and 600 seconds'
             d['browseSeconds'] = b
+        if 'room' in patch:
+            if not from_phone: return 'The Room page is set up on the phone'
+            rm = patch['room']
+            if not isinstance(rm, dict): return 'Bad room settings'
+            out = {'title': str(rm.get('title') or '').strip()[:40]}
+            for part, domains in ROOM_PARTS.items():
+                ids = rm.get(part) or []
+                if isinstance(ids, str): ids = [ids]
+                if not isinstance(ids, list): return 'Bad room settings'
+                seen = []
+                for e in ids:
+                    e = str(e or '').strip()
+                    if not e or e in seen: continue
+                    if not ROOM_ENTITY.match(e) or e.split('.')[0] not in domains: return f'"{e}" can\'t go there'
+                    seen.append(e)
+                if len(seen) > (1 if part == 'climate' else ROOM_MAX): return 'Too many in one part of the room'
+                out[part] = seen
+            d['room'] = out
         if 'scanAt' in patch:   # the phone's "Scan for new items": the display looks when this changes
             try: d['scanAt'] = int(patch['scanAt'])
             except (TypeError, ValueError): return 'Bad scan time'
@@ -233,6 +268,57 @@ def ha_entities(ha):
     return sorted(out, key=lambda x: x['name'].lower())
 
 
+def ha_states(ha):
+    states = ha_request(ha, 'GET', '/api/states', timeout=10) or []
+    return [x for x in states if isinstance(x, dict) and ROOM_ENTITY.match(str(x.get('entity_id', '')))]
+
+
+def room_entities(ha):
+    """What the phone can choose from for the Room page: by part."""
+    out = {part: [] for part in ROOM_PARTS}
+    for x in ha_states(ha):
+        e = x['entity_id']; dom = e.split('.')[0]
+        for part, domains in ROOM_PARTS.items():
+            if dom in domains:
+                out[part].append({'id': e, 'name': (x.get('attributes') or {}).get('friendly_name') or e})
+    for part in out: out[part].sort(key=lambda x: x['name'].lower())
+    return out
+
+
+def room_state(ha, room):
+    """The chosen entities' states, with the attributes the Room page uses."""
+    want = [e for part in ROOM_PARTS for e in (room.get(part) or [])]
+    if not want: return {}
+    got = {x['entity_id']: x for x in ha_states(ha)}
+    out = {}
+    for e in want:
+        x = got.get(e)
+        if not x: out[e] = {'state': 'unavailable', 'attributes': {}}; continue
+        a = x.get('attributes') or {}
+        out[e] = {'state': x.get('state'), 'attributes': {k: a[k] for k in ROOM_ATTRS if k in a}}
+    return out
+
+
+def room_act(ha, room, data):
+    """Run one of the allowed services on one of the room's entities: {'entity', 'service', 'data'}"""
+    e = str(data.get('entity') or ''); service = str(data.get('service') or '')
+    if e not in [x for part in ROOM_PARTS for x in (room.get(part) or [])]: raise HAError('That is not one of the room\'s')
+    dom = e.split('.')[0]
+    allowed = ROOM_SERVICES.get(dom, {}).get(service)
+    if allowed is None: raise HAError('That can\'t be done to it')
+    body = {'entity_id': e}
+    for k, typ in allowed.items():
+        v = (data.get('data') or {}).get(k)
+        if v is None: continue
+        try: v = typ(v)
+        except (TypeError, ValueError): raise HAError('Bad value')
+        if k == 'brightness_pct' or k == 'position': v = max(0, min(100, v))
+        if k == 'temperature' and not (0 <= v <= 40): raise HAError('Bad temperature')
+        if k == 'hvac_mode' and v not in ('off', 'heat', 'auto', 'heat_cool', 'cool', 'dry', 'fan_only'): raise HAError('Bad mode')
+        body[k] = v
+    ha_request(ha, 'POST', f'/api/services/{dom}/{service}', body)
+
+
 def lan_address():
     """This computer's address on the network, for the QR code (falls back to its .local name)."""
     try:
@@ -318,6 +404,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try: data = self.body()
         except Exception: return self.send_json({'error': 'Bad request'}, 400)
         s = self.store
+        if path == '/api/room/act':                   # the Room page: waits for Home Assistant, so not under the lock
+            if not self.local(): return self.refuse()
+            with s.lock: ha, room = dict(s.data['ha']), dict(s.data.get('room') or {})
+            try: room_act(ha, room, data)
+            except HAError as e: return self.send_json({'error': str(e)}, 502)
+            return self.send_json({'ok': True})
         if path in ('/api/amp', '/api/setup/amp'):    # these wait for Home Assistant, so not under the settings lock
             if path == '/api/amp' and not self.local(): return self.refuse()
             if path == '/api/setup/amp':
@@ -384,11 +476,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
                 ha = dict(s.data['ha'])
             elif not self.local(): return self.refuse()
+            elif path == '/api/room/state': ha, room = dict(s.data['ha']), dict(s.data.get('room') or {})
             elif path == '/api/settings': return self.send_json(s.for_display())
             elif path == '/api/rev': return self.send_json({'rev': s.rev})
             else: return self.send_json({'error': 'Not found'}, 404)
-        # /api/setup/ha: does Home Assistant answer, and which scripts and buttons does it have (outside the lock: it waits)
-        try: return self.send_json({'ok': True, 'entities': ha_entities(ha)})
+        if path == '/api/room/state':
+            try: return self.send_json({'ok': True, 'states': room_state(ha, room)})
+            except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
+        # /api/setup/ha: does Home Assistant answer, and which scripts and buttons does it have (outside the lock: it waits);
+        # with ?room=1, also what the Room page can have
+        try:
+            out = {'ok': True, 'entities': ha_entities(ha)}
+            if (q.get('room') or [''])[0]: out['room'] = room_entities(ha)
+            return self.send_json(out)
         except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
 
 

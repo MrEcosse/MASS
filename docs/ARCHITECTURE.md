@@ -124,6 +124,21 @@ Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jump
   waits while it is being browsed or was touched in the last 15 s (`?idle=`); the shelf keeps its place, and a playing
   item stays open. Sections that gain or lose all their items gain or lose their tab.
 
+### The Room page (done 8 Nov 2026)
+- **What:** the room's heating, lights and switches, scenes and scripts, and curtains and blinds, from Home Assistant, as
+  a wall plate (`views/room.js`, `skins/wallplate/`). Heating left (a brass thermostat; an OFF…HEAT plate under it),
+  switch plates and push buttons in the middle, windows right; empty parts aren't shown and the rest share the width.
+- **Set up on the phone only** (`settings.room`: `title`, `climate` (one), `switches`, `scenes`, `covers`, up to 16
+  each; `serve.py` refuses `room` from the display). The phone gets the choices from `GET /api/setup/ha?room=1`.
+- **Through serve.py** (the HA token never reaches the browser): `GET /api/room/state` (the chosen entities, with a
+  short list of attributes) and `POST /api/room/act {entity, service, data}`, both loopback-only. `ROOM_SERVICES` is the
+  allow-list: climate `set_temperature`/`set_hvac_mode`; light `toggle`/`turn_on` (`brightness_pct`)/`turn_off`;
+  switch, input_boolean, fan `toggle`; scene, script `turn_on`; cover `open_cover`/`close_cover`/`stop_cover`/
+  `set_cover_position`. Data is checked and clamped.
+- **Display:** opened from the switch icon beside the gear (body `data-room=on`; hidden in party mode). Polls every 2 s
+  while open, shows a change at once and lets Home Assistant's next state confirm it; closes after 5 minutes idle.
+- Later: an amp (power, input) on the same page; a choice of other wall finishes.
+
 ### Party mode (done 3 Nov 2026)
 - **Source:** Music Assistant's Party plugin (`music_assistant/providers/party`). `party/url` gives the guests' join link
   (None while guest access is off), `party/player` the party's queue, `party/config` its name, QR text, badge colours and

@@ -171,6 +171,23 @@ Assistant at a time and letting go forgets any not yet sent, so the volume stops
 repeat themselves, tick **send them a `steps` count**, and MASS sends `steps: n` in one call instead of n calls.
 In Music Assistant, set the player's own volume to fixed, so there is only one volume control.
 
+## The Room page: heating, lights and windows
+With Home Assistant set up (on the phone page, under **Home Assistant**), the display can also be a wall plate for the
+room it is in. On the phone setup page, under **Room page**, choose what goes on it:
+
+- **Heating:** one thermostat (a `climate` entity). Turn the brass ring to set the temperature (it is sent when you let
+  go); the curved OFF…HEAT plate under the dial switches the heating off and on. The flame shows while it is heating.
+- **Lights and switches:** up to 16 `light`, `switch`, `input_boolean` or `fan` entities, as switch plates. A light that
+  dims gets a knob: turn it for the brightness, tap it for on and off.
+- **Scenes and scripts:** up to 16, as push buttons. A script lights up while it runs.
+- **Curtains and blinds:** up to 16 `cover` entities. Ones that can be set to a position are dragged open and shut;
+  others get ▲ ■ ▼ buttons.
+
+Leave a part empty and it isn't shown; the rest share the wall. A **room name** (say "Living Room") is left off the
+front of the entities' names, so "Living Room Lamps" says "Lamps". The page opens from the switch icon beside the gear,
+and closes with that icon, a section tab, or after five minutes without a touch. It follows changes made elsewhere (at
+the wall, in the Home Assistant app) every couple of seconds while it is open. Nothing about it is set up on the display.
+
 ## Party mode: the jukebox
 If Music Assistant has its **Party plugin** (Music Assistant 2.8 or newer: Settings > Plugins > Add a plugin > Party), MASS
 shows a party as a jukebox while one is running. There is no tab for it: it comes up by itself.
@@ -207,9 +224,11 @@ to the browser on the same computer. It has no accounts, no analytics and no tra
   the internet.
 - **Nothing on the internet.** The typefaces are part of MASS (the `fonts` folder), so the page makes no requests to
   Google Fonts or anywhere else, and it works on a display with no internet access.
-- **Home Assistant only for an IR amp, and only if you set one up.** Otherwise MASS doesn't connect to Home Assistant.
-  With an IR amp (see *Volume, mute and amplifiers*), `serve.py` on the display calls the volume up, volume down and
-  mute scripts you chose, through Home Assistant's REST API, and nothing else.
+- **Home Assistant only for an IR amp or the Room page, and only if you set them up.** Otherwise MASS doesn't connect
+  to Home Assistant. With an IR amp (see *Volume, mute and amplifiers*), `serve.py` on the display calls the volume up,
+  volume down and mute scripts you chose, through Home Assistant's REST API. With the Room page, it reads the states of
+  the entities you chose for it and calls only the services that suit them (set a temperature or heating mode, toggle
+  or dim a light, run a scene or script, open, close or position a cover), and nothing else.
 - **Not your music services.** MASS never sees your Spotify (or other) login. Music Assistant holds those, and MASS only
   asks Music Assistant for your library.
 
@@ -240,18 +259,20 @@ add, edit or delete anything in your library, and it doesn't change any Music As
   encrypted on your network. This is the same as using Music Assistant's own web app over `http://`. Use an `https://`
   address if Music Assistant offers one and the network isn't one you trust.
 
-**The Home Assistant token (IR amps only)**
+**The Home Assistant token (IR amps and the Room page only)**
 - A Home Assistant token can't be limited: it can do anything its user can. Make a separate Home Assistant user for the
   display (not an administrator), create the long-lived token as that user (profile, Security), and revoke it there
   when you stop using it. **Remove token** on the phone page deletes it from the display.
 - It is kept in `settings.json` like the Music Assistant token, and used only by `serve.py`. It is never sent to the
   display's browser or to the phone. The display asks `serve.py` for "up", "down" or "mute", and `serve.py` runs
-  only the entities chosen for that player (scripts or buttons). Only the display itself can ask; the phone page can
-  try them with its one-time code.
+  only the entities chosen for that player (scripts or buttons). For the Room page, the display asks `serve.py` for the
+  chosen entities' states and to run one service on one of them; `serve.py` refuses any other entity, any service not
+  on its list for that kind of entity, and any data it doesn't expect. Only the display itself can ask; the phone page
+  can try the amp with its one-time code. Only the phone can choose what is on the Room page.
 
 **What it keeps on the display**
-`settings.json`: the Music Assistant address and token, the Home Assistant address and token (if you set up an IR amp)
-and which scripts to use, which players it may use, your choices from the settings, the
+`settings.json`: the Music Assistant address and token, the Home Assistant address and token (if you set up an IR amp
+or the Room page) and which entities to use, which players it may use, your choices from the settings, the
 radio preset keys and the PIN's hash. Nothing is sent anywhere else.
 
 ## Setup on the Pi
@@ -296,8 +317,8 @@ tablet on the wall, served by MASS running as a Home Assistant add-on).
 | `vendor/` | The QR code generator (qrcode-generator, MIT licence) |
 | `core/` | `app.js` (start-up, section switch, bottom strip), `player.js` (the one record of what the player is doing, and the playback actions), `amp.js` (volume and mute, through Music Assistant or an IR amp), `party.js` (Music Assistant's Party plugin), `backend-ma.js` (Music Assistant websocket), `backend-demo.js` + `demo-data.js` (the demo library), `config.js`, `bus.js`, `util.js` |
 | `sections/` | The list of sections: what each shows, which view and skin it uses, how it's sorted |
-| `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), `jukebox.js` (party mode), plus `look.js` (generated colours and spine styles) |
-| `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, `jukebox`, and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
+| `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), `jukebox.js` (party mode), `room.js` (the Room page), plus `look.js` (generated colours and spine styles) |
+| `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, `jukebox`, `wallplate` (the Room page), and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
 | `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers), each also in a version for light backgrounds (`-light.svg`: dark lettering) |
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
@@ -317,6 +338,7 @@ python3 tests/e2e_warmup.py 8097      # the background colours and text fitting,
 python3 tests/e2e_volume.py 8097      # mute, and an IR amp (starts serve.py and a pretend Home Assistant, tests/mock_ha.py)
 python3 tests/e2e_library.py 8097    # new library items show up by themselves, and Scan for new items
 python3 tests/e2e_pause.py 8097      # a paused album stays out (even after Music Assistant stops it), a tapped track starts at once
+python3 tests/e2e_room.py 8097       # the Room page (starts serve.py and a pretend Home Assistant)
 # party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):

@@ -15,6 +15,7 @@ export const SKINS = {
   'cassette':    { name: 'Cassette deck', view: 'deck', css: 'skins/cassette/style.css' },
   'valve-radio': { name: 'Valve radio', view: 'dial',  css: 'skins/valve-radio/style.css' },
   'jukebox':     { name: 'Jukebox',     view: 'party', css: 'skins/jukebox/style.css' },
+  'wallplate':   { name: 'Wall plate',  view: 'room',  css: 'skins/wallplate/style.css' },
 };
 
 const loaded = new Set();

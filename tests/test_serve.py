@@ -63,7 +63,7 @@ try:
     check('the display is not given the Home Assistant token either', s['ha'] == {'server': HA, 'tokenSet': True}, s['ha'])
     check('the Home Assistant token is in the settings file', json.loads((pathlib.Path(tmp) / 's.json').read_text())['ha']['token'] == 'hatoken')
     st, b = req(LAN, f'/api/setup/ha?k={code}'); j = json.loads(b)
-    check('the phone gets the scripts and buttons Home Assistant has (nothing else)', j['ok'] and sorted(x['id'] for x in j['entities']) == ['button.amp_power', 'script.amp_mute', 'script.amp_volume_down', 'script.amp_volume_up'], j)
+    check('the phone gets the scripts and buttons Home Assistant has (nothing else)', j['ok'] and sorted(x['id'] for x in j['entities']) == ['button.amp_power', 'script.amp_mute', 'script.amp_volume_down', 'script.amp_volume_up', 'script.goodnight'], j)
     check('the script list needs the code', req(LAN, '/api/setup/ha?k=wrong')[0] == 401)
     amp = {'mode': 'ir', 'up': 'script.amp_volume_up', 'down': 'script.amp_volume_down', 'mute': 'script.amp_mute'}
     check('a volume entity must be a script or button', req(LAN, f'/api/setup?k={code}', {'volume': {'p1': {**amp, 'up': 'light.kitchen'}}})[0] == 400)
@@ -86,6 +86,28 @@ try:
     check('a player without an IR amp is refused', req(L, '/api/amp', {'player': 'other', 'action': 'up'})[0] == 400)
     st, _ = req(LAN, f'/api/setup/amp?k={code}', {'player': 'p1', 'action': 'mute'})
     check('the phone can try the amp (with the code)', st == 200 and req(LAN, '/api/setup/amp?k=wrong', {'player': 'p1', 'action': 'up'})[0] == 401)
+    # ---- the Room page ----
+    st, b = req(LAN, f'/api/setup/ha?k={code}&room=1'); j = json.loads(b)
+    check('the phone gets what the Room page can have, by part', j['ok'] and 'climate.living_room' in [x['id'] for x in j['room']['climate']]
+          and 'cover.bay_curtains' in [x['id'] for x in j['room']['covers']] and 'scene.evening' in [x['id'] for x in j['room']['scenes']]
+          and 'light.kitchen' in [x['id'] for x in j['room']['switches']], j.get('room'))
+    room = {'title': 'Living room', 'climate': ['climate.living_room'], 'switches': ['light.living_room_lamps'], 'scenes': ['scene.evening'], 'covers': ['cover.bay_curtains']}
+    check('the display cannot set up the Room page (the phone does)', req(L, '/api/settings', {'room': room})[0] == 400)
+    check('an entity in the wrong part is refused', req(LAN, f'/api/setup?k={code}', {'room': {**room, 'covers': ['light.kitchen']}})[0] == 400)
+    check('one thermostat only', req(LAN, f'/api/setup?k={code}', {'room': {**room, 'climate': ['climate.living_room', 'climate.x']}})[0] == 400)
+    check('the phone sets up the Room page', req(LAN, f'/api/setup?k={code}', {'room': room})[0] == 200 and json.loads(req(L, '/api/settings')[1])['room'] == room)
+    st, b = req(L, '/api/room/state'); j = json.loads(b)
+    check('the display gets the room\'s states (only those)', j['ok'] and sorted(j['states']) == sorted(sum((room[k] for k in ('climate', 'switches', 'scenes', 'covers')), []))
+          and j['states']['climate.living_room']['attributes']['current_temperature'] == 20.5, j)
+    check('from the network: the room\'s states are refused', req(LAN, '/api/room/state')[0] == 403)
+    check('from the network: touching the room is refused', req(LAN, '/api/room/act', {'entity': 'light.living_room_lamps', 'service': 'toggle'})[0] == 403)
+    ha_reset()
+    st, _ = req(L, '/api/room/act', {'entity': 'light.living_room_lamps', 'service': 'turn_on', 'data': {'brightness_pct': 140, 'rgb_color': [1, 2, 3]}}); c = calls()
+    check('the display dims a light: only the allowed data, kept in range', st == 200 and [(x['path'], x['data']) for x in c] == [('/api/services/light/turn_on', {'entity_id': 'light.living_room_lamps', 'brightness_pct': 100})], c)
+    check('an entity that is not the room\'s is refused', req(L, '/api/room/act', {'entity': 'light.kitchen', 'service': 'toggle'})[0] == 502)
+    check('a service that does not suit it is refused', req(L, '/api/room/act', {'entity': 'cover.bay_curtains', 'service': 'toggle'})[0] == 502
+          and req(L, '/api/room/act', {'entity': 'climate.living_room', 'service': 'turn_off'})[0] == 502)
+    check('a silly temperature is refused', req(L, '/api/room/act', {'entity': 'climate.living_room', 'service': 'set_temperature', 'data': {'temperature': 90}})[0] == 502)
     req(LAN, f'/api/setup?k={code}', {'ha': {'token': 'wrong'}})
     st, b = req(L, '/api/amp', {'player': 'p1', 'action': 'up'})
     check('a token Home Assistant refuses is reported', st == 502 and 'refused the token' in json.loads(b)['error'], b)

@@ -7,6 +7,39 @@ CALLS = []
 STATES = [{'entity_id': e, 'attributes': {'friendly_name': n}} for e, n in [
     ('script.amp_volume_up', 'Amp volume up'), ('script.amp_volume_down', 'Amp volume down'), ('script.amp_mute', 'Amp mute'),
     ('button.amp_power', 'Amp power'), ('light.kitchen', 'Kitchen light')]]
+# a living room, for the Room page: states that the services below change
+def ent(e, state, **a): return {'entity_id': e, 'state': state, 'attributes': a}
+STATES += [
+    ent('climate.living_room', 'heat', friendly_name='Living Room', current_temperature=20.5, temperature=21.0, min_temp=7, max_temp=30,
+        target_temp_step=0.5, hvac_modes=['off', 'heat'], hvac_action='heating'),
+    ent('light.living_room_ceiling', 'on', friendly_name='Living Room Ceiling', supported_color_modes=['onoff']),
+    ent('light.living_room_lamps', 'on', friendly_name='Living Room Lamps', supported_color_modes=['brightness'], brightness=153),
+    ent('switch.shelf_leds', 'off', friendly_name='Shelf LEDs'),
+    ent('input_boolean.fire_glow', 'on', friendly_name='Fire glow'),
+    ent('fan.living_room', 'off', friendly_name='Living Room Fan'),
+    ent('scene.evening', 'scening', friendly_name='Evening'), ent('scene.movie_night', 'scening', friendly_name='Movie night'),
+    ent('script.goodnight', 'off', friendly_name='Goodnight'),
+    ent('cover.bay_curtains', 'open', friendly_name='Bay curtains', device_class='curtain', current_position=60, supported_features=15),
+    ent('cover.side_blind', 'open', friendly_name='Side blind', device_class='blind', supported_features=11),
+]
+BY = {x['entity_id']: x for x in STATES}
+
+def apply(domain, service, data):
+    """What a service does to the pretend room."""
+    x = BY.get(data.get('entity_id')); 
+    if not x: return
+    a = x['attributes']
+    if service == 'toggle': x['state'] = 'off' if x['state'] == 'on' else 'on'
+    elif domain == 'light' and service == 'turn_on':
+        x['state'] = 'on'
+        if 'brightness_pct' in data: a['brightness'] = round(data['brightness_pct'] * 255 / 100)
+    elif service == 'turn_off': x['state'] = 'off'
+    elif service == 'set_temperature': a['temperature'] = data['temperature']
+    elif service == 'set_hvac_mode': x['state'] = data['hvac_mode']; a['hvac_action'] = 'idle' if data['hvac_mode'] == 'off' else 'heating'
+    elif service == 'set_cover_position': a['current_position'] = data['position']; x['state'] = 'closed' if data['position'] == 0 else 'open'
+    elif service == 'open_cover': x['state'] = 'open'
+    elif service == 'close_cover': x['state'] = 'closed'
+    elif domain == 'script' and service == 'turn_on': pass
 
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -24,13 +57,18 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0); data = json.loads(self.rfile.read(n) or b'{}') if n else {}
         if self.path == '/_reset': CALLS.clear(); return self.reply({})
+        if self.path == '/_set':   # change a state from outside (someone at the wall switch)
+            x = BY.get(data.get('entity_id'))
+            if x: x['state'] = data.get('state', x['state']); x['attributes'].update(data.get('attributes') or {})
+            return self.reply({})
         if not self.authed(): return
         if self.path.startswith('/api/services/'):
             domain, service = self.path[len('/api/services/'):].split('/', 1)
             ent = data.get('entity_id') or f'{domain}.{service}'
             if ent not in [s['entity_id'] for s in STATES]: return self.reply({'message': 'not found'}, 400)
-            time.sleep(0.15)            # an IR press takes a moment; the script returns when it has finished
+            if domain == 'script' and ent.startswith('script.amp'): time.sleep(0.15)   # an IR press takes a moment; the script returns when it has finished
             CALLS.append({'path': self.path, 'data': data, 'at': time.time()})
+            apply(domain, service, data)
             return self.reply([])
         self.reply({}, 404)
 
