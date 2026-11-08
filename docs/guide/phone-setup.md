@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
 
 # The settings: the phone setup page
 
@@ -100,7 +100,7 @@ Only needed for an **IR amp** or the **[Room page](room.md)**. Without them, MAS
 > **Make a separate Home Assistant user for the display**, not an administrator, and create the token as that user. A
 > Home Assistant token can't be limited to a few things, so this keeps what it could do small. MASS itself only uses the
 > scripts and entities you choose on this page. The token stays on the display: it is never sent to the display's
-> browser or back to the phone. See [Privacy and security](../../README.md#privacy-and-security).
+> browser or back to the phone. See [Privacy and security](privacy.md).
 
 ## Room page
 

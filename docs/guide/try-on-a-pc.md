@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
 
 # Try MASS on a PC
 
@@ -163,7 +163,7 @@ MASS signs in to Music Assistant with a **long-lived token**, a long password-li
 3. **Copy** the token.
 
 > Tip: if your Music Assistant has user roles, make a separate user for the display with the **User** role (not
-> Administrator), and create the token as that user. See [Privacy and security](../../README.md#privacy-and-security).
+> Administrator), and create the token as that user. See [Privacy and security](privacy.md).
 
 ### Step 4: Fill in the setup page
 
