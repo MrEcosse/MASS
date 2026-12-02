@@ -125,7 +125,7 @@ place for the rest.
 
 ## Display
 
-<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, the jukebox, Scan for new items" width="360"></p>
+<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, screen sleep, the jukebox, Scan for new items" width="360"></p>
 
 - **Sections:** untick a section to hide its tab, say Audiobooks if you have none. (A section with nothing in it is
   hidden by itself anyway.)
