@@ -139,6 +139,11 @@
     <div id="sections"></div>
     <label for="browse">A browsed item goes back after</label>
     <select id="browse"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+    <label for="sleep">The screen sleeps after</label>
+    <select id="sleep"><option value="0">Never</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select>
+    <p class="hint">Without a touch for that long, the screen goes black. A touch wakes it (that touch only wakes it). It never sleeps during a party.</p>
+    <label class="chk"><input type="checkbox" id="sleep-playing"><span>Stay awake while music is playing (and wake when music starts)</span></label>
+    <label class="chk"><input type="checkbox" id="sleep-power"><span>Switch the screen off while it sleeps, not just black (on a Raspberry Pi; untick if a touch doesn't wake it)</span></label>
     <label class="chk"><input type="checkbox" id="party"><span>Show the jukebox during a party (Music Assistant's Party plugin, while guest access is on). While it shows, the display can't be used for anything else: switch guest access off in Music Assistant to end the party, or untick this.</span></label>
     <div class="row"><button id="save-display">Save</button><span class="saved" id="saved-display">Saved</span></div>
     <p class="hint">The display looks for new albums, playlists, shows, books and stations by itself whenever Music Assistant finishes a sync, and every hour.</p>
@@ -186,6 +191,9 @@
       $('server').value = state.ma.server || '';
       $('browse').value = String(state.browseSeconds || 30);
       $('party').checked = state.party !== false;
+      const sl = state.sleep || {};
+      $('sleep').value = String(sl.minutes || 0); $('sleep-playing').checked = sl.awakePlaying !== false; $('sleep-power').checked = sl.power !== false;
+      if ($('sleep').selectedIndex < 0) $('sleep').value = '0';
       $('sections').innerHTML = SECTIONS.map(([id, label]) => `<div class="sw"><span>${label}</span><input type="checkbox" data-section="${id}" aria-label="Show ${label}"></div>`).join('');
       document.querySelectorAll('[data-section]').forEach(c => { c.checked = !(state.sections && state.sections[c.dataset.section] === false); });
       $('save-ma').onclick = () => {
@@ -204,7 +212,8 @@
       $('save-display').onclick = () => {
         const sections = {}; document.querySelectorAll('[data-section]').forEach(c => { sections[c.dataset.section] = c.checked; });
         if (!Object.values(sections).some(Boolean)) return alert('Leave at least one section on');
-        save('display', { sections, browseSeconds: +$('browse').value, party: $('party').checked });
+        save('display', { sections, browseSeconds: +$('browse').value, party: $('party').checked,
+          sleep: { minutes: +$('sleep').value, awakePlaying: $('sleep-playing').checked, power: $('sleep-power').checked } });
       };
       $('save-pin').onclick = () => { const p = $('pin').value.trim(); if (!/^\d{4,8}$/.test(p)) return alert('A PIN is 4 to 8 digits'); save('pin', { pin: p }).then(() => { $('pin').value = ''; }); };
       $('clear-pin').onclick = () => save('pin', { pin: '' });

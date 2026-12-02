@@ -167,7 +167,14 @@ Still to do here:
   temporary sync groups, permanent sync groups and universal groups; MASS should list existing groups and offer
   join/unjoin of compatible players, with the exact API checked against the server source when built.
 - **Skin per section**, once there are alternatives to choose from; best chosen on the display, where you see it.
-- **Screen sleep schedule**, and a settings backup/restore on the phone page.
+- **Screen sleep** (done 2 Dec 2026): `core/sleep.js`. After `settings.sleep.minutes` without a touch (never during a
+  party; not while playing if `awakePlaying`), a black `#sleep` layer fades in over everything and, with `power`, the
+  display asks `serve.py` (`POST /api/screen`, loopback only) to run `wlopm --off '*'`; the server finds the desktop's
+  Wayland socket in `XDG_RUNTIME_DIR` itself, as it runs as a user service outside the desktop. The first touch is
+  swallowed and only wakes it (`wlopm --on`); music starting also wakes it. `?sleep=<seconds>` for trying it out.
+- Later: a sleep *schedule* (night hours), and a settings backup/restore on the phone page.
+- **Touch sizes** (2 Dec 2026, first real touch screen): the A–Z letters are as tall as the section tabs (44 px, 30 px
+  type), the Room page's switch icon is a 64x44 lozenge, and the icon buttons reach a little further than they look.
 
 ## Sendspin player on the same Pi
 

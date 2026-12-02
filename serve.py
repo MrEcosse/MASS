@@ -19,7 +19,7 @@ including config.js and the settings with the Music Assistant token, is only ser
 Files are sent with Cache-Control: no-cache, so after updating MASS the browser asks for newer files (an
 unchanged file costs a quick "not modified" reply) instead of showing a mix of new and old.
 """
-import argparse, base64, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, ssl, struct, threading, time
+import argparse, base64, glob, shutil, subprocess, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, ssl, struct, threading, time
 import urllib.error, urllib.request
 from urllib.parse import urlsplit, parse_qs
 
@@ -40,6 +40,7 @@ DEFAULTS = {
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
     'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
     'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
+    'sleep': {'minutes': 0, 'awakePlaying': True, 'power': True},   # the screen sleeps after this long untouched (0 = never)
     'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': '', 'inverted': []},   # the Room page's Home Assistant entities
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
@@ -176,6 +177,18 @@ class Store:
             except (TypeError, ValueError): return 'Bad scan time'
         if 'party' in patch:
             d['party'] = bool(patch['party'])
+        if 'sleep' in patch:
+            sl = patch['sleep'] or {}
+            if not isinstance(sl, dict): return 'Bad sleep settings'
+            out = dict(DEFAULTS['sleep'], **(d.get('sleep') or {}))
+            if 'minutes' in sl:
+                try: m = int(sl['minutes'])
+                except (TypeError, ValueError): return 'Bad sleep time'
+                if not 0 <= m <= 240: return 'The sleep time should be between 0 (never) and 240 minutes'
+                out['minutes'] = m
+            for k in ('awakePlaying', 'power'):
+                if k in sl: out[k] = bool(sl[k])
+            d['sleep'] = out
         if 'ha' in patch:
             ha = patch['ha'] or {}
             if 'server' in ha:
@@ -256,6 +269,24 @@ def ha_request(ha, method, path, data=None, timeout=20):
         raise HAError(f'Home Assistant said {e.code}')
     except (urllib.error.URLError, OSError) as e:
         raise HAError('Could not reach Home Assistant: ' + str(getattr(e, 'reason', e)))
+
+
+def screen_power(on):
+    """Switch the screen on or off (its power, not just black), with wlopm on a Wayland desktop such as Raspberry Pi
+    OS's. MASS's server runs as a user service, outside the desktop, so it finds the desktop's Wayland socket itself.
+    Returns None when done, or why not (no wlopm, no desktop): the display then only goes black."""
+    tool = shutil.which('wlopm')
+    if not tool: return 'wlopm is not installed'
+    env = dict(os.environ)
+    if not env.get('WAYLAND_DISPLAY'):
+        run = env.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}'
+        socks = sorted(p for p in glob.glob(os.path.join(run, 'wayland-*')) if not p.endswith('.lock'))
+        if not socks: return 'No Wayland desktop found'
+        env['XDG_RUNTIME_DIR'], env['WAYLAND_DISPLAY'] = run, os.path.basename(socks[0])
+    try:
+        r = subprocess.run([tool, '--on' if on else '--off', '*'], env=env, capture_output=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as e: return str(e)
+    return None if r.returncode == 0 else (r.stderr.decode(errors='replace').strip() or 'wlopm failed')
 
 
 def ha_ws(ha, commands, timeout=10):
@@ -497,6 +528,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             try: room_act(ha, room, data)
             except HAError as e: return self.send_json({'error': str(e)}, 502)
             return self.send_json({'ok': True})
+        if path == '/api/screen':                     # the screen's power, for sleep: the display only
+            if not self.local(): return self.refuse()
+            err = screen_power(bool(data.get('on')))
+            return self.send_json({'ok': not err, 'error': err})
         if path in ('/api/amp', '/api/setup/amp'):    # these wait for Home Assistant, so not under the settings lock
             if path == '/api/amp' and not self.local(): return self.refuse()
             if path == '/api/setup/amp':

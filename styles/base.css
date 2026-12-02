@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* ---------- bottom strip, messages ---------- */
 #strip{position:absolute;left:48px;right:48px;top:664px;height:44px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 #letters{display:flex}
-#letters button{width:36px;height:40px;border-radius:8px;font-family:var(--mono);font-size:18px;color:#6e675d}
+#letters button{width:38px;height:44px;border-radius:10px;font-family:var(--mono);font-size:30px;line-height:44px;color:#7a7367}   /* big enough to hit and read on the bar display */
 #letters button.on{color:var(--ink);background:#1d1914}
 #letters button:disabled{opacity:.25;cursor:default}
 #letters button:active:not(:disabled){background:#2a241d}
@@ -121,3 +121,7 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 #holdMenu button:active,#holdMenu button:hover{background:#2a241d}
 #holdMenu button b{font-size:22px;font-weight:700;color:var(--ink)}
 #holdMenu button span{font-size:15px;color:var(--mute)}
+
+/* screen sleep (core/sleep.js): black over everything; the first touch only wakes it */
+#sleep{position:fixed;inset:0;z-index:100000;background:#000;opacity:0;pointer-events:none;transition:opacity .4s}
+#sleep.on{opacity:1;pointer-events:auto;transition:opacity 1.5s}

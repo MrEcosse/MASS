@@ -77,6 +77,8 @@ And everywhere:
   Assistant finishes a sync or says something was added or removed, and every hour in case it missed that. A section
   someone is using is only changed once the display has been left alone, and the shelf stays where it was. Settings >
   Sections, and the phone setup page, have **Scan for new items** to look at once.
+- **Screen sleep** (optional, on the phone page): after a while without a touch the screen goes black and, on the Pi,
+  switches off; a touch wakes it. It can stay awake while music plays, and wakes when music starts.
 - **Player switched off?** The shelves still load. The status line (bottom right) shows the player as offline, and it comes
   back by itself when Music Assistant sees the player again.
 
@@ -189,5 +191,6 @@ Tested in desktop Chromium against the mock server, which follows the message sh
 client and server (login, paged summary listings, album tracks, podcast episodes, audiobook chapters and resume,
 radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
 service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
-[Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux.
-Not yet tested: a touch panel, and a Mac.
+[Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux. On the Pi, the 2560x720 bar
+display's touch screen works with no setup (Dec 2026).
+Not yet tested: a Mac.

@@ -79,4 +79,6 @@ export const newSetupCode = () => call('pair', {});
 // the Room page: Home Assistant, through MASS's server (which keeps the token and says what may be touched)
 export const roomState = () => call('room/state');
 export const roomAct = body => call('room/act', body);
+// the screen's power, for sleep (serve.py switches it with wlopm where it can)
+export const screenPower = on => call('screen', { on });
 export const checkPin = pin => call('pin', { pin }).then(r => r.ok);

@@ -26,6 +26,7 @@ import { tierBadge } from './sources.js';
 import { SettingsPanel, showFirstRun } from '../views/settings.js';
 import { party, startParty, checkParty } from './party.js';
 import { Room } from '../views/room.js';
+import { startSleep } from './sleep.js';
 import { Jukebox } from '../views/jukebox.js';
 
 const VIEWS = { shelf: ShelfView, dial: DialView, deck: DeckView };
@@ -375,6 +376,7 @@ async function boot() {
   if (!panel) panel = new SettingsPanel(stage, $('strip'), app);
   if (!jukebox) { loadSkinCSS('jukebox'); jukebox = new Jukebox(stage, ctx); startParty(backend); }
   if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); }
+  if (!sleeping) { sleeping = true; startSleep(stage); }
   report();
   if (config.hasServer && !followT) followT = setInterval(follow, 3000);
   wasOffline = !player.online;
@@ -383,7 +385,7 @@ async function boot() {
 }
 
 /* ---------- settings ---------- */
-let panel = null, followT = 0, jukebox = null, room = null;
+let panel = null, followT = 0, jukebox = null, room = null, sleeping = false;
 const app = {
   get backend() { return backend; }, views, toast, act, touch,
   applySettings,   // after the display's own settings change
