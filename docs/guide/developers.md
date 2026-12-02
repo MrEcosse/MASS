@@ -48,6 +48,7 @@ python3 tests/e2e_library.py 8097    # new library items show up by themselves, 
 python3 tests/e2e_pause.py 8097      # a paused album stays out (even after Music Assistant stops it), a tapped track starts at once
 python3 tests/e2e_room.py 8097       # the Room page (starts serve.py and a pretend Home Assistant)
 python3 tests/e2e_radio_art.py 8097  # a radio stream's artwork for the song playing
+python3 tests/e2e_sleep.py 8097      # screen sleep and waking (starts serve.py, with a pretend wlopm)
 # party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):

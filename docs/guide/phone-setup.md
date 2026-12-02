@@ -125,12 +125,22 @@ place for the rest.
 
 ## Display
 
-<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, the jukebox, Scan for new items" width="360"></p>
+<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, screen sleep, the jukebox, Scan for new items" width="360"></p>
 
 - **Sections:** untick a section to hide its tab, say Audiobooks if you have none. (A section with nothing in it is
   hidden by itself anyway.)
 - **A browsed item goes back after:** how long an album, tape or book you only browsed stays out before it goes back
   by itself (15 seconds to 5 minutes; 30 seconds to start with). Something that is playing stays out.
+- **The screen sleeps after:** *Never* to start with, or 2 minutes to an hour without a touch. The screen fades to
+  black; a touch wakes it, and that first touch only wakes it (nothing underneath is pressed). It never sleeps during a
+  party.
+  - **Stay awake while music is playing** (ticked to start with): it only sleeps when nothing is playing, and wakes by
+    itself when music starts, say from your phone.
+  - **Switch the screen off while it sleeps, not just black** (ticked to start with): on a Raspberry Pi the screen's
+    power goes off as well, which saves power and stops any glow. This uses `wlopm`, part of Raspberry Pi OS's desktop
+    (if it is missing: `sudo apt install wlopm`). If a touch doesn't wake your screen when it is off, untick this: it
+    then only goes black. Leave Raspberry Pi OS's own *Screen Blanking* (in `raspi-config`, Display) off, so the two
+    don't fight.
 - **Show the jukebox during a party:** while Music Assistant's Party plugin runs a party, the display shows the
   [jukebox](party.md) and nothing else. Untick it to keep this display out of parties. It is also the way out if Music
   Assistant can't be reached to end the party.

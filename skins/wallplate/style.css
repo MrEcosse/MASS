@@ -7,9 +7,13 @@
 body[data-room=on] #room{display:flex}
 body[data-room=on] #letters{visibility:hidden}
 body[data-party=on] #room,body[data-party=on] #roomBtn{display:none}
-#roomBtn{position:relative;width:40px;height:40px;border-radius:20px;display:grid;place-items:center;color:var(--mute)}
-#roomBtn svg{width:22px;height:22px;fill:currentColor}
-#roomBtn.on{background:#2a241d;color:var(--ink)}
+/* the switch icon: a lozenge as big as the section tabs, and a little bigger again to the finger */
+#roomBtn{position:relative;width:64px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink);
+  border:1px solid var(--line);background:#14110e;margin-right:4px}
+#roomBtn:after{content:'';position:absolute;inset:-10px -8px}
+#roomBtn svg{width:30px;height:30px;fill:currentColor}
+#roomBtn:active{background:#201c17}
+#roomBtn.on{background:#2a241d;color:var(--ia,#f0a93e);border-color:var(--ia,#f0a93e)}
 #roomBtn[hidden]{display:none}
 
 .rm-wall{position:absolute;inset:0;z-index:-1;
