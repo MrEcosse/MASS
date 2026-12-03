@@ -1,14 +1,18 @@
 """The pictures of the settings for docs/guide/phone-setup.md: each part of the phone setup page, filled in with an
 example (a living room), and the settings on the display. Uses serve.py with tests/mock_ma.py and tests/mock_ha.py.
 Run: python3 tools/shoot_settings.py"""
-import asyncio, json, pathlib, subprocess, sys, tempfile, time, urllib.request
+import asyncio, os, json, pathlib, subprocess, sys, tempfile, time, urllib.request
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / 'docs' / 'media'
 tmp = tempfile.mkdtemp()
-(pathlib.Path(tmp) / 's.json').write_text(json.dumps({'ma': {'server': 'http://127.0.0.1:8831', 'token': 'testtoken'}, 'player': 'player1'}))
+(pathlib.Path(tmp) / 's.json').write_text(json.dumps({'ma': {'server': 'http://127.0.0.1:8831', 'token': 'testtoken'}, 'player': 'player1', 'updates': {'check': True}}))
+# a pretend newer release, for the picture of Updates
+(pathlib.Path(tmp) / 'latest.json').write_text(json.dumps({'tag_name': 'v1.1.0', 'name': 'MASS 1.1.0', 'html_url': 'https://github.com/MrEcosse/MASS/releases',
+    'body': '- Albums: a new way to browse\n- Radio: smoother tuning\n- Fixes'}))
+ENV = dict(os.environ, MASS_RELEASES_URL=(pathlib.Path(tmp) / 'latest.json').as_uri(), MASS_UPDATE_FIRST='1')
 procs = [subprocess.Popen([sys.executable, 'tests/mock_ma.py', '8831', 'players'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
          subprocess.Popen([sys.executable, 'tests/mock_ha.py', '8832'], cwd=ROOT),
-         subprocess.Popen([sys.executable, 'serve.py', '8833', '--settings', tmp + '/s.json'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
+         subprocess.Popen([sys.executable, 'serve.py', '8833', '--settings', tmp + '/s.json'], cwd=ROOT, env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
 time.sleep(2)
 B = 'http://127.0.0.1:8833'
 post = lambda u, b: json.load(urllib.request.urlopen(urllib.request.Request(B + u, data=json.dumps(b).encode(), headers={'Content-Type': 'application/json'})))
@@ -50,6 +54,7 @@ async def main():
         await shot('#room', 'room')
         await shot('#display', 'display')
         await shot('#library', 'library')
+        await shot('#updates', 'updates')
         await ph.fill('#pin', '2468'); await ph.click('#save-pin'); await ph.wait_for_timeout(1500); await ph.fill('#pin', '')
         await shot('#lock', 'pin')
         # an expired link

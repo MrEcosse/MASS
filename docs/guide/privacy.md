@@ -3,15 +3,21 @@
 # Privacy and security
 
 MASS is a web page that runs in a browser on your display. Its only server is `serve.py`, which hands MASS's own files
-to the browser on the same computer. It has no accounts, no analytics and no tracking, and it doesn't phone home.
+to the browser on the same computer. It has no accounts, no analytics and no tracking, and it doesn't phone home (unless you turn on *Check for updates*:
+see below).
 
 **What it connects to**
 - **Your Music Assistant server, and nothing else of yours.** It talks to Music Assistant over Music Assistant's
   official websocket API (the one its own web app and Home Assistant integration use), at the address in `config.js`.
   Cover art and station logos come through Music Assistant's own image proxy, so the browser doesn't fetch them from
   the internet.
-- **Nothing on the internet.** The typefaces are part of MASS (the `fonts` folder), so the page makes no requests to
-  Google Fonts or anywhere else, and it works on a display with no internet access.
+- **Nothing on the internet**, apart from updates if you turn them on. The typefaces are part of MASS (the `fonts`
+  folder), so the page makes no requests to Google Fonts or anywhere else, and it works on a display with no internet
+  access.
+- **GitHub, only with *Check for updates* on** (off to start with; on the phone page under *Updates*). Then `serve.py`
+  asks GitHub's API for MASS's latest release about once a day: a plain request for the release list, with nothing about
+  you or your music in it (GitHub sees the request come from your internet address, as for any web page). Updating,
+  only when you choose to, fetches the new version from GitHub with `git`.
 - **Home Assistant only for an IR amp or the Room page, and only if you set them up.** Otherwise MASS doesn't connect
   to Home Assistant. With an IR amp (see [Volume, mute and amplifiers](../../README.md#volume-mute-and-amplifiers)), `serve.py` on the display calls the volume up,
   volume down and mute scripts you chose, through Home Assistant's REST API. With the Room page, it reads the states of

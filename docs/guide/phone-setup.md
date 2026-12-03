@@ -6,7 +6,7 @@ MASS is set up from a phone, not on the display. A wall display has no keyboard,
 addresses are far easier to paste on a phone. The display itself only has a few quick settings, under the gear.
 
 **Contents:** [Opening the page](#opening-the-page) · [Music Assistant](#music-assistant) · [Players](#players) ·
-[Volume](#volume) · [Home Assistant](#home-assistant) · [Room page](#room-page) · [Display](#display) · [New in your library](#new-in-your-library) ·
+[Volume](#volume) · [Home Assistant](#home-assistant) · [Room page](#room-page) · [Display](#display) · [New in your library](#new-in-your-library) · [Updates](#updates) ·
 [PIN for the settings](#pin-for-the-settings) · [The settings on the display](#the-settings-on-the-display) ·
 [Where the settings are kept](#where-the-settings-are-kept)
 
@@ -160,6 +160,21 @@ place for the rest.
 
 The display finds new albums, playlists, shows, books and stations by itself whenever Music Assistant finishes a sync,
 and every hour. Added something just now? **Scan for new items now** asks it to look straight away.
+
+## Updates
+
+<p align="center"><img src="../media/phone-updates.jpg" alt="Updates: check once a day, a newer version with what's new, Update and Check now" width="360"></p>
+
+- **Check for updates once a day** (off to start with): MASS's server asks GitHub for MASS's latest release, sending
+  nothing about you or your music. A newer version then shows here, with what's new, and as a dot on the display's gear.
+- **Update to …** moves MASS to the new version and restarts it; the display starts again by itself. MASS starts the new
+  version once on its own first, and if that fails it stays as it is. If the display doesn't come back on the new
+  version within a couple of minutes, MASS goes back to the one before by itself. Your settings are kept.
+- **Go back to …** appears after an update: back to the version before.
+- **Check now** looks straight away.
+
+The same is on the display: hold the gear, *About*. Updating needs MASS to have been installed with `git` (as the
+installer does); a copy from a ZIP is updated by hand.
 
 ## PIN for the settings
 

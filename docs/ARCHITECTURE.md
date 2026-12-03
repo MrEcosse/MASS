@@ -197,7 +197,7 @@ Two stages:
 
 1. **Installer script (first).** User flashes Raspberry Pi OS with Raspberry Pi Imager (which already sets Wi-Fi, hostname and user), then runs one command. It installs the MASS files and local server as a service, sets up the Chromium kiosk to start at boot, sets the 2560x720 display mode and screen blanking, and optionally installs Sendspin. On first boot the display shows the QR-code setup.
 2. **Ready-made image (later).** Build with `rpi-image-gen`, publish through a custom Raspberry Pi Imager repository (users point Imager at our repository URL, Imager's Wi-Fi/hostname options work if the image uses cloud-init), and possibly apply for listing in Imager's community section.
-3. **Updates (agreed 3 Nov 2026, optional for users).** Needs the repo public with proper GitHub releases.
+3. **Updates (agreed 3 Nov 2026; built 3 Dec 2026 in `updates.py`, as below, for git installs: the version is `core/version.js`, releases are made with `tools/release.sh`; checking is off by default).** Needs the repo public with proper GitHub releases.
    - *Check:* `serve.py` asks GitHub for the latest release about once a day, behind a "Check for updates" setting (it is the
      one thing besides Music Assistant MASS would talk to, so the README says so). A newer one shows a dot on the gear and
      "MASS 0.6 is available" with what changed. Nothing else happens on its own.

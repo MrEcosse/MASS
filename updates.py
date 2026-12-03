@@ -119,6 +119,7 @@ class Updater:
                 self.move_to(frm)
                 self.diag([f'update: {to["version"]} did not start ({err}); staying on {frm_v}'])
                 self.save({'status': 'failed', 'from_version': frm_v, 'to_version': to['version'], 'reason': f'The new version did not start: {err}', 'at': time.time()})
+                self.busy = None
                 return f'The new version did not start, so MASS stays on {frm_v}: {err}'
             self.save({'status': 'pending', 'from': frm, 'from_version': frm_v, 'to_version': to['version'], 'at': time.time()})
             self.diag([f'update: on {to["version"]}; restarting'])

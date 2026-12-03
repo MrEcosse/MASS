@@ -51,6 +51,7 @@ python3 tests/e2e_radio_art.py 8097  # a radio stream's artwork for the song pla
 python3 tests/e2e_sleep.py 8097      # screen sleep and waking (starts serve.py, with a pretend wlopm)
 python3 tests/e2e_drag.py 8097       # long lists dragged up and down, by touch and by a touch screen that arrives as a mouse
 python3 tests/test_install.py         # pi/install.sh in a pretend Pi (stand-ins for sudo, raspi-config, udevadm...)
+python3 tests/test_update.py          # MASS's own updates with real git: update, go back, a broken release, going back by itself
 # party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):
@@ -69,3 +70,15 @@ Restart the mock between runs (it keeps its playback state).
 `python3 tools/record_docs.py` for all of them, or name some, such as `python3 tools/record_docs.py radio room`. It needs
 `playwright` and `ffmpeg`. The pictures of the settings in [the phone setup page](phone-setup.md) come from
 `python3 tools/shoot_settings.py`.
+
+## Releases and updates
+A release is a git tag `vX.Y.Z` with a GitHub release whose notes are the version's section of `CHANGELOG.md`. To make one:
+write the section (`## 1.0.0 (date)`), then on `main`, with everything committed, run `tools/release.sh 1.0.0`. It sets
+`core/version.js`, checks MASS starts (`serve.py --selftest`), commits, tags, pushes and creates the release with `gh`.
+Displays with *Check for updates* on see it within a day.
+
+How a display updates is in `updates.py`: it asks `https://api.github.com/repos/MrEcosse/MASS/releases/latest`, compares
+the tag with `core/version.js`, and on *Update* does `git fetch --tags` and moves its branch to the tag, runs the new
+version once with `--selftest`, then restarts in place (`os.execv`). The display reloads when `/api/rev` names another
+version; until the display reports in on the new version, `update.json` says *pending*, and after
+`MASS_UPDATE_CONFIRM` seconds (150) MASS goes back by itself.
