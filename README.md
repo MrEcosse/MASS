@@ -34,7 +34,7 @@ episodes of a podcast you subscribe to.
 - [Setting up Music Assistant for the first time](docs/guide/first-sync.md): the first sync, and a faster Spotify
 - [Connect to Music Assistant](#connect-to-music-assistant)
 - [The settings: the phone setup page](docs/guide/phone-setup.md), every option with pictures and examples
-- [Setup on the Pi](#setup-on-the-pi)
+- [Setting up a Raspberry Pi display](docs/guide/pi-setup.md), step by step
 
 **Good to know**
 - [Privacy and security](docs/guide/privacy.md)
@@ -152,30 +152,15 @@ repeat themselves, tick **send them a `steps` count**, and MASS sends `steps: n`
 In Music Assistant, set the player's own volume to fixed, so there is only one volume control.
 
 ## Setup on the Pi
-Use Raspberry Pi OS with the desktop (64-bit), set to log in to the desktop automatically (`sudo raspi-config`, System
-Options, Boot / Auto Login, Desktop Autologin).
-1. Copy the folder to the Pi, e.g. `~/mass` (`git clone` keeps it easy to update).
-2. Try it by hand: `python3 ~/mass/serve.py`, and in another terminal
-   `chromium --password-store=basic http://127.0.0.1:8000` (`chromium-browser` on older Raspberry Pi OS). The first
-   time, scan the QR code with your phone (see [Connect to Music Assistant](#connect-to-music-assistant)).
-   `--password-store=basic` stops Chromium asking for a keyring password, which MASS doesn't need.
-3. Start it at every boot: stop the server you started by hand (Ctrl+C), then run `~/mass/pi/install.sh` as the user the
-   desktop logs in as (not with sudo). It runs the server as a user service (restarted if it stops; log with
-   `journalctl --user -u mass`) and opens Chromium full screen when the desktop starts. Restart to see it.
-   It also makes the desktop plain black with no icons, so you see black rather than the wallpaper before MASS appears.
-   `pi/install.sh --remove` takes it out again. (that brings the normal desktop back too) After a `git pull`, restart the server with
-   `systemctl --user restart mass` and refresh the browser (F5).
+MASS is made for a Raspberry Pi 5 with a 2560x720 bar touch display, starting full screen whenever it is switched on.
+**[Setting up a Raspberry Pi display](docs/guide/pi-setup.md)** goes through it step by step: what to buy (including the
+cables: the Pi 5 needs HDMI for the picture and USB for touch), Raspberry Pi OS, downloading MASS, starting it at boot
+with `pi/install.sh`, the phone setup, screen sleep, updating, and what to do if something goes wrong.
 
-**The first minute or two.** A few seconds after MASS starts it works through the whole library quietly in the
-background: it picks each album's colours from its artwork (kept in the browser, so later starts skip this) and fits
-every spine's text. Until it has finished, jumping to a distant letter can show a spine in its plain colours for a moment.
-The Pi stays usable meanwhile.
-
-On an ordinary 16:9 screen MASS still works: the 2560x720 layout is scaled to the screen's width, with black above and
-below. A mouse works in place of touch (drag the shelf, hold the gear and radio keys with the button down).
-
-If the panel doesn't come up as 2560x720, set the mode in Raspberry Pi OS display settings, or add
-`video=HDMI-A-1:2560x720@60` to `/boot/firmware/cmdline.txt`.
+In short, for those who know their way around: Raspberry Pi OS (64-bit, with the desktop) with Desktop Autologin and
+Screen Blanking off, `git clone https://github.com/MrEcosse/MASS.git ~/mass`, then `~/mass/pi/install.sh` (not with
+sudo) and restart; scan the QR code with your phone. For the default screen sleep, `sudo apt install ddcutil`. To update:
+`cd ~/mass && git pull && systemctl --user restart mass`.
 
 ## Privacy and security
 MASS has no accounts, no analytics and no tracking, and talks only to your own Music Assistant (and Home Assistant, if you
@@ -192,5 +177,6 @@ client and server (login, paged summary listings, album tracks, podcast episodes
 radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
 service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
 [Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux. On the Pi, the 2560x720 bar
-display's touch screen works with no setup (Dec 2026).
+display's touch screen works with no setup, and better still with its mouse half switched off
+([Pi setup, step 9](docs/guide/pi-setup.md#9-a-touch-screen-that-is-also-a-mouse-optional); Dec 2026).
 Not yet tested: a Mac.

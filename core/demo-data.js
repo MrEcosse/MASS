@@ -52,13 +52,13 @@ export const DEMO_BOOKS = [["The Salt Cartographer", "Ines Marlowe"], ["A Winter
 
 // station name, logo text, colours (bg, fg, accent), genre, speech or music, frequency on the dial, preset key
 export const DEMO_RADIO = [
-  ["Radio 1", "1", "#e8403a", "#fff", "#ff8f80", "Pop & dance", "music", 88.1, 6],
-  ["Radio 2", "2", "#f08a24", "#1a1208", "#ffb24d", "Easy listening & pop", "music", 89.6, 1],
-  ["Radio 3", "3", "#c1272d", "#fff", "#ff7a80", "Classical & jazz", "music", 91.3, 3],
-  ["Radio 4", "4", "#1f6fb5", "#fff", "#6db5ff", "Talk & drama", "speech", 93.2, 2],
-  ["5 Live", "5", "#2fa8b8", "#06222a", "#6fe0ee", "News & sport", "speech", 94.9, 5],
-  ["6 Music", "6", "#3a8f5a", "#fff", "#7fe0a0", "Alternative", "music", 96.1, 4],
-  ["Asian Net", "AN", "#8a3fb8", "#fff", "#d49cff", "Asian music", "music", 97.6, 0],
+  ["Pulse FM", "Pulse", "#e8403a", "#fff", "#ff8f80", "Pop & dance", "music", 88.1, 6],
+  ["Meadow Radio", "Meadow", "#f08a24", "#1a1208", "#ffb24d", "Easy listening & pop", "music", 89.6, 1],
+  ["Concert Hall", "Hall", "#c1272d", "#fff", "#ff7a80", "Classical & jazz", "music", 91.3, 3],
+  ["Wireless Talk", "Talk", "#1f6fb5", "#fff", "#6db5ff", "Talk & drama", "speech", 93.2, 2],
+  ["Matchday Live", "Live", "#2fa8b8", "#06222a", "#6fe0ee", "News & sport", "speech", 94.9, 5],
+  ["Undercurrent", "Under", "#3a8f5a", "#fff", "#7fe0a0", "Alternative", "music", 96.1, 4],
+  ["Monsoon Radio", "Monsoon", "#8a3fb8", "#fff", "#d49cff", "Asian music", "music", 97.6, 0],
   ["Harbour FM", "Harbour", "#17506b", "#e6f6ff", "#7fd0f5", "Coastal pop", "music", 99.4, 0],
   ["Jazz Café", "Jazz", "#4a2a18", "#f6dcb8", "#e8b070", "Jazz", "music", 100.9, 7],
   ["Static Rock", "Rock", "#222222", "#f2ede5", "#ff5d3a", "Classic rock", "music", 102.7, 0],
@@ -67,6 +67,6 @@ export const DEMO_RADIO = [
   ["Old Gold 60s", "60s", "#b58a12", "#201600", "#ffd24a", "Sixties hits", "music", 107.3, 0]
 ];
 export const DEMO_SHOWS = {
-  "Radio 4": ["The Archers", "Today", "Front Row", "In Our Time", "The Shipping Forecast", "Gardeners' Question Time"],
-  "5 Live": ["Match Day Build-up", "Sports Report", "Up All Night", "Football Daily", "Breakfast"]
+  "Wireless Talk": ["The Village Green", "Dawn Chorus", "The Long Table", "Hidden Histories", "Inshore Waters", "The Allotment Hour"],
+  "Matchday Live": ["Kick-off Countdown", "Final Whistle", "Night Owls", "Terrace Talk", "First Light"]
 };
