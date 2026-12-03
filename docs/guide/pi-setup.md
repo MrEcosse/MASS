@@ -11,7 +11,7 @@ It takes about an hour, most of it waiting for downloads.
 **Contents:** [What you need](#what-you-need) · [1. Raspberry Pi OS](#1-put-raspberry-pi-os-on-the-card) ·
 [2. Connect it up](#2-connect-the-screen) · [3. First start](#3-first-start) · [4. Download MASS](#4-download-mass) ·
 [5. Try it](#5-try-it-by-hand) · [6. Start at boot](#6-start-mass-at-every-boot) · [7. Set up from your phone](#7-set-it-up-from-your-phone) ·
-[8. Screen sleep](#8-screen-sleep-optional) · [Updating](#updating-mass) · [If something goes wrong](#if-something-goes-wrong)
+[8. Screen sleep](#8-screen-sleep-optional) · [9. Touch that is also a mouse](#9-a-touch-screen-that-is-also-a-mouse-optional) · [Updating](#updating-mass) · [If something goes wrong](#if-something-goes-wrong)
 
 ---
 
@@ -79,8 +79,8 @@ The first start takes a few minutes. The desktop appears.
 3. **Check the screen:** it should be the full 2560 x 720. If it isn't, open the menu › Preferences › Screen
    Configuration and choose 2560x720, or add `video=HDMI-A-1:2560x720@60` to the end of the single line in
    `/boot/firmware/cmdline.txt` and restart.
-4. **Check the touch screen:** tap things on the desktop. (Some touch screens tell the Pi they are a mouse. That is
-   fine: MASS handles both.)
+4. **Check the touch screen:** tap things on the desktop. (Some touch screens also tell the Pi they are a mouse. MASS
+   works either way, but dragging is smoother with real touch: see [step 9](#9-a-touch-screen-that-is-also-a-mouse-optional).)
 
 ## 4. Download MASS
 
@@ -146,6 +146,30 @@ backlight to be changed: choose **Black** on the phone page instead. How dark th
 **Switched off** is also offered, but many bar displays switch their touch screen off with their power, and then a touch
 can't wake them. Try it with a keyboard to hand before relying on it.
 
+## 9. A touch screen that is also a mouse (optional)
+
+Many cheap touch panels send each touch twice: once as a real touch screen, and once pretending to be a mouse. The
+browser then often gets only the mouse, so dragging and flicking work (MASS handles that) but aren't as smooth as real
+touch. You can tell the Pi to ignore the panel's mouse half:
+
+1. List the input devices:
+   ```
+   sudo libinput list-devices | grep -E "^Device|^Kernel|^Id|^Capabilities"
+   ```
+   Look for your touch screen appearing **twice** with the same name and `Id`: once with **Capabilities: touch** and
+   once with **Capabilities: pointer**. If it appears only once, as *touch*, there's nothing to do.
+2. Note its `Id`, such as `usb:27c0:0859`: the first four characters after `usb:` are the maker (`27c0`), the next four
+   the product (`0859`).
+3. Make a rule that ignores the mouse half of that one device (put your two numbers in place of `27c0` and `0859`):
+   ```
+   echo 'ACTION=="add|change", KERNEL=="event*", ATTRS{idVendor}=="27c0", ATTRS{idProduct}=="0859", ENV{ID_INPUT_MOUSE}=="1", ENV{LIBINPUT_IGNORE_DEVICE}="1"' | sudo tee /etc/udev/rules.d/90-mass-touch.rules
+   ```
+4. Restart the Pi (`sudo reboot`) with a keyboard plugged in, just in case. The command from 9.1 should now show the
+   screen once, as *touch*. Tap MASS, and `tail -n 5 ~/mass/diag.log` should say `pointer: touch`.
+
+If touch stops working altogether, take the rule out again (with the keyboard, or over SSH):
+`sudo rm /etc/udev/rules.d/90-mass-touch.rules && sudo reboot`.
+
 ## Updating MASS
 
 ```
@@ -166,7 +190,8 @@ Then restart the Pi, or press F5 on a keyboard to reload the page.
 | `journalctl --user` says *No journal files were found* | Raspberry Pi OS keeps them in the main log: use `journalctl --user-unit=mass` instead. |
 | Something odd on the display | MASS keeps notes in `~/mass/diag.log`: `tail -n 40 ~/mass/diag.log`. Send them with any problem you report. |
 | The screen went dark and won't wake | A key press or a mouse click usually wakes it. Over SSH: `WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u) wlopm --on '*'`. Then choose *Black, backlight turned down* on the phone page. |
-| The touch screen stopped working | Unplug its USB cable and plug it in again, or restart the Pi. If it happens after screen sleep, don't use *Switched off*. |
+| The touch screen stopped working | Unplug its USB cable and plug it in again, or restart the Pi. If it happens after screen sleep, don't use *Switched off*. If it started after step 9, take that rule out. |
+| Dragging the shelf or lists feels sticky | `tail ~/mass/diag.log`: `pointer: mouse` means the browser gets the touch screen as a mouse. See step 9. |
 | The picture isn't 2560 x 720 | See step 3.3. |
 | A keyring password box at every start | Chromium was started without `--password-store=basic`: run `~/mass/pi/install.sh` again. |
 | Forgotten the MASS settings PIN | `python3 ~/mass/serve.py --reset-pin`, then `systemctl --user restart mass`. |

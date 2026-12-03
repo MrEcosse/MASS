@@ -177,5 +177,6 @@ client and server (login, paged summary listings, album tracks, podcast episodes
 radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
 service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
 [Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux. On the Pi, the 2560x720 bar
-display's touch screen works with no setup (Dec 2026).
+display's touch screen works with no setup, and better still with its mouse half switched off
+([Pi setup, step 9](docs/guide/pi-setup.md#9-a-touch-screen-that-is-also-a-mouse-optional); Dec 2026).
 Not yet tested: a Mac.
