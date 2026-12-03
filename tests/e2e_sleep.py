@@ -2,7 +2,7 @@
 while music plays and wakes when music starts. A pretend wlopm stands in for switching the screen off.
 Start the mock first (python3 tests/mock_ma.py 8097), then: python3 tests/e2e_sleep.py 8097
 (it starts serve.py on port 9331)"""
-import asyncio, json, os, pathlib, stat, subprocess, sys, tempfile, time, urllib.request
+import asyncio, json, os, pathlib, stat, struct, subprocess, sys, tempfile, time, urllib.request
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MA = 'http://127.0.0.1:' + (sys.argv[1] if len(sys.argv) > 1 else '8097')
@@ -13,7 +13,11 @@ tmp = pathlib.Path(tempfile.mkdtemp())
 # a pretend wlopm that writes down what it was asked, and a pretend Wayland desktop for it
 (tmp / 'bin').mkdir(); (tmp / 'run').mkdir(); (tmp / 'run' / 'wayland-0').write_text('')
 w = tmp / 'bin' / 'wlopm'; w.write_text(f'#!/bin/sh\necho "$WAYLAND_DISPLAY $@" >> {tmp}/wlopm.log\n'); w.chmod(w.stat().st_mode | stat.S_IEXEC)
-env = dict(os.environ, PATH=f"{tmp / 'bin'}:{os.environ['PATH']}", XDG_RUNTIME_DIR=str(tmp / 'run')); env.pop('WAYLAND_DISPLAY', None)
+# a pretend touch screen: a pipe standing in for /dev/input/event0 (kept open for writing, so it never reads as ended)
+(tmp / 'input').mkdir(); TOUCH = tmp / 'input' / 'event0'; os.mkfifo(TOUCH); touch_fd = os.open(TOUCH, os.O_RDWR)
+def finger():   # a finger on the screen: EV_KEY BTN_TOUCH 1, as an input_event
+    os.write(touch_fd, struct.pack('llHHi', 0, 0, 1, 0x14a, 1) + struct.pack('llHHi', 0, 0, 0, 0, 0))
+env = dict(os.environ, PATH=f"{tmp / 'bin'}:{os.environ['PATH']}", XDG_RUNTIME_DIR=str(tmp / 'run'), MASS_INPUT=str(tmp / 'input' / 'event*')); env.pop('WAYLAND_DISPLAY', None)
 srv = subprocess.Popen([sys.executable, str(ROOT / 'serve.py'), str(PORT), '--settings', str(tmp / 'settings.json')], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
 def wl():
@@ -44,9 +48,20 @@ async def main():
         check('untouched for the sleep time: asleep, black', await asleep() and await pg.evaluate("getComputedStyle(document.getElementById('sleep')).pointerEvents") == 'auto')
         await pg.wait_for_timeout(1800)
         check('  and the screen is switched off (wlopm, on the desktop\'s Wayland socket)', wl()[-1:] == ['wayland-0 --off *'], wl())
+        # switched off, the desktop gives a touch to no window: serve.py hears it on the touch screen itself
+        await pg.wait_for_timeout(3000)
+        check('  switched off, it waits (nothing woke it)', await asleep() and wl()[-1:] == ['wayland-0 --off *'], wl())
+        finger(); await pg.wait_for_timeout(800)
+        check('a touch on the switched-off screen, heard by serve.py: the screen comes on and the page wakes', not await asleep() and wl()[-1:] == ['wayland-0 --on *'], wl())
+        check('  and only wakes it: nothing is taken out', await pg.evaluate("MASS.views.get('albums').open") == -1)
+        # a touch that does reach the page (the screen only black, or a set-up that delivers it) wakes it too
+        await pg.wait_for_timeout(5500); check('asleep again', await asleep())
         await pg.locator('.shelf.active .book').nth(4).click(force=True); await pg.wait_for_timeout(800)
-        check('a touch wakes it', not await asleep() and wl()[-1:] == ['wayland-0 --on *'], wl())
+        check('a touch the page hears wakes it too', not await asleep() and wl()[-1:] == ['wayland-0 --on *'], wl())
         check('  and only wakes it: the album touched is not taken out', await pg.evaluate("MASS.views.get('albums').open") == -1)
+        await pg.wait_for_timeout(5500)
+        await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(600)
+        check('a key wakes it', not await asleep())
         await pg.locator('.shelf.active .book').nth(4).click(); await pg.wait_for_timeout(1200)
         check('  the next touch works as usual', await pg.evaluate("MASS.views.get('albums').open") == 4)
         await pg.evaluate("MASS.views.get('albums').closeOpen(false)")
@@ -63,6 +78,19 @@ async def main():
         check('with Switch off unticked: black, and the screen left on; and it sleeps while music plays when told to', await asleep() and len(wl()) == n, wl()[n:])
         await pg.mouse.click(1200, 300); await pg.wait_for_timeout(400)
         check('  a touch wakes it', not await asleep())
+
+        # no input device MASS can read: the screen isn't switched off (it couldn't be woken), only black
+        srv.terminate(); srv.wait()
+        env2 = dict(env, MASS_INPUT=str(tmp / 'nothing' / 'event*'))
+        s2 = subprocess.Popen([sys.executable, str(ROOT / 'serve.py'), str(PORT), '--settings', str(tmp / 'settings.json')], env=env2, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(1); post(APP + f'api/setup?k={post(APP + "api/pair", {})["code"]}', {'sleep': {'power': True, 'awakePlaying': False}})
+            await pg.goto(APP + '?sleep=3&browse=600'); await pg.wait_for_selector('.shelf.active .book'); n = len(wl())
+            await pg.wait_for_timeout(7000)
+            check('no touch screen MASS can read: asleep, black, but the screen left on', await asleep() and '--off' not in ' '.join(wl()[n:]), wl()[n:])
+            await pg.mouse.click(1200, 300); await pg.wait_for_timeout(400)
+            check('  and a touch wakes it', not await asleep())
+        finally: s2.terminate()
         check('no errors', not errs, errs)
         await b.close()
 

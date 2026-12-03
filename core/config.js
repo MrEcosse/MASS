@@ -81,4 +81,5 @@ export const roomState = () => call('room/state');
 export const roomAct = body => call('room/act', body);
 // the screen's power, for sleep (serve.py switches it with wlopm where it can)
 export const screenPower = on => call('screen', { on });
+export const screenWait = () => call('screen/wait');   // asleep: answers when a touch has woken the screen (or after 25 s)
 export const checkPin = pin => call('pin', { pin }).then(r => r.ok);
