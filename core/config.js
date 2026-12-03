@@ -74,6 +74,10 @@ export function diag(line) {
   if (!diagT) diagT = setTimeout(() => { const lines = diagQ.splice(0, 50); diagT = 0; call('diag', { lines }).catch(() => {}); }, 500);
 }
 export const settingsRev = () => call('rev').then(r => r.rev);
+export const serverRev = () => call('rev');   // {rev, version (of the server's MASS), update (a newer version, if any)}
+// MASS's own updates (updates.py): their state, and check / update / back
+export const updateStatus = () => call('update');
+export const updateAct = action => call('update', { action });
 export const reportToServer = body => config.hasServer ? call('report', body).catch(() => null) : Promise.resolve(null);
 export const newSetupCode = () => call('pair', {});
 // the Room page: Home Assistant, through MASS's server (which keeps the token and says what may be touched)

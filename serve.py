@@ -22,6 +22,9 @@ unchanged file costs a quick "not modified" reply) instead of showing a mix of n
 import argparse, base64, glob, select, shutil, subprocess, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, ssl, struct, threading, time
 import urllib.error, urllib.request
 from urllib.parse import urlsplit, parse_qs
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import updates   # MASS's own updates (updates.py)
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SECTIONS = ('albums', 'playlists', 'podcasts', 'audiobooks', 'radio')
@@ -40,6 +43,7 @@ DEFAULTS = {
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
     'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
     'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
+    'updates': {'check': False},                         # ask GitHub once a day whether there is a newer MASS (updates.py)
     # the screen sleeps after this long untouched (0 = never): black, black with the backlight down (dim), or switched off
     'sleep': {'minutes': 0, 'awakePlaying': True, 'mode': 'dim'},
     'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': '', 'inverted': []},   # the Room page's Home Assistant entities
@@ -176,6 +180,10 @@ class Store:
         if 'scanAt' in patch:   # the phone's "Scan for new items": the display looks when this changes
             try: d['scanAt'] = int(patch['scanAt'])
             except (TypeError, ValueError): return 'Bad scan time'
+        if 'updates' in patch:
+            up = patch['updates'] or {}
+            if not isinstance(up, dict): return 'Bad update settings'
+            d['updates'] = {'check': bool(up.get('check', (d.get('updates') or {}).get('check')))}
         if 'party' in patch:
             d['party'] = bool(patch['party'])
         if 'sleep' in patch:
@@ -599,7 +607,7 @@ def is_local(addr):
 # what other computers may ask for: the phone setup page and its API (the API checks the code itself)
 PUBLIC = ('/setup', '/setup/', '/setup/index.html', '/api/setup')
 # never served as files, to anyone
-PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log', 'backlight.txt')
+PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log', 'backlight.txt', 'update.json', 'update.tmp', 'update.selftest.json')
 DIAG_MAX = 256 * 1024     # diag.log is cut back to its newer half past this
 DIAG = {'path': None}      # diag.log, beside settings.json (set at start)
 
@@ -684,6 +692,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not self.local(): return self.refuse()
             err = WAKER.on() if data.get('on') else WAKER.off(data.get('mode') if data.get('mode') in ('dim', 'off') else 'off')
             return self.send_json({'ok': not err, 'error': err})
+        if path in ('/api/update', '/api/setup/update'):   # MASS's own updates: check now, update, go back (updates.py)
+            if path == '/api/update' and not self.local(): return self.refuse()
+            if path == '/api/setup/update':
+                with s.lock: ok = s.check_code(self.code_from(q))
+                if not ok: return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
+            act = data.get('action')
+            if act == 'check': err = UPDATER.check()
+            elif act == 'update': err = UPDATER.update(restart_soon)
+            elif act == 'back': err = UPDATER.back(restart_soon)
+            else: return self.send_json({'error': 'Unknown action'}, 400)
+            st = UPDATER.status()
+            return self.send_json({**st, 'error': err} if err else {**st, 'ok': True}, 200)
         if path in ('/api/amp', '/api/setup/amp'):    # these wait for Home Assistant, so not under the settings lock
             if path == '/api/amp' and not self.local(): return self.refuse()
             if path == '/api/setup/amp':
@@ -694,13 +714,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path == '/api/setup':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
                 err = s.update(data, from_phone=True)
-                return self.send_json({'error': err}, 400) if err else self.send_json(s.for_phone())
+                return self.send_json({'error': err}, 400) if err else self.send_json({**s.for_phone(), 'updateStatus': UPDATER.status()})
             if not self.local(): return self.refuse()
             if path == '/api/settings':
                 err = s.update(data, from_phone=False)
                 return self.send_json({'error': err}, 400) if err else self.send_json(s.for_display())
             if path == '/api/report':      # the display says which players there are, and whether it is connected
                 s.report = {'players': data.get('players') or [], 'status': data.get('status'), 'at': time.time()}
+                if data.get('version'): UPDATER.display_says(str(data['version']))
                 return self.send_json({'rev': s.rev})
             if path == '/api/diag':        # the display's notes on what Music Assistant told it, for working out problems
                 diag_write([str(x)[:2000] for x in (data.get('lines') or [])[:50]])
@@ -741,14 +762,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         with s.lock:
             if path == '/api/setup':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
-                return self.send_json(s.for_phone())
+                return self.send_json({**s.for_phone(), 'updateStatus': UPDATER.status()})
             if path == '/api/setup/ha':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
                 ha = dict(s.data['ha'])
             elif not self.local(): return self.refuse()
             elif path == '/api/room/state': ha, room = dict(s.data['ha']), dict(s.data.get('room') or {})
             elif path == '/api/settings': return self.send_json(s.for_display())
-            elif path == '/api/rev': return self.send_json({'rev': s.rev})
+            elif path == '/api/rev':   # (and which version the server is on: after an update, the display reloads)
+                up = UPDATER.status()
+                return self.send_json({'rev': s.rev, 'version': up['version'], 'update': up['available'] and up['latest']['version'], 'busy': up['busy']})
+            elif path == '/api/update': return self.send_json(UPDATER.status())
             else: return self.send_json({'error': 'Not found'}, 404)
         if path == '/api/room/state':
             try: return self.send_json({'ok': True, 'states': room_state(ha, room)})
@@ -762,18 +786,52 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
 
 
+UPDATER = None
+
+
+def restart_soon():
+    """Start MASS's server again in place (same process, so systemd and the port are kept), once this reply has gone."""
+    def go():
+        time.sleep(0.8)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    threading.Thread(target=go, daemon=True).start()
+
+
+def selftest(settings):
+    """serve.py --selftest: start once on a spare port, answer a request, and stop: whether this version works here."""
+    store = Store(settings)   # (only read: nothing is saved)
+    global UPDATER
+    UPDATER = updates.Updater(ROOT, pathlib.Path(settings).with_name('update.selftest.json'), lambda: False)
+    Handler.store, Handler.port = store, 0
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    for path in ('/api/rev', '/index.html', '/core/app.js'):
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}{path}', timeout=10) as r:
+            if r.status != 200: raise SystemExit(f'{path}: {r.status}')
+    server.shutdown()
+    print('MASS', UPDATER.version, 'works')
+
+
 def main():
     ap = argparse.ArgumentParser(description='MASS server')
     ap.add_argument('port', nargs='?', type=int, default=8000)
     ap.add_argument('--local-only', action='store_true', help='only this computer (no phone setup)')
     ap.add_argument('--settings', default=str(ROOT / 'settings.json'), help='where to keep the settings')
     ap.add_argument('--reset-pin', action='store_true', help='remove the settings PIN and exit')
+    ap.add_argument('--selftest', action='store_true', help='start once, answer a request, and exit (used before an update)')
     a = ap.parse_args()
+    if a.selftest: return selftest(a.settings)
     store = Store(a.settings)
     DIAG['path'] = pathlib.Path(store.path).with_name('diag.log')
     if a.reset_pin:
         store.data['pin'] = None; store.save(); print('MASS: the settings PIN has been removed.'); return
     Handler.store, Handler.port = store, a.port
+    global UPDATER
+    UPDATER = updates.Updater(ROOT, pathlib.Path(store.path).with_name('update.json'),
+                              lambda: (store.data.get('updates') or {}).get('check'), diag_write)
+    UPDATER.restart_fn = restart_soon
+    UPDATER.run()
     server = http.server.ThreadingHTTPServer(('127.0.0.1' if a.local_only else '0.0.0.0', a.port),
                                              functools.partial(Handler, directory=str(ROOT)))
     print(f'MASS: http://localhost:{a.port}/  (Ctrl+C to stop)')

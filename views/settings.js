@@ -6,7 +6,7 @@
 // Opened by holding the gear in the bottom strip; locked by an optional PIN (set on the phone).
 
 import { esc } from '../core/util.js';
-import { config, saveSettings, newSetupCode, checkPin, settingsRev } from '../core/config.js';
+import { config, saveSettings, newSetupCode, checkPin, settingsRev, updateStatus, updateAct } from '../core/config.js';
 import { setSetting } from '../core/settings.js';
 import { player } from '../core/player.js';
 import { SECTIONS } from '../sections/index.js';
@@ -89,6 +89,27 @@ export class SettingsPanel {
     const body = this.root.querySelector('.st-body');
     body.innerHTML = this['tab_' + this.tab]();
     if (this.tab === 'phone') this.loadCode();
+    if (this.tab === 'about') this.loadUpdate();
+  }
+  // MASS's own updates, on the About tab (updates.py): what's new, update on a tap, go back
+  async loadUpdate(u) {
+    const box = this.root.querySelector('.st-upd'); if (!box || !config.hasServer) { if (box) box.remove(); return; }
+    try { u = u || await updateStatus(); } catch (e) { box.innerHTML = `<p class="st-note">${esc(e.message)}</p>`; return; }
+    let h = '';
+    if (u.busy) h = `<p class="st-note big">Updating MASS… the display starts again by itself.</p>`;
+    else if (u.available) {
+      const L = u.latest;
+      h = `<h3>MASS ${esc(L.version)} is available</h3>
+        <pre class="st-notes">${esc(L.notes || '')}</pre>
+        ${u.canUpdate ? `<button class="st-btn" data-up="update">Update to ${esc(L.version)}</button>
+          <p class="st-note">It starts the new version first; if it doesn't work, MASS stays as it is, or goes back by itself.</p>`
+          : `<p class="st-note">This copy of MASS wasn't installed with git, so update it by hand (see the README).</p>`}`;
+    } else h = `<p class="st-note">${u.check ? (u.checked ? 'Up to date.' : 'Not checked yet.') : 'Checking for updates is off (turn it on in the phone setup).'}</p>`;
+    if (u.back && !u.busy) h += `<button class="st-btn quiet" data-up="back">Go back to ${esc(u.back)}</button>`;
+    if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) h += `<p class="st-note warn">${esc(u.last.reason)}</p>`;
+    if (!u.busy) h += `<button class="st-btn quiet" data-up="check">Check now</button>`;
+    if (u.error) h += `<p class="st-note warn">${esc(u.error)}</p>`;
+    box.innerHTML = h;
   }
   needsServer() {
     return `<p class="st-note big">These settings are kept by MASS's server on the Pi. Start MASS with <code>python3 serve.py</code>
@@ -163,7 +184,7 @@ export class SettingsPanel {
     ];
     return `<div class="st-aboutbox"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
       <div><h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <p class="st-note">MASS is digital produce from Beyond the Veg.</p></div></div>`;
+      <p class="st-note">MASS is digital produce from Beyond the Veg.</p></div><div class="st-upd"></div></div>`;
   }
 
   /* ---------- touches ---------- */
@@ -179,6 +200,13 @@ export class SettingsPanel {
       return;
     }
     if (t.dataset.act === 'close') return this.close();
+    if (t.dataset.up) {   // update, go back, check now
+      const box = this.root.querySelector('.st-upd');
+      if (box && t.dataset.up !== 'check') box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
+      let u; try { u = await updateAct(t.dataset.up); } catch (err) { app.toast(err.message); return this.loadUpdate(); }
+      if (u.error) app.toast(u.error);
+      return this.loadUpdate(u);
+    }
     if (t.dataset.tab) { this.tab = t.dataset.tab; return this.render(); }
     if (t.dataset.player) {
       const id = t.dataset.player;
