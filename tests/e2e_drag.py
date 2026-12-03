@@ -84,6 +84,14 @@ async def main():
               and not await pg.evaluate('MASS.player.playing'))
         await pg.locator('.dk-inlay li').nth(2).click(); await pg.wait_for_timeout(1500)
         check('  a tap on a track still plays it', await pg.evaluate('MASS.player.playing'))
+        # A-Z along a long rack of tapes
+        await pg.evaluate("(() => { const v = MASS.views.get('playlists'); const many = []; for (let k = 0; k < 8; k++) v.items.forEach(a => many.push({ ...a, key: a.key + k, title: String.fromCharCode(65 + (k * 3 + many.length) % 26) + a.title })); v.setItems(many); })()")
+        await pg.wait_for_timeout(500)
+        check('the rack has A-Z', await pg.locator('#letters .active button:not(:disabled)').count() > 10)
+        await pg.click('#letters .active button[data-l="M"]'); await pg.wait_for_timeout(1200)
+        at = await pg.evaluate("(() => { const v = MASS.views.get('playlists'), r = v.spines[v.firstOf.M].getBoundingClientRect(), rr = v.r.rack.getBoundingClientRect(); return Math.round(r.left - rr.left); })()")
+        check('  a letter slides the rack to the first tape with it, at the left end, and lights the letter', 0 <= at < 60
+              and await pg.evaluate("document.querySelector('#letters .active button.on').dataset.l") == 'M', at)
         check('no errors', not errs, errs)
         await b.close()
 

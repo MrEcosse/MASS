@@ -6,7 +6,7 @@ MASS is set up from a phone, not on the display. A wall display has no keyboard,
 addresses are far easier to paste on a phone. The display itself only has a few quick settings, under the gear.
 
 **Contents:** [Opening the page](#opening-the-page) · [Music Assistant](#music-assistant) · [Players](#players) ·
-[Volume](#volume) · [Home Assistant](#home-assistant) · [Room page](#room-page) · [Display](#display) ·
+[Volume](#volume) · [Home Assistant](#home-assistant) · [Room page](#room-page) · [Display](#display) · [New in your library](#new-in-your-library) ·
 [PIN for the settings](#pin-for-the-settings) · [The settings on the display](#the-settings-on-the-display) ·
 [Where the settings are kept](#where-the-settings-are-kept)
 
@@ -125,7 +125,7 @@ place for the rest.
 
 ## Display
 
-<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, screen sleep, the jukebox, Scan for new items" width="360"></p>
+<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, screen sleep, the jukebox" width="360"></p>
 
 - **Sections:** untick a section to hide its tab, say Audiobooks if you have none. (A section with nothing in it is
   hidden by itself anyway.)
@@ -153,8 +153,13 @@ place for the rest.
 - **Show the jukebox during a party:** while Music Assistant's Party plugin runs a party, the display shows the
   [jukebox](party.md) and nothing else. Untick it to keep this display out of parties. It is also the way out if Music
   Assistant can't be reached to end the party.
-- **Scan for new items now:** the display finds new albums, playlists, shows, books and stations by itself whenever
-  Music Assistant finishes a sync, and every hour. This asks it to look straight away.
+
+## New in your library
+
+<p align="center"><img src="../media/phone-library.jpg" alt="New in your library: Scan for new items now" width="360"></p>
+
+The display finds new albums, playlists, shows, books and stations by itself whenever Music Assistant finishes a sync,
+and every hour. Added something just now? **Scan for new items now** asks it to look straight away.
 
 ## PIN for the settings
 

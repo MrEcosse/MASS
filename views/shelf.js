@@ -34,7 +34,7 @@ export class ShelfView {
     this.section = section; this.ctx = ctx; this.skin = SKINS[section.skin];
     this.items = []; this.books = []; this.index = new Map();
     this.open = -1; this.children = []; this.el = null; this.anim = 0;
-    this.drag = null; this.suppressClick = false; this.seekT = 0;
+    this.drag = null; this.suppressClick = false; this.seekT = 0; this.stopCoast = () => false;
     this.palQueue = []; this.palBg = []; this.palActive = 0; this.activeL = '';
     this.fitNow = []; this.fitBg = []; this.fitT = 0;
 
@@ -362,11 +362,17 @@ export class ShelfView {
 
   /* ---------- opening / closing ---------- */
   scrollToX(x, ms = 950) {
-    cancelAnimationFrame(this.anim); const el = this.root;
+    cancelAnimationFrame(this.anim); this.stopCoast(); const el = this.root;
     // a long way: jump to just short of it and glide the last stretch. Gliding all the way would draw every spine
     // on the way past, which a Raspberry Pi can't do in time: the screen freezes for seconds
     const far = x - el.scrollLeft;
-    if (Math.abs(far) > GLIDE) el.scrollLeft = x - Math.sign(far) * GLIDE;
+    if (Math.abs(far) > GLIDE) {
+      // spines a long way off are left undrawn (.far) until they come near; those on the glide are needed now, or the
+      // shelf shows black for a moment until they are drawn
+      const from = Math.min(x, x - Math.sign(far) * GLIDE) - 200, to = Math.max(x, x - Math.sign(far) * GLIDE) + (el.clientWidth || 2560) + 200;
+      this.books.forEach((b, i) => { const bx = this.x[i]; if (b && bx >= from && bx <= to) b.classList.remove('far'); });
+      el.scrollLeft = x - Math.sign(far) * GLIDE;
+    }
     const sx = el.scrollLeft, t0 = performance.now();
     const step = now => { const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3);
       el.scrollLeft = sx + (x - sx) * e; if (p < 1) this.anim = requestAnimationFrame(step); };
@@ -640,6 +646,7 @@ export class ShelfView {
     addEventListener('blur', endRamp);
     el.addEventListener('contextmenu', e => { if (e.target.closest('[data-vstep]')) e.preventDefault(); });
     const fl = flick(); let stopCoast = () => false;
+    this.stopCoast = () => stopCoast();   // (a jump along the shelf stops a glide)
     el.addEventListener('pointerdown', e => {
       cancelAnimationFrame(this.anim);
       if (stopCoast()) { this.suppressClick = true; addEventListener('pointerup', () => setTimeout(() => this.suppressClick = false, 0), { once: true }); }   // stopping a glide isn't a tap

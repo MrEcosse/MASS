@@ -182,7 +182,6 @@ export class Room {
       let label = this.name(id);
       if (dim) {
         const pct = this.dragB != null && this.dragId === id ? this.dragB : on && a.brightness != null ? Math.round(a.brightness / 2.55) : 0;
-        $(slot, '.rm-lvl').setAttribute('d', pct > 0 ? arc(75, 75, 62, 135, 135 + 270 * pct / 100) : 'M0 0');
         $(slot, '.rm-knob').style.transform = `rotate(${(-135 + 270 * pct / 100).toFixed(0)}deg)`;
         if (on || this.dragId === id) label += ' · ' + pct + '%';
       }
@@ -315,7 +314,7 @@ function heatSwitch() {
 <text x="284" y="94" font-family="DM Mono" font-size="14" letter-spacing="2" fill="#5a3d14" text-anchor="middle" transform="rotate(-14 284 94)">HEAT</text></svg>`;
 }
 const toggle = () => `<div class="rm-pl" role="button"><b class="rm-scr t"></b><div class="rm-lev"></div><b class="rm-scr b"></b></div><div class="rm-eng"></div><i class="rm-lamp"></i>`;
-const dimmer = () => `<div class="rm-pl rm-dim" role="button"><b class="rm-scr t"></b><svg viewBox="0 0 150 150"><path d="${arc(75, 75, 62, 135, 405)}" fill="none" stroke="#5a3d14" stroke-opacity=".35" stroke-width="6"/><path class="rm-lvl" d="M0 0" fill="none" stroke="#ffcf6a" stroke-width="6"/></svg><div class="rm-knob"></div><b class="rm-scr b"></b></div><div class="rm-eng"></div><i class="rm-lamp"></i>`;
+const dimmer = () => `<div class="rm-pl rm-dim" role="button"><b class="rm-scr t"></b><div class="rm-knob"></div><b class="rm-scr b"></b></div><div class="rm-eng"></div><i class="rm-lamp"></i>`;
 const pushButton = id => `<div class="rm-pb" data-id="${esc(id)}" role="button"><div class="rm-pbb"></div><div><b></b><small></small></div></div>`;
 function windowHTML(curtain, canPos) {
   const inner = curtain ? '<div class="rm-cur l"></div><div class="rm-cur r"></div><div class="rm-rail"></div>' : '<div class="rm-blind"><i></i></div>';
