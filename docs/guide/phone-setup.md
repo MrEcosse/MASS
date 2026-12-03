@@ -138,8 +138,10 @@ place for the rest.
     itself when music starts, say from your phone.
   - **Switch the screen off while it sleeps, not just black** (ticked to start with): on a Raspberry Pi the screen's
     power goes off as well, which saves power and stops any glow. This uses `wlopm`, part of Raspberry Pi OS's desktop
-    (if it is missing: `sudo apt install wlopm`). If a touch doesn't wake your screen when it is off, untick this: it
-    then only goes black. Leave Raspberry Pi OS's own *Screen Blanking* (in `raspi-config`, Display) off, so the two
+    (if it is missing: `sudo apt install wlopm`). While the screen is off, MASS listens to the touch screen itself, so a
+    touch, a click or a key switches it back on; the user MASS runs as needs to be in the `input` group, as Raspberry Pi
+    OS's first user is (if not, MASS leaves the screen on and only black). If a touch still doesn't wake your screen
+    when it is off, untick this: it then only goes black. Leave Raspberry Pi OS's own *Screen Blanking* (in `raspi-config`, Display) off, so the two
     don't fight.
 - **Show the jukebox during a party:** while Music Assistant's Party plugin runs a party, the display shows the
   [jukebox](party.md) and nothing else. Untick it to keep this display out of parties. It is also the way out if Music

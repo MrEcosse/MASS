@@ -172,6 +172,10 @@ Still to do here:
   display asks `serve.py` (`POST /api/screen`, loopback only) to run `wlopm --off '*'`; the server finds the desktop's
   Wayland socket in `XDG_RUNTIME_DIR` itself, as it runs as a user service outside the desktop. The first touch is
   swallowed and only wakes it (`wlopm --on`); music starting also wakes it. `?sleep=<seconds>` for trying it out.
+  With the output powered off, labwc gives a touch to no window (found on the Pi, 3 Dec 2026: only a key woke it), so
+  `serve.py`'s `Waker` reads `/dev/input/event*` itself while the screen is off (read only, no grab; the user is in the
+  `input` group) and on the first key, touch or mouse event switches the screen on and answers the page's long poll
+  (`GET /api/screen/wait`). If no input device can be read, the screen isn't switched off at all (black only).
 - Later: a sleep *schedule* (night hours), and a settings backup/restore on the phone page.
 - **Touch sizes** (2 Dec 2026, first real touch screen): the A–Z letters are as tall as the section tabs (44 px, 30 px
   type), the Room page's switch icon is a 64x44 lozenge, and the icon buttons reach a little further than they look.

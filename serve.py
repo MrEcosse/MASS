@@ -19,7 +19,7 @@ including config.js and the settings with the Music Assistant token, is only ser
 Files are sent with Cache-Control: no-cache, so after updating MASS the browser asks for newer files (an
 unchanged file costs a quick "not modified" reply) instead of showing a mix of new and old.
 """
-import argparse, base64, glob, shutil, subprocess, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, ssl, struct, threading, time
+import argparse, base64, glob, select, shutil, subprocess, functools, hashlib, http.server, ipaddress, json, os, pathlib, re, secrets, socket, ssl, struct, threading, time
 import urllib.error, urllib.request
 from urllib.parse import urlsplit, parse_qs
 
@@ -289,6 +289,76 @@ def screen_power(on):
     return None if r.returncode == 0 else (r.stderr.decode(errors='replace').strip() or 'wlopm failed')
 
 
+class Waker:
+    """While the screen is switched off, the desktop gives a touch to no window, so the display's page never hears it.
+    So MASS's server listens to the input devices themselves (/dev/input/event*, which the Pi's user may read as a
+    member of the input group): the first touch, click or key switches the screen back on, and tells the display
+    (which is waiting on GET /api/screen/wait). It only reads: the touch still goes where it would have gone."""
+    EV = struct.Struct('llHHi')          # struct input_event: time (2 longs), type, code, value
+    WAKE_TYPES = {1, 2, 3}               # EV_KEY (a key or a finger down), EV_REL (a mouse moved), EV_ABS (a touch moved)
+    INPUT = os.environ.get('MASS_INPUT', '/dev/input/event*')   # the tests point this elsewhere
+
+    def __init__(self):
+        self.cond = threading.Condition(); self.awake = True; self.stop = None
+
+    def devices(self):
+        fds = []
+        for p in sorted(glob.glob(self.INPUT)):
+            try: fds.append(os.open(p, os.O_RDONLY | os.O_NONBLOCK))
+            except OSError: pass
+        return fds
+
+    def off(self):
+        """Switch the screen off and listen for a touch. Returns None, or why not (it then stays on)."""
+        fds = self.devices()
+        if not fds: return 'Cannot read the touch screen to wake it (the user MASS runs as needs to be in the input group)'
+        err = screen_power(False)
+        if err:
+            for fd in fds: os.close(fd)
+            return err
+        with self.cond:
+            if self.stop: self.stop.set()
+            self.awake = False; stop = self.stop = threading.Event()
+        threading.Thread(target=self.watch, args=(fds, stop), daemon=True).start()
+        return None
+
+    def watch(self, fds, stop):
+        try:
+            for fd in fds:                      # what was waiting before the screen went off doesn't count
+                try:
+                    while os.read(fd, 4096): pass
+                except OSError: pass
+            while not stop.is_set():
+                ready, _, _ = select.select(fds, [], [], 0.5)
+                for fd in ready:
+                    try: data = os.read(fd, 4096)
+                    except OSError: data = b''
+                    for i in range(0, len(data) - self.EV.size + 1, self.EV.size):
+                        if self.EV.unpack_from(data, i)[2] in self.WAKE_TYPES:
+                            self.on(); return
+        finally:
+            for fd in fds:
+                try: os.close(fd)
+                except OSError: pass
+
+    def on(self):
+        """Switch the screen on (a touch, or the display asking) and let a waiting display know."""
+        with self.cond:
+            if self.stop: self.stop.set(); self.stop = None
+            self.awake = True; self.cond.notify_all()
+        return screen_power(True)
+
+    def wait(self, timeout=25):
+        """Until the screen is woken (True), or the timeout (False)."""
+        with self.cond:
+            if self.awake: return True
+            self.cond.wait_for(lambda: self.awake, timeout)
+            return self.awake
+
+
+WAKER = Waker()
+
+
 def ha_ws(ha, commands, timeout=10):
     """Some commands over Home Assistant's websocket API, which has what its REST API doesn't (areas, and which area
     each entity is in). A minimal client: sign in, send each command, return the results in order."""
@@ -530,7 +600,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json({'ok': True})
         if path == '/api/screen':                     # the screen's power, for sleep: the display only
             if not self.local(): return self.refuse()
-            err = screen_power(bool(data.get('on')))
+            err = WAKER.on() if data.get('on') else WAKER.off()
             return self.send_json({'ok': not err, 'error': err})
         if path in ('/api/amp', '/api/setup/amp'):    # these wait for Home Assistant, so not under the settings lock
             if path == '/api/amp' and not self.local(): return self.refuse()
@@ -590,6 +660,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def api_get(self, path, q):
         s = self.store
+        if path == '/api/screen/wait':                # the display, asleep, waits here for a touch (not under the lock)
+            if not self.local(): return self.refuse()
+            return self.send_json({'awake': WAKER.wait()})
         with s.lock:
             if path == '/api/setup':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
