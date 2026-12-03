@@ -153,14 +153,17 @@ In Music Assistant, set the player's own volume to fixed, so there is only one v
 
 ## Setup on the Pi
 MASS is made for a Raspberry Pi 5 with a 2560x720 bar touch display, starting full screen whenever it is switched on.
-**[Setting up a Raspberry Pi display](docs/guide/pi-setup.md)** goes through it step by step: what to buy (including the
-cables: the Pi 5 needs HDMI for the picture and USB for touch), Raspberry Pi OS, downloading MASS, starting it at boot
-with `pi/install.sh`, the phone setup, screen sleep, updating, and what to do if something goes wrong.
+**[Setting up a Raspberry Pi display](docs/guide/pi-setup.md)** goes through it: what to buy (including the cables: the
+Pi 5 needs HDMI for the picture and USB for touch), Raspberry Pi OS, and then two lines on the Pi:
 
-In short, for those who know their way around: Raspberry Pi OS (64-bit, with the desktop) with Desktop Autologin and
-Screen Blanking off, `git clone https://github.com/MrEcosse/MASS.git ~/mass`, then `~/mass/pi/install.sh` (not with
-sudo) and restart; scan the QR code with your phone. For the default screen sleep, `sudo apt install ddcutil`. To update:
-`cd ~/mass && git pull && systemctl --user restart mass`.
+```
+git clone https://github.com/MrEcosse/MASS.git ~/mass
+~/mass/pi/install.sh
+```
+
+The installer sets the Pi up as a MASS display (logging in by itself, screen sleep, real touch for touch screens that
+also pretend to be a mouse, MASS starting full screen) and offers to restart. Then scan the QR code with your phone.
+To update: `cd ~/mass && git pull && systemctl --user restart mass`.
 
 ## Privacy and security
 MASS has no accounts, no analytics and no tracking, and talks only to your own Music Assistant (and Home Assistant, if you
@@ -177,6 +180,6 @@ client and server (login, paged summary listings, album tracks, podcast episodes
 radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
 service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
 [Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux. On the Pi, the 2560x720 bar
-display's touch screen works with no setup, and better still with its mouse half switched off
-([Pi setup, step 9](docs/guide/pi-setup.md#9-a-touch-screen-that-is-also-a-mouse-optional); Dec 2026).
+display's touch screen works, with real touch once `pi/install.sh` has switched off its mouse half (Dec 2026).
+`pi/install.sh` is tested in a pretend Pi (`tests/test_install.py`); its first run on a real Pi is still to come.
 Not yet tested: a Mac.

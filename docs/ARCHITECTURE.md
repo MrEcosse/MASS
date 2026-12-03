@@ -30,7 +30,7 @@ change to how it looks. Done so far:
 2. Skins per section (e.g. 60s car radio, 1980s hi-fi).
 3. ~~A setup screen: Music Assistant server, target player, other preferences.~~ Done (30 Oct 2026); grouping later.
 4. Optionally run a Sendspin player on the same Pi.
-5. Turning a new Pi 5 into a MASS display with as little technical skill as possible.
+5. Turning a new Pi 5 into a MASS display with as little technical skill as possible. The installer (`pi/install.sh`, 3 Dec 2026) does everything after flashing: Desktop Autologin and screen blanking off (raspi-config nonint), ddcutil + i2c-dev, the input and i2c groups, a udev rule ignoring the mouse half of touch screens that also present a mouse (found by a USB vendor:product with both ID_INPUT_TOUCHSCREEN and ID_INPUT_MOUSE), the user service, Chromium full screen and the black desktop; --dry-run, --user-only, --remove; tested by tests/test_install.py.
 6. Other screens, such as an old tablet on the wall, served by MASS's server running as a Home Assistant add-on
    (see Other screens: Serving MASS from Home Assistant).
 
