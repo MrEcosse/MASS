@@ -4,6 +4,7 @@
 #gear:after{content:"";position:absolute;inset:-6px}   /* a little more to the finger than it looks */
 #gear i{position:absolute;inset:0;border-radius:50%;border:3px solid var(--ink);clip-path:inset(0 100% 0 0);opacity:0}
 #gear.holding{color:var(--ink)}
+#gear.update:before{content:'';position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--ia,#f0a93e);box-shadow:0 0 0 2px #0b0a09}   /* a newer MASS is out */
 #gear.holding i{opacity:1;animation:gear-hold .7s linear forwards}
 @keyframes gear-hold{to{clip-path:inset(0 0 0 0)}}
 
@@ -78,3 +79,10 @@
 .st-biglogo{display:block;flex:none;width:420px;height:auto}
 .st.first .st-biglogo{width:470px;margin-right:30px}
 .st-aboutbox{display:flex;gap:80px;align-items:center}
+/* About: MASS's own updates */
+.st-upd{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.st-upd h3{font-size:24px}
+.st-notes{max-height:170px;overflow:auto;white-space:pre-wrap;font:15px/1.45 var(--mono);color:var(--mute);margin:0}
+.st-btn.quiet{border-color:#2e2822;color:var(--mute);align-self:flex-start}
+.st-upd .st-btn{align-self:flex-start}
+.st-note.warn{color:#f0a93e}

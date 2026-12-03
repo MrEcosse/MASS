@@ -9,7 +9,8 @@
 //   ?section=podcasts  start on a section (albums, podcasts, audiobooks, radio)   ?open=12  open item 12 of it
 //   older forms still work: ?podcasts&pod=3  ?audiobooks&book=3  ?radio&tune=3
 
-import { config, QP, loadSettings, reportToServer, settingsRev, saveSettings, diag } from './config.js';
+import { config, QP, loadSettings, reportToServer, serverRev, saveSettings, diag } from './config.js';
+import { VERSION } from './version.js';
 import { bus } from './bus.js';
 import { norm } from './util.js';
 import { player, attachBackend, stop, isLoaded } from './player.js';
@@ -347,7 +348,7 @@ async function boot() {
   try { await backend.connect(); }
   catch (err) {
     const why = String(err && err.message || err);
-    reportToServer({ players: [], status: { connected: false, error: why } });
+    reportToServer({ players: [], status: { connected: false, error: why }, version: VERSION });
     await endSplash();
     showMsg("Can't reach Music Assistant", why + '\n\nTrying again in a few seconds.' + (config.hasServer ? ' (Hold the gear to change the setup.)' : ''));
     if (!panel && config.hasServer) panel = new SettingsPanel(stage, $('strip'), app);
@@ -398,7 +399,7 @@ const app = {
 function report() {
   if (!backend || !config.hasServer) return;
   reportToServer({ players: (backend.players || []).map(p => ({ id: p.id, name: p.name, available: p.available, provider: p.provider })),
-    status: { connected: true, player: backend.queueId, online: player.online } });
+    status: { connected: true, player: backend.queueId, online: player.online }, version: VERSION });
 }
 bus.on('players', () => { report(); if (panel) panel.refresh(); showStatus(); if (pick.classList.contains('on')) showPicker(); });
 bus.on('online', () => report());
@@ -413,7 +414,11 @@ function applySettings() {
 }
 // settings changed from the phone: follow them (a new Music Assistant connection means starting again)
 async function follow() {
-  let rev; try { rev = await settingsRev(); } catch (e) { return; }
+  let r; try { r = await serverRev(); } catch (e) { return; }
+  // MASS itself was updated (or went back): start again on the new version's files
+  if (r.version && r.version !== VERSION) { diag(`MASS changed from ${VERSION} to ${r.version}: reloading`); location.reload(); return; }
+  const g = document.getElementById('gear'); if (g) g.classList.toggle('update', !!r.update);   // a newer MASS is out
+  const rev = r.rev;
   if (rev === config.settings.rev) return;
   const old = config.settings, oldScan = old.scanAt;
   let s; try { s = await fetch('api/settings', { cache: 'no-store' }).then(r => r.json()); } catch (e) { return; }

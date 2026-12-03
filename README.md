@@ -160,7 +160,8 @@ git clone https://github.com/MrEcosse/MASS.git ~/mass
 
 The installer sets the Pi up as a MASS display (logging in by itself, screen sleep, real touch for touch screens that
 also pretend to be a mouse, MASS starting full screen) and offers to restart. Then scan the QR code with your phone.
-To update: `cd ~/mass && git pull && systemctl --user restart mass`.
+To update: turn on *Check for updates* on the phone page, and update on a tap when a new version is out (or by hand:
+`cd ~/mass && git pull && systemctl --user restart mass`).
 
 ## Privacy and security
 MASS has no accounts, no analytics and no tracking, and talks only to your own Music Assistant (and Home Assistant, if you

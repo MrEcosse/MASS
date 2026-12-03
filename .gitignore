@@ -8,3 +8,7 @@ settings.json
 settings.tmp
 /startup.txt
 diag.log
+backlight.txt
+update.json
+update.tmp
+update.selftest.json

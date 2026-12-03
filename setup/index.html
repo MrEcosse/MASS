@@ -49,6 +49,7 @@
   .vp .try button{padding:8px 14px}
   .chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px;margin-top:10px}
   .warn{border-left:3px solid var(--acc);padding:8px 10px;background:var(--bg);border-radius:6px}
+  pre.notes{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;color:var(--mute);background:var(--bg);border-radius:6px;padding:8px 10px;max-height:220px;overflow:auto;margin:6px 0 0}
   .rl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:2px 12px}
   .rl .sw small{color:var(--mute);margin-left:8px;font-size:13px}
   h3 .lim{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
@@ -158,6 +159,13 @@
     <p class="hint">The display finds new albums, playlists, shows, books and stations by itself, whenever Music Assistant finishes a sync and once an hour. Added something just now? Ask it to look straight away.</p>
     <div class="row"><button id="scan">Scan for new items now</button><span class="saved" id="saved-scan">Asked</span></div>
   </section>
+  <section id="updates">
+    <h2>Updates</h2>
+    <label class="chk"><input type="checkbox" id="up-check"><span>Check for updates once a day</span></label>
+    <p class="hint">MASS's server asks GitHub for MASS's latest release: nothing about you or your music is sent. A newer version shows here and as a dot on the display's gear. Nothing changes until you choose to update.</p>
+    <div id="up-status"></div>
+    <div class="row"><button id="up-now" hidden>Update</button><button id="up-back" hidden>Go back</button><button id="up-ask">Check now</button><span class="saved" id="saved-up">Done</span></div>
+  </section>
   <section id="lock">
     <h2>PIN for the settings</h2>
     <p class="hint" style="margin-top:0" id="pin-state"></p>
@@ -194,7 +202,39 @@
     catch (e) { if (state) alert(e.message); }
   }
 
-  function render() {
+  function render() { renderMain(); renderUpdates(); }
+  // MASS's own updates (updates.py): the version, whether a newer one is out, update / go back / check now
+  function renderUpdates() {
+    const u = state.updateStatus; if (!u || !$('up-status')) return;
+    $('up-check').checked = !!(state.updates && state.updates.check);
+    let h = `<p>This display runs <b>MASS ${esc(u.version)}</b>.</p>`;
+    if (u.busy) h += '<p class="hint">Updating… the display starts again by itself, and this page will follow.</p>';
+    else if (u.available) h += `<p><b>MASS ${esc(u.latest.version)} is available.</b>${u.latest.url ? ` <a href="${esc(u.latest.url)}" target="_blank" rel="noopener">More about it</a>` : ''}</p>
+      <pre class="notes">${esc(u.latest.notes || '')}</pre>` + (u.canUpdate ? '<p class="hint">Updating starts the new version once first; if it doesn\'t work, MASS stays as it is, and if the display doesn\'t come back on it, MASS goes back by itself. Your settings are kept.</p>'
+        : '<p class="hint">This copy of MASS wasn\'t installed with git, so it can\'t update itself: update it by hand (see the README).</p>');
+    else if (u.checked) h += '<p class="hint">Up to date.</p>';
+    if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) h += `<p class="hint warn">${esc(u.last.reason)}</p>`;
+    if (u.error) h += `<p class="hint warn">${esc(u.error)}</p>`;
+    $('up-status').innerHTML = h;
+    $('up-now').hidden = !(u.available && u.canUpdate && !u.busy); if (u.available) $('up-now').textContent = 'Update to ' + u.latest.version;
+    $('up-back').hidden = !(u.back && !u.busy); if (u.back) $('up-back').textContent = 'Go back to ' + u.back;
+  }
+  async function updateAct(action) {
+    try {
+      const r = await fetch('/api/setup/update?k=' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) return gone(j.error);
+      state.updateStatus = j; renderUpdates();
+      if (j.error) alert(j.error); else flash('up');
+      if (action !== 'check' && !j.error) setTimeout(waitForUpdate, 4000);
+    } catch (e) { alert('That did not work'); }
+  }
+  // after Update / Go back: MASS restarts; ask again until it answers on the other version
+  async function waitForUpdate(n = 0) {
+    try { state = await api(); render(); if (!state.updateStatus.busy) return; } catch (e) { /* restarting */ }
+    if (n < 60) setTimeout(() => waitForUpdate(n + 1), 3000);
+  }
+  function renderMain() {
     if (!built) {
       $('main').innerHTML = $('t-main').innerHTML; built = true;
       $('server').value = state.ma.server || '';
@@ -227,6 +267,10 @@
       $('save-pin').onclick = () => { const p = $('pin').value.trim(); if (!/^\d{4,8}$/.test(p)) return alert('A PIN is 4 to 8 digits'); save('pin', { pin: p }).then(() => { $('pin').value = ''; }); };
       $('clear-pin').onclick = () => save('pin', { pin: '' });
       $('scan').onclick = () => save('scan', { scanAt: Date.now() });
+      $('up-check').onchange = () => save('up', { updates: { check: $('up-check').checked } });
+      $('up-now').onclick = () => { if (confirm('Update MASS now? The display starts again by itself.')) updateAct('update'); };
+      $('up-back').onclick = () => { if (confirm('Go back to the version before?')) updateAct('back'); };
+      $('up-ask').onclick = () => updateAct('check');
       $('ha-server').value = state.ha.server || '';
       $('save-ha').onclick = () => {
         const server = $('ha-server').value.trim(), token = $('ha-token').value.trim();

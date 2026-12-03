@@ -89,11 +89,13 @@ installer has already prepared the Pi for.
 
 ## Updating MASS
 
-```
-cd ~/mass && git pull && systemctl --user restart mass
-```
+Turn on **Check for updates** on the phone page (under *Updates*). When a new version of MASS is out, a dot appears on
+the display's gear, and the phone page and the display's *About* settings say what's new, with an **Update** button.
+MASS starts the new version once on its own first; if that fails it stays as it is, and if the display doesn't come
+back on the new version within a couple of minutes, MASS goes back by itself. **Go back** returns to the version before.
+Your settings are kept.
 
-Then restart the Pi, or press F5 on a keyboard to reload the page.
+By hand, instead: `cd ~/mass && git pull && systemctl --user restart mass`, then restart the Pi (or press F5).
 
 ---
 
