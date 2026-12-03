@@ -3,9 +3,9 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
-## 0.9.0 (3 Dec 2026)
+## 0.5.0 (3 Dec 2026)
 
-The version before the first public release, in use every day on a Raspberry Pi 5 with a 2560x720 bar touch display.
+The first release: a preview before MASS 1.0, in use every day on a Raspberry Pi 5 with a 2560x720 bar touch display.
 
 - **Sections:** albums as CD spines on a shelf, playlists as cassettes in an 80s tape deck, podcasts as magazines,
   audiobooks as paperbacks, and radio stations on a valve radio's dial.

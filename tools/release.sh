@@ -16,7 +16,7 @@ NOTES="$(awk -v v="$V" '$0 ~ "^## "v"( |$)" {on=1; next} on && /^## / {exit} on 
 sed -i.bak -E "s/(export const VERSION = ')[^']*'/\1$V'/" core/version.js && rm -f core/version.js.bak
 grep -q "VERSION = '$V'" core/version.js || { echo "Could not set the version in core/version.js." >&2; exit 1; }
 python3 serve.py --selftest >/dev/null || { git checkout core/version.js; echo "MASS doesn't start: no release." >&2; exit 1; }
-git commit -qam "MASS $V"
+git diff --quiet core/version.js || git commit -qam "MASS $V"
 git tag -a "v$V" -m "MASS $V"
 git push -q origin main "v$V"
 printf '%s\n' "$NOTES" | gh release create "v$V" --title "MASS $V" --notes-file -
