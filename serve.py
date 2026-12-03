@@ -40,7 +40,8 @@ DEFAULTS = {
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
     'volume': {},                                        # player id -> {'mode': 'ir', 'up', 'down', 'mute', 'steps'} (missing = Music Assistant)
     'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
-    'sleep': {'minutes': 0, 'awakePlaying': True, 'power': True},   # the screen sleeps after this long untouched (0 = never)
+    # the screen sleeps after this long untouched (0 = never): black, black with the backlight down (dim), or switched off
+    'sleep': {'minutes': 0, 'awakePlaying': True, 'mode': 'dim'},
     'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': '', 'inverted': []},   # the Room page's Home Assistant entities
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
@@ -186,8 +187,11 @@ class Store:
                 except (TypeError, ValueError): return 'Bad sleep time'
                 if not 0 <= m <= 240: return 'The sleep time should be between 0 (never) and 240 minutes'
                 out['minutes'] = m
-            for k in ('awakePlaying', 'power'):
-                if k in sl: out[k] = bool(sl[k])
+            if 'awakePlaying' in sl: out['awakePlaying'] = bool(sl['awakePlaying'])
+            if 'mode' in sl:
+                if sl['mode'] not in ('black', 'dim', 'off'): return 'Bad sleep mode'
+                out['mode'] = sl['mode']
+            out.pop('power', None)   # (before 3 Dec 2026: power on/off, now mode)
             d['sleep'] = out
         if 'ha' in patch:
             ha = patch['ha'] or {}
@@ -289,6 +293,50 @@ def screen_power(on):
     return None if r.returncode == 0 else (r.stderr.decode(errors='replace').strip() or 'wlopm failed')
 
 
+class Backlight:
+    """The screen's backlight, over HDMI (DDC/CI), with ddcutil: turned right down while the screen sleeps, and back to
+    where it was on waking. The picture (black) carries on, so the touch screen stays alive: some screens switch their
+    touch off with their power. The level it was at is kept in backlight.txt, in case MASS restarts while dimmed."""
+    def __init__(self): self.bus = None
+
+    def run(self, *args):
+        tool = shutil.which('ddcutil')
+        if not tool: raise HAError('ddcutil is not installed (sudo apt install ddcutil)')
+        if self.bus is None:   # which I2C bus the screen is on, once: much quicker than ddcutil finding it every time
+            r = subprocess.run([tool, 'detect', '--brief'], capture_output=True, text=True, timeout=20)
+            m = re.search(r'/dev/i2c-(\d+)', r.stdout)
+            if not m: raise HAError('ddcutil found no screen it can control' + (': ' + r.stderr.strip()[:200] if r.stderr.strip() else ''))
+            self.bus = m.group(1)
+        r = subprocess.run([tool, '--bus', self.bus, *args], capture_output=True, text=True, timeout=15)
+        if r.returncode: raise HAError((r.stderr or r.stdout).strip()[:300] or 'ddcutil failed')
+        return r.stdout
+
+    @staticmethod
+    def file(): return DIAG['path'].with_name('backlight.txt') if DIAG['path'] else None
+
+    def down(self):
+        try:
+            m = re.search(r'VCP 10 C (\d+) (\d+)', self.run('getvcp', '10', '--brief'))
+            if not m: return 'ddcutil could not read the brightness'
+            f = self.file()
+            if f and int(m.group(1)) > 0 and not f.exists(): f.write_text(m.group(1))
+            self.run('setvcp', '10', '0')
+            return None
+        except (HAError, OSError, subprocess.TimeoutExpired) as e: return str(e)
+
+    def up(self):
+        """Back to the level it was at, if it was turned down: (error or None, whether it was turned down)."""
+        f = self.file()
+        if not f or not f.exists(): return None, False
+        try:
+            self.run('setvcp', '10', f.read_text().strip() or '80'); f.unlink()
+            return None, True
+        except (HAError, OSError, subprocess.TimeoutExpired) as e: return str(e), True
+
+
+BACKLIGHT = Backlight()
+
+
 class Waker:
     """While the screen is switched off, the desktop gives a touch to no window, so the display's page never hears it.
     So MASS's server listens to the input devices themselves (/dev/input/event*, which the Pi's user may read as a
@@ -299,7 +347,7 @@ class Waker:
     INPUT = os.environ.get('MASS_INPUT', '/dev/input/event*')   # the tests point this elsewhere
 
     def __init__(self):
-        self.cond = threading.Condition(); self.awake = True; self.stop = None; self.names = {}
+        self.cond = threading.Condition(); self.awake = True; self.stop = None; self.names = {}; self.fresh = True
 
     def devices(self):
         fds, names, refused = [], {}, []
@@ -314,8 +362,13 @@ class Waker:
                     + (f'; could not open {", ".join(refused)}' if refused else '')])
         return fds
 
-    def off(self):
-        """Switch the screen off and listen for a touch. Returns None, or why not (it then stays on)."""
+    def off(self, mode='off'):
+        """Switch the screen off and listen for a touch; or (dim) only turn its backlight down. Returns None, or why
+        not (it then stays as it is, black)."""
+        if mode == 'dim':
+            err = BACKLIGHT.down()
+            diag_write(['screen sleep: backlight turned down' if not err else f'screen sleep: could not turn the backlight down: {err}'])
+            return err
         fds = self.devices()
         if not fds: return 'Cannot read the touch screen to wake it (the user MASS runs as needs to be in the input group)'
         err = screen_power(False)
@@ -355,9 +408,13 @@ class Waker:
         """Switch the screen on (a touch, or the display asking) and let a waiting display know."""
         with self.cond:
             if self.stop: self.stop.set(); self.stop = None
-            self.awake = True; self.cond.notify_all()
-        err = screen_power(True)
-        diag_write(['screen sleep: screen switched on' if not err else f'screen sleep: could not switch the screen on: {err}'])
+            was_off = not self.awake or self.fresh; self.awake = True; self.fresh = False; self.cond.notify_all()   # (fresh: MASS may have restarted with the screen off)
+        err, dimmed = BACKLIGHT.up()
+        if dimmed: diag_write(['screen sleep: backlight back up' if not err else f'screen sleep: could not turn the backlight back up: {err}'])
+        if was_off:
+            e2 = screen_power(True)
+            diag_write(['screen sleep: screen switched on' if not e2 else f'screen sleep: could not switch the screen on: {e2}'])
+            err = err or e2
         return err
 
     def wait(self, timeout=25):
@@ -542,7 +599,7 @@ def is_local(addr):
 # what other computers may ask for: the phone setup page and its API (the API checks the code itself)
 PUBLIC = ('/setup', '/setup/', '/setup/index.html', '/api/setup')
 # never served as files, to anyone
-PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log')
+PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log', 'backlight.txt')
 DIAG_MAX = 256 * 1024     # diag.log is cut back to its newer half past this
 DIAG = {'path': None}      # diag.log, beside settings.json (set at start)
 
@@ -625,7 +682,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_json({'ok': True})
         if path == '/api/screen':                     # the screen's power, for sleep: the display only
             if not self.local(): return self.refuse()
-            err = WAKER.on() if data.get('on') else WAKER.off()
+            err = WAKER.on() if data.get('on') else WAKER.off(data.get('mode') if data.get('mode') in ('dim', 'off') else 'off')
             return self.send_json({'ok': not err, 'error': err})
         if path in ('/api/amp', '/api/setup/amp'):    # these wait for Home Assistant, so not under the settings lock
             if path == '/api/amp' and not self.local(): return self.refuse()

@@ -136,13 +136,20 @@ place for the rest.
   party.
   - **Stay awake while music is playing** (ticked to start with): it only sleeps when nothing is playing, and wakes by
     itself when music starts, say from your phone.
-  - **Switch the screen off while it sleeps, not just black** (ticked to start with): on a Raspberry Pi the screen's
-    power goes off as well, which saves power and stops any glow. This uses `wlopm`, part of Raspberry Pi OS's desktop
-    (if it is missing: `sudo apt install wlopm`). While the screen is off, MASS listens to the touch screen itself, so a
-    touch, a click or a key switches it back on; the user MASS runs as needs to be in the `input` group, as Raspberry Pi
-    OS's first user is (if not, MASS leaves the screen on and only black). If a touch still doesn't wake your screen
-    when it is off, untick this: it then only goes black. Leave Raspberry Pi OS's own *Screen Blanking* (in `raspi-config`, Display) off, so the two
-    don't fight.
+  - **While it sleeps:**
+    - **Black, with the backlight turned down** (to start with): the picture goes black and MASS turns the screen's
+      backlight right down over HDMI, so there is little glow. The screen stays on, so a touch wakes it at once and the
+      touch screen is never lost. This needs `ddcutil` on the Pi (`sudo apt install ddcutil`) and a screen that allows
+      it (check with `ddcutil detect`: it should name the screen); otherwise it is just black. How dark the backlight goes
+      depends on the screen.
+    - **Black:** only the picture goes black.
+    - **Switched off:** the screen's power goes off (with `wlopm`), which saves the most. While it is off, MASS listens to
+      the input devices itself, so a key or a mouse click switches it back on (the user MASS runs as needs to be in the
+      `input` group, as Raspberry Pi OS's first user is). **But some screens switch their touch screen off with their
+      power**, as the first bar display MASS was tried on does: then a touch can't wake it, and touch may not come back
+      until the Pi is restarted. Try it before relying on it.
+
+    Leave Raspberry Pi OS's own *Screen Blanking* (in `raspi-config`, Display Options) off, so the two don't fight.
 - **Show the jukebox during a party:** while Music Assistant's Party plugin runs a party, the display shows the
   [jukebox](party.md) and nothing else. Untick it to keep this display out of parties. It is also the way out if Music
   Assistant can't be reached to end the party.

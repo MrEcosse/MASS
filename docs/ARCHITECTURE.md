@@ -176,6 +176,11 @@ Still to do here:
   `serve.py`'s `Waker` reads `/dev/input/event*` itself while the screen is off (read only, no grab; the user is in the
   `input` group) and on the first key, touch or mouse event switches the screen on and answers the page's long poll
   (`GET /api/screen/wait`). If no input device can be read, the screen isn't switched off at all (black only).
+- **But** (3 Dec 2026, the RTK bar display): its touch controller disappears when the screen goes into power save, and
+  didn't come back until the Pi was restarted. So the default (`settings.sleep.mode`) is now **dim**: black, with the
+  backlight turned right down over DDC/CI (`ddcutil --bus N setvcp 10 0`, the bus found once with `detect --brief`; the
+  level before is kept in `backlight.txt` and put back on waking). The picture carries on, so touch stays alive and the
+  page itself hears the waking touch. `black` and `off` (wlopm, as above) are the other modes; `off` warns on the phone.
 - Later: a sleep *schedule* (night hours), and a settings backup/restore on the phone page.
 - **Touch sizes** (2 Dec 2026, first real touch screen): the A–Z letters are as tall as the section tabs (44 px, 30 px
   type), the Room page's switch icon is a 64x44 lozenge, and the icon buttons reach a little further than they look.

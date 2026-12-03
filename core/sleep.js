@@ -1,8 +1,10 @@
 // Screen sleep: after a while without a touch the screen goes black, and (on a Pi's desktop) switches off. A touch
 // wakes it; that first touch only wakes it, so nothing is pressed by accident in the dark.
 //
-// Set on the phone (settings.sleep): minutes (0 = never), awakePlaying (stay on while music plays), power (switch the
-// screen off as well as black; serve.py does it with wlopm). ?sleep=<seconds> overrides the time, for trying it out.
+// Set on the phone (settings.sleep): minutes (0 = never), awakePlaying (stay on while music plays), and mode: black;
+// dim (black, and serve.py turns the screen's backlight right down over HDMI with ddcutil, where the screen allows it);
+// or off (serve.py switches the screen off with wlopm; not for screens that switch their touch off with it).
+// ?sleep=<seconds> overrides the time, for trying it out.
 // With the screen switched off the desktop gives a touch to no window, so this page can't hear it: serve.py listens
 // to the touch screen itself, switches the screen back on, and answers the page's GET api/screen/wait.
 // While asleep, music that starts (with awakePlaying) wakes it too, and a party never lets it sleep.
@@ -17,7 +19,8 @@ let lastTouch = Date.now(), asleep = false, el = null;
 const opts = () => {
   const s = (config.settings && config.settings.sleep) || {};
   const ms = QP.has('sleep') ? +QP.get('sleep') * 1000 : (s.minutes || 0) * 60000;
-  return { ms, awakePlaying: s.awakePlaying !== false, power: s.power !== false && config.hasServer };
+  const mode = config.hasServer ? (s.mode || 'dim') : 'black';
+  return { ms, awakePlaying: s.awakePlaying !== false, mode, server: mode !== 'black' };
 };
 
 function sleep() {
@@ -25,11 +28,13 @@ function sleep() {
   asleep = true; document.body.dataset.asleep = 'on'; el.classList.add('on');
   bus.emit('sleep', true);
   // switch it off once it has faded to black, then wait for serve.py to hear a touch
-  if (opts().power) setTimeout(async () => {
+  const { mode } = opts();
+  if (mode !== 'black') setTimeout(async () => {
     if (!asleep) return;
     try {
-      const r = await screenPower(false);
+      const r = await screenPower(false, mode);
       if (!r.ok) { diag('screen stays on while asleep: ' + r.error); return; }   // black only; a touch on the page wakes it
+      if (mode !== 'off') return;   // dimmed: the screen is still on, so a touch on the page wakes it
       while (asleep) {
         const w = await screenWait().catch(() => null);
         if (w && w.awake) { wake(true); break; }
@@ -42,7 +47,7 @@ export function wake(byServer = false) {
   lastTouch = Date.now();
   if (!asleep) return;
   asleep = false; delete document.body.dataset.asleep; el.classList.remove('on');
-  if (opts().power && !byServer) screenPower(true).catch(() => {});   // (serve.py has switched it on already when it heard the touch)
+  if (opts().server && !byServer) screenPower(true).catch(() => {});   // (serve.py has switched it on already when it heard the touch)
   bus.emit('sleep', false);
 }
 
@@ -54,7 +59,7 @@ export function startSleep(stage) {
   ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'contextmenu', 'keydown'].forEach(ev => addEventListener(ev, swallow, { capture: true, passive: false }));
   ['pointerdown', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!asleep) lastTouch = Date.now(); }, { capture: true, passive: true }));
   // the screen may have been left off (MASS restarted while asleep): on at the start
-  if (opts().power) screenPower(true).catch(() => {});
+  if (config.hasServer) screenPower(true).catch(() => {});
   let wasPlaying = player.playing;
   bus.on('player', () => {
     const o = opts();
