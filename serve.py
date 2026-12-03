@@ -299,13 +299,19 @@ class Waker:
     INPUT = os.environ.get('MASS_INPUT', '/dev/input/event*')   # the tests point this elsewhere
 
     def __init__(self):
-        self.cond = threading.Condition(); self.awake = True; self.stop = None
+        self.cond = threading.Condition(); self.awake = True; self.stop = None; self.names = {}
 
     def devices(self):
-        fds = []
+        fds, names, refused = [], {}, []
         for p in sorted(glob.glob(self.INPUT)):
-            try: fds.append(os.open(p, os.O_RDONLY | os.O_NONBLOCK))
-            except OSError: pass
+            try: fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+            except OSError as e: refused.append(f'{os.path.basename(p)} ({e.strerror})'); continue
+            fds.append(fd)
+            try: names[fd] = os.path.basename(p) + ' ' + pathlib.Path(f'/sys/class/input/{os.path.basename(p)}/device/name').read_text().strip()
+            except OSError: names[fd] = os.path.basename(p)
+        self.names = names
+        diag_write([f'screen sleep: listening to {len(fds)} input devices: {", ".join(names.values()) or "none"}'
+                    + (f'; could not open {", ".join(refused)}' if refused else '')])
         return fds
 
     def off(self):
@@ -315,7 +321,9 @@ class Waker:
         err = screen_power(False)
         if err:
             for fd in fds: os.close(fd)
+            diag_write([f'screen sleep: could not switch the screen off: {err}'])
             return err
+        diag_write(['screen sleep: screen switched off'])
         with self.cond:
             if self.stop: self.stop.set()
             self.awake = False; stop = self.stop = threading.Event()
@@ -334,7 +342,9 @@ class Waker:
                     try: data = os.read(fd, 4096)
                     except OSError: data = b''
                     for i in range(0, len(data) - self.EV.size + 1, self.EV.size):
-                        if self.EV.unpack_from(data, i)[2] in self.WAKE_TYPES:
+                        ev = self.EV.unpack_from(data, i)
+                        if ev[2] in self.WAKE_TYPES:
+                            diag_write([f'screen sleep: woken by {self.names.get(fd, fd)} (event type {ev[2]}, code {ev[3]})'])
                             self.on(); return
         finally:
             for fd in fds:
@@ -346,7 +356,9 @@ class Waker:
         with self.cond:
             if self.stop: self.stop.set(); self.stop = None
             self.awake = True; self.cond.notify_all()
-        return screen_power(True)
+        err = screen_power(True)
+        diag_write(['screen sleep: screen switched on' if not err else f'screen sleep: could not switch the screen on: {err}'])
+        return err
 
     def wait(self, timeout=25):
         """Until the screen is woken (True), or the timeout (False)."""
@@ -532,6 +544,19 @@ PUBLIC = ('/setup', '/setup/', '/setup/index.html', '/api/setup')
 # never served as files, to anyone
 PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log')
 DIAG_MAX = 256 * 1024     # diag.log is cut back to its newer half past this
+DIAG = {'path': None}      # diag.log, beside settings.json (set at start)
+
+
+def diag_write(lines):
+    """Notes for working out problems, in diag.log: the display's, and the server's own."""
+    p = DIAG['path']
+    if not p: return
+    try:
+        with open(p, 'a', encoding='utf-8') as f:
+            for x in lines: f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + str(x).replace('\n', ' ') + '\n')
+        if p.stat().st_size > DIAG_MAX:
+            keep = p.read_bytes()[-DIAG_MAX // 2:]; p.write_bytes(keep[keep.find(b'\n') + 1:])
+    except OSError: pass
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -621,14 +646,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 s.report = {'players': data.get('players') or [], 'status': data.get('status'), 'at': time.time()}
                 return self.send_json({'rev': s.rev})
             if path == '/api/diag':        # the display's notes on what Music Assistant told it, for working out problems
-                lines = [str(x)[:2000] for x in (data.get('lines') or [])[:50]]
-                p = pathlib.Path(s.path).with_name('diag.log')
-                try:
-                    with open(p, 'a', encoding='utf-8') as f:
-                        for x in lines: f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + x.replace('\n', ' ') + '\n')
-                    if p.stat().st_size > DIAG_MAX:
-                        keep = p.read_bytes()[-DIAG_MAX // 2:]; p.write_bytes(keep[keep.find(b'\n') + 1:])
-                except OSError: pass
+                diag_write([str(x)[:2000] for x in (data.get('lines') or [])[:50]])
                 return self.send_json({'ok': True})
             if path == '/api/pair':
                 c = s.new_code()
@@ -695,6 +713,7 @@ def main():
     ap.add_argument('--reset-pin', action='store_true', help='remove the settings PIN and exit')
     a = ap.parse_args()
     store = Store(a.settings)
+    DIAG['path'] = pathlib.Path(store.path).with_name('diag.log')
     if a.reset_pin:
         store.data['pin'] = None; store.save(); print('MASS: the settings PIN has been removed.'); return
     Handler.store, Handler.port = store, a.port
