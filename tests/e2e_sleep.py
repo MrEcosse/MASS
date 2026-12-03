@@ -54,6 +54,9 @@ async def main():
         finger(); await pg.wait_for_timeout(800)
         check('a touch on the switched-off screen, heard by serve.py: the screen comes on and the page wakes', not await asleep() and wl()[-1:] == ['wayland-0 --on *'], wl())
         check('  and only wakes it: nothing is taken out', await pg.evaluate("MASS.views.get('albums').open") == -1)
+        dl = (tmp / 'diag.log').read_text()
+        check('  diag.log says what happened', 'listening to 1 input devices: event0' in dl and 'screen switched off' in dl
+              and 'woken by event0 (event type 1, code 330)' in dl and 'screen switched on' in dl, dl[-600:])
         # a touch that does reach the page (the screen only black, or a set-up that delivers it) wakes it too
         await pg.wait_for_timeout(5500); check('asleep again', await asleep())
         await pg.locator('.shelf.active .book').nth(4).click(force=True); await pg.wait_for_timeout(800)
