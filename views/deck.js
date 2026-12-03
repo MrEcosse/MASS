@@ -10,6 +10,7 @@
 import { esc } from '../core/util.js';
 import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor, enqueue } from '../core/player.js';
 import { onHold, wasHeld } from './hold.js';
+import { dragScroll } from '../core/dragscroll.js';
 import { irMode, hasIrMute, step, letGo, toggleMute } from '../core/amp.js';
 import { styleItem } from './look.js';
 import { serviceOf, tierBadge } from '../core/sources.js';
@@ -472,6 +473,7 @@ export class DeckView {
       if (this.drag.moved) rack.scrollLeft = this.drag.left - dx;
     });
     addEventListener('pointerup', () => { if (this.drag) { if (this.drag.moved) { this.sup = true; setTimeout(() => this.sup = false, 0); } this.drag = null; } });
+    dragScroll(root, '.dk-inlay ol', ctx.scale);   // the inlay card's track list, dragged up and down
     rack.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); rack.scrollLeft += e.deltaY; } }, { passive: false });
   }
   key(e) {

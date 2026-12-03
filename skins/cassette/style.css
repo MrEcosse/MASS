@@ -72,7 +72,8 @@
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;padding-bottom:4px}
 .dk-inlay .side{position:absolute;right:26px;top:26px;font-family:'Permanent Marker',cursive;font-size:34px;color:#b3261e}
 .dk-inlay .who{margin-left:46px;font-size:24px;color:#555;height:30px}
-.dk-inlay ol{list-style:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:6px;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain}
+.dk-inlay ol.dragging{scroll-snap-type:none}
+.dk-inlay ol{-webkit-user-select:none;user-select:none;list-style:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin-top:6px;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain}
 .dk-inlay ol::-webkit-scrollbar{display:none}
 .dk-inlay li{font-size:28px;line-height:38px;margin-left:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .dk-inlay li em{font-style:normal;display:inline-block;width:40px;color:#6a6a6a}
