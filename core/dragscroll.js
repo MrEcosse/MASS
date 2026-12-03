@@ -7,6 +7,30 @@
 //   dragScroll(root, selector, scale): root holds the lists (matched by selector); scale() is the stage's scale.
 
 let lastDrag = 0;
+
+// A flick: how fast a drag was going as the finger let go, and the scroll carrying on from there, slowing down.
+//   const f = flick(); f.track(pos) on every move; f.coast(el, 'scrollLeft', sign, glide) on release. It returns a
+//   stop(), which says whether it was still gliding: a touch that stops a glide only stops it.
+//   glide is how long it carries on: 0.92 a short way (lists), 0.95 further (the shelves).
+export function flick() {
+  let pts = [];
+  return {
+    track(pos) { const t = performance.now(); pts.push([t, pos]); while (pts.length > 2 && t - pts[0][0] > 90) pts.shift(); },
+    coast(el, prop, sign = -1, glide = .95, max = 6) {
+      const n = pts.length, now = performance.now();
+      if (n < 2 || now - pts[n - 1][0] > 80) { pts = []; return () => false; }   // stopped before letting go: no flick
+      let v = (pts[n - 1][1] - pts[0][1]) / Math.max(1, pts[n - 1][0] - pts[0][0]); pts = [];   // px per ms
+      v = Math.max(-max, Math.min(max, v)) * sign;
+      if (Math.abs(v) < .15) return () => false;
+      let last = now, raf = 0;
+      const step = t => { const dt = Math.min(40, t - last); last = t; v *= Math.pow(glide, dt / 16);
+        const before = el[prop]; el[prop] += v * dt;
+        raf = Math.abs(v) > .02 && el[prop] !== before ? requestAnimationFrame(step) : 0; };
+      raf = requestAnimationFrame(step);
+      return () => { const was = !!raf; cancelAnimationFrame(raf); raf = 0; return was; };
+    },
+  };
+}
 export const justDragged = () => Date.now() - lastDrag < 50;
 
 export function dragScroll(root, selector, scale = () => 1) {

@@ -5,7 +5,7 @@
 import { esc, fmt, norm, lum } from '../core/util.js';
 import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor, enqueue } from '../core/player.js';
 import { onHold, wasHeld } from './hold.js';
-import { dragScroll } from '../core/dragscroll.js';
+import { dragScroll, flick } from '../core/dragscroll.js';
 import { irMode, hasIrMute, ramp, toggleMute } from '../core/amp.js';
 import { serviceOf, isOwnSource, tierBadge } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf, spineFontsReady, cachedPalette, rememberPalette, palKey } from './look.js';
@@ -639,8 +639,10 @@ export class ShelfView {
     ['pointerup', 'pointercancel', 'pointerleave', 'pointerout'].forEach(ev => el.addEventListener(ev, e => { if (ev === 'pointerup' || ev === 'pointercancel' || e.target.closest?.('[data-vstep]')) endRamp(); }));
     addEventListener('blur', endRamp);
     el.addEventListener('contextmenu', e => { if (e.target.closest('[data-vstep]')) e.preventDefault(); });
+    const fl = flick(); let stopCoast = () => false;
     el.addEventListener('pointerdown', e => {
       cancelAnimationFrame(this.anim);
+      if (stopCoast()) { this.suppressClick = true; addEventListener('pointerup', () => setTimeout(() => this.suppressClick = false, 0), { once: true }); }   // stopping a glide isn't a tap
       const sk = e.target.closest('.seek');
       if (sk && this.el && this.open === this.playIdx()) { player.seeking = true; this.seeking = true; sk.setPointerCapture(e.pointerId); seekFrom(e); return; }
       if (e.pointerType !== 'mouse' || e.target.closest('input,button,.tracks.long,.tracks.scroll')) return;
@@ -651,11 +653,14 @@ export class ShelfView {
       if (!this.drag) return;
       const dx = (e.clientX - this.drag.x) / ctx.scale();
       if (Math.abs(dx) > 6) this.drag.moved = true;
-      if (this.drag.moved) el.scrollLeft = this.drag.left - dx;
+      if (this.drag.moved) { el.scrollLeft = this.drag.left - dx; fl.track(dx); }
     });
     addEventListener('pointerup', () => {
       if (this.seeking) { this.seeking = false; player.seeking = false; const t = this.seekT; ctx.act(() => seek(t)); }
-      if (this.drag) { const m = this.drag.moved; this.drag = null; if (m) { this.suppressClick = true; setTimeout(() => this.suppressClick = false, 0); } }
+      if (this.drag) {
+        const m = this.drag.moved; this.drag = null;
+        if (m) { this.suppressClick = true; setTimeout(() => this.suppressClick = false, 0); stopCoast = fl.coast(el, 'scrollLeft', -1, .955, 8); }   // a flick glides on along the shelf
+      }
     });
     el.addEventListener('input', e => {
       if (e.target.matches('.vol input')) { e.target.style.setProperty('--v', e.target.value + '%'); setVolume(+e.target.value); }

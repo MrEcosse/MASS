@@ -10,7 +10,7 @@
 import { esc } from '../core/util.js';
 import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor, enqueue } from '../core/player.js';
 import { onHold, wasHeld } from './hold.js';
-import { dragScroll } from '../core/dragscroll.js';
+import { dragScroll, flick } from '../core/dragscroll.js';
 import { irMode, hasIrMute, step, letGo, toggleMute } from '../core/amp.js';
 import { styleItem } from './look.js';
 import { serviceOf, tierBadge } from '../core/sources.js';
@@ -465,14 +465,18 @@ export class DeckView {
     addEventListener('pointerup', unjog); addEventListener('pointercancel', unjog); addEventListener('blur', unjog);
     // the rack scrolls sideways; a mouse can drag it
     const rack = this.r.rack;
-    rack.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') this.drag = { x: e.clientX, left: rack.scrollLeft, moved: false }; });
+    const fl = flick(); let stopCoast = () => false;
+    rack.addEventListener('pointerdown', e => {
+      if (stopCoast()) { this.sup = true; addEventListener('pointerup', () => setTimeout(() => this.sup = false, 0), { once: true }); }   // stopping a glide isn't a tap
+      if (e.pointerType === 'mouse') this.drag = { x: e.clientX, left: rack.scrollLeft, moved: false };
+    });
     addEventListener('pointermove', e => {
       if (!this.drag) return;
       const dx = (e.clientX - this.drag.x) / ctx.scale();
       if (Math.abs(dx) > 6) this.drag.moved = true;
-      if (this.drag.moved) rack.scrollLeft = this.drag.left - dx;
+      if (this.drag.moved) { rack.scrollLeft = this.drag.left - dx; fl.track(dx); }
     });
-    addEventListener('pointerup', () => { if (this.drag) { if (this.drag.moved) { this.sup = true; setTimeout(() => this.sup = false, 0); } this.drag = null; } });
+    addEventListener('pointerup', () => { if (this.drag) { if (this.drag.moved) { this.sup = true; setTimeout(() => this.sup = false, 0); stopCoast = fl.coast(rack, 'scrollLeft', -1, .955, 8); } this.drag = null; } });
     dragScroll(root, '.dk-inlay ol', ctx.scale);   // the inlay card's track list, dragged up and down
     rack.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); rack.scrollLeft += e.deltaY; } }, { passive: false });
   }
