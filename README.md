@@ -178,5 +178,5 @@ radio stream titles, queue events, playback started elsewhere, shuffle, an offli
 service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
 [Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux. On the Pi, the 2560x720 bar
 display's touch screen works, with real touch once `pi/install.sh` has switched off its mouse half (Dec 2026).
-`pi/install.sh` is tested in a pretend Pi (`tests/test_install.py`); its first run on a real Pi is still to come.
+`pi/install.sh` has been run on the real Pi (Dec 2026), and is tested in a pretend Pi too (`tests/test_install.py`).
 Not yet tested: a Mac.
