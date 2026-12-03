@@ -19,7 +19,7 @@ tablet on the wall, served by MASS running as a Home Assistant add-on).
 | `views/` | How you interact: `shelf.js` (spines that open), `deck.js` (cassette deck) and `dial.js` (tuning dial), `jukebox.js` (party mode), `room.js` (the Room page), plus `look.js` (generated colours and spine styles) |
 | `skins/` | How each view looks: `cd`, `newsstand` (podcasts), `paperback`, `valve-radio`, `jukebox`, `wallplate` (the Room page), and `magazine` (the earlier podcast spines, kept as an alternative): a stylesheet and, for shelf skins, generated covers |
 | `styles/` | The stage, bottom strip and messages |
-| `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers), each also in a version for light backgrounds (`-light.svg`: dark lettering) |
+| `assets/` | The start-up animation (`startup.svg`) and the MASS logo (`mass-logo.svg`, and `mass-logo-wide.svg` for headers), each also in a version for light backgrounds (`-light.svg`: dark lettering); `mass-logo-readme.png`, the logo on a dark plate for the README (a PNG, as the GitHub app shows no SVGs) |
 | `fonts/` | The typefaces, served with MASS (from Fontsource, SIL Open Font License) |
 | `pi/` | Start at boot on a Raspberry Pi: `install.sh`, the server's service file and the full-screen Chromium script |
 | `tests/` | A mock Music Assistant server, a pretend Home Assistant, and end-to-end tests |

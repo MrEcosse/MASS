@@ -2,6 +2,7 @@
 __pycache__/
 *.png
 !docs/media/*.png
+!assets/mass-logo-readme.png
 .DS_Store
 settings.json
 settings.tmp

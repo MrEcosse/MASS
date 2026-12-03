@@ -1,9 +1,6 @@
 # MASS: Music Assistant Shelf Selector
 
-<p align="center">
-  <img src="assets/mass-logo-wide-light.svg#gh-light-mode-only" alt="MASS logo" width="421">
-  <img src="assets/mass-logo-wide.svg#gh-dark-mode-only" alt="MASS logo" width="421">
-</p>
+<p align="center"><img src="assets/mass-logo-readme.png" alt="MASS logo" width="533"></p>
 
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, built for a
 Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
