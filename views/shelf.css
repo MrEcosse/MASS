@@ -124,7 +124,9 @@
 .tracks.scroll{columns:auto;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows),34px);column-gap:44px;
   overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none;overscroll-behavior:contain;height:222px}
 /* a list that scrolls: six whole rows, and below them half of the next, fading, while there is more to see */
-.tracks.scroll,.tracks.long{scroll-snap-type:y proximity} .tracks.scroll .row,.tracks.long .row{scroll-snap-align:start}
+.tracks.scroll,.tracks.long{scroll-snap-type:y proximity;-webkit-user-select:none;user-select:none}
+.tracks.dragging{scroll-snap-type:none}   /* a list being dragged (core/dragscroll.js) */
+ .tracks.scroll .row,.tracks.long .row{scroll-snap-align:start}
 .tracks.more-below{-webkit-mask-image:linear-gradient(#000 204px,transparent);mask-image:linear-gradient(#000 204px,transparent)}
 .tracks.scroll::-webkit-scrollbar{display:none}
 .tracks.long .row{grid-template-columns:56px 1fr auto}

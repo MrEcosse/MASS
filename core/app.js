@@ -9,7 +9,7 @@
 //   ?section=podcasts  start on a section (albums, podcasts, audiobooks, radio)   ?open=12  open item 12 of it
 //   older forms still work: ?podcasts&pod=3  ?audiobooks&book=3  ?radio&tune=3
 
-import { config, QP, loadSettings, reportToServer, settingsRev, saveSettings } from './config.js';
+import { config, QP, loadSettings, reportToServer, settingsRev, saveSettings, diag } from './config.js';
 import { bus } from './bus.js';
 import { norm } from './util.js';
 import { player, attachBackend, stop, isLoaded } from './player.js';
@@ -80,6 +80,9 @@ function act(fn) { return Promise.resolve().then(fn).catch(e => toast(String(e &
 let lastActive = Date.now();
 const touch = () => { lastActive = Date.now(); };
 ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, touch, { passive: true, capture: true }));
+// which kind of pointer the screen sends (a touch screen can arrive as a mouse): once each, in diag.log
+const seenPointers = new Set();
+addEventListener('pointerdown', e => { if (!seenPointers.has(e.pointerType)) { seenPointers.add(e.pointerType); diag('pointer: ' + e.pointerType); } }, { passive: true, capture: true });
 
 // a small menu by something held down: menu(anchorElement, title, [{ label, sub, run }])
 const menuEl = document.createElement('div');

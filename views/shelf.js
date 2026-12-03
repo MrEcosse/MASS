@@ -5,6 +5,7 @@
 import { esc, fmt, norm, lum } from '../core/util.js';
 import { player, isLoaded, childElapsed, childDuration, play, jump, jumpQueue, next, prev, seek, toggle, stop, setVolume, rowsFor, enqueue } from '../core/player.js';
 import { onHold, wasHeld } from './hold.js';
+import { dragScroll } from '../core/dragscroll.js';
 import { irMode, hasIrMute, ramp, toggleMute } from '../core/amp.js';
 import { serviceOf, isOwnSource, tierBadge } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf, spineFontsReady, cachedPalette, rememberPalette, palKey } from './look.js';
@@ -660,6 +661,7 @@ export class ShelfView {
       if (e.target.matches('.vol input')) { e.target.style.setProperty('--v', e.target.value + '%'); setVolume(+e.target.value); }
     });
     el.addEventListener('touchstart', () => cancelAnimationFrame(this.anim), { passive: true });
+    dragScroll(el, '.tracks.long, .tracks.scroll', ctx.scale);   // a long track or episode list, dragged up and down
     el.addEventListener('wheel', e => {
       if (e.target.closest('.tracks.long,.tracks.scroll')) return;   // let a long list scroll itself
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); cancelAnimationFrame(this.anim); el.scrollLeft += e.deltaY; }
