@@ -49,6 +49,7 @@ async def main():
         await ph.evaluate("document.querySelectorAll('#room .rl').forEach(l => l.scrollTop = 0)")
         await shot('#room', 'room')
         await shot('#display', 'display')
+        await shot('#library', 'library')
         await ph.fill('#pin', '2468'); await ph.click('#save-pin'); await ph.wait_for_timeout(1500); await ph.fill('#pin', '')
         await shot('#lock', 'pin')
         # an expired link
