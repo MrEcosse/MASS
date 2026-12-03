@@ -77,8 +77,8 @@ And everywhere:
   Assistant finishes a sync or says something was added or removed, and every hour in case it missed that. A section
   someone is using is only changed once the display has been left alone, and the shelf stays where it was. Settings >
   Sections, and the phone setup page, have **Scan for new items** to look at once.
-- **Screen sleep** (optional, on the phone page): after a while without a touch the screen goes black and, on the Pi,
-  switches off; a touch wakes it. It can stay awake while music plays, and wakes when music starts.
+- **Screen sleep** (optional, on the phone page): after a while without a touch the screen goes black, with its
+  backlight turned down where the screen allows it; a touch wakes it. It can stay awake while music plays, and wakes when music starts.
 - **Player switched off?** The shelves still load. The status line (bottom right) shows the player as offline, and it comes
   back by itself when Music Assistant sees the player again.
 
