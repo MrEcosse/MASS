@@ -10,6 +10,7 @@ Playlists are cassettes in a rack beside a silver 80s tape deck. Tap one and it 
 - **Home-made tapes** are playlists you made: handwritten labels. **Shop-bought tapes** come from a music service, with
   printed labels and inlay cards. The colour of the case says which service it is from (light blue Music Assistant, green
   Spotify, and so on).
+- **Moving along:** drag the rack, or tap a letter in the bottom strip to slide to the tapes whose names start with it.
 - Music Assistant's own random and mix playlists show only what's playing now, not a track list, since they pick tracks as
   they go.
 

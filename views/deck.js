@@ -8,6 +8,8 @@
 // (core/sources.js). Music Assistant's own system playlists pick tracks as they play: no track list.
 
 import { esc } from '../core/util.js';
+
+const letterOf = key => { const c = (key || '#')[0].toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor, enqueue } from '../core/player.js';
 import { onHold, wasHeld } from './hold.js';
 import { dragScroll, flick } from '../core/dragscroll.js';
@@ -75,11 +77,11 @@ export class DeckView {
     this.section = section; this.ctx = ctx;
     this.items = []; this.index = new Map();
     this.open = -1; this.children = [];
-    this.angle = 0; this.level = 0; this.target = 0; this.nextTarget = 0; this.lastFrame = 0; this.raf = 0; this.drag = null; this.sup = false;
+    this.angle = 0; this.level = 0; this.target = 0; this.nextTarget = 0; this.lastFrame = 0; this.raf = 0; this.drag = null; this.sup = false; this.stopCoast = () => false;
     this.root = document.createElement('div');
     this.root.className = 'deck-view view'; this.root.setAttribute('aria-label', section.label);
     ctx.stage.insertBefore(this.root, ctx.stage.querySelector('#board'));
-    this.lettersEl = document.createElement('div');   // no A-Z for the rack
+    this.lettersEl = document.createElement('div');   // A-Z for the rack, by the tapes' names
     ctx.letters.appendChild(this.lettersEl);
     this.build();
     this.bindInput();
@@ -128,7 +130,7 @@ export class DeckView {
   /* ---------- items ---------- */
   setItems(items) {
     items.forEach(a => {
-      styleItem(a); a._sort = this.section.sort(a);
+      styleItem(a); a._sort = this.section.sort(a); a._letter = letterOf(this.section.letter(a));
       const c = serviceOf(a.source).colour; a.pal = [c[0], c[1], c[0]];   // the case's colour is the service's
     });
     items.sort((x, y) => x._sort.localeCompare(y._sort));
@@ -140,7 +142,7 @@ export class DeckView {
       <div class="j"><i></i><span>${esc(a.title)}</span><small>${esc((svc.name || 'C90').toUpperCase())}</small></div></div>`;
     }).join('');
     this.spines = [...this.r.rack.querySelectorAll('.tsp')];
-    this.fitSpines();
+    this.fitSpines(); this.buildLetters();
     this.root.querySelectorAll('.dk-empty').forEach(e => e.remove());   // set again after a library scan
     if (!items.length) this.r.rack.insertAdjacentHTML('afterend', `<div class="dk-empty">${esc(this.ctx.emptyText(this.section))}</div>`);
   }
@@ -394,8 +396,38 @@ export class DeckView {
   }
 
   /* ---------- the view in the app ---------- */
-  activate() { this.root.classList.add('active'); this.ctx.setGlow(null); this.render(); }
-  deactivate() { this.root.classList.remove('active'); }
+  activate() { this.root.classList.add('active'); this.lettersEl.classList.add('active'); this.ctx.setGlow(null); this.render(); this.updateLetter(); }
+  deactivate() { this.root.classList.remove('active'); this.lettersEl.classList.remove('active'); }
+
+  /* ---------- A-Z along the rack ---------- */
+  buildLetters() {
+    this.lettersEl.innerHTML = ''; this.firstOf = {}; this.activeL = null;
+    this.items.forEach((a, i) => { if (!(a._letter in this.firstOf)) this.firstOf[a._letter] = i; });
+    ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach(L => {
+      const btn = document.createElement('button'); btn.textContent = L; btn.dataset.l = L;
+      if (!(L in this.firstOf)) btn.disabled = true;
+      btn.addEventListener('click', () => this.rackTo(this.firstOf[L]));
+      this.lettersEl.appendChild(btn);
+    });
+    this.updateLetter();
+  }
+  // slide the rack so that tape i is at its left end
+  rackTo(i) {
+    const rack = this.r.rack, s = this.spines[i]; if (!s) return;
+    this.stopCoast(); cancelAnimationFrame(this.rackAnim);
+    const k = this.ctx.scale(), at = rack.scrollLeft + (s.getBoundingClientRect().left - rack.getBoundingClientRect().left) / k;
+    const x = Math.max(0, Math.min(at - 24, rack.scrollWidth - rack.clientWidth)), sx = rack.scrollLeft, t0 = performance.now();
+    const step = now => { const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
+      rack.scrollLeft = sx + (x - sx) * e; if (p < 1) this.rackAnim = requestAnimationFrame(step); };
+    this.rackAnim = requestAnimationFrame(step);
+  }
+  // the letter of the first tape showing at the rack's left end is lit
+  updateLetter() {
+    const rack = this.r.rack, sp = this.spines; if (!sp || !sp.length) return;
+    const edge = rack.getBoundingClientRect().left + 30 * this.ctx.scale(); let i = sp.findIndex(s => s.getBoundingClientRect().right > edge); if (i < 0) i = sp.length - 1;
+    const L = this.items[i]._letter;
+    if (L !== this.activeL) { this.activeL = L; [...this.lettersEl.children].forEach(b => b.classList.toggle('on', b.dataset.l === L)); }
+  }
   isBrowsing() { return this.open >= 0 && this.open !== this.playIdx(); }
   onPlayerChanged(prevItem) {
     const prevIdx = prevItem && this.index.has(prevItem.key) ? this.index.get(prevItem.key) : -1;
@@ -466,7 +498,9 @@ export class DeckView {
     // the rack scrolls sideways; a mouse can drag it
     const rack = this.r.rack;
     const fl = flick(); let stopCoast = () => false;
-    rack.addEventListener('pointerdown', e => {
+    this.stopCoast = () => stopCoast();   // (a letter stops a glide)
+    rack.addEventListener('scroll', () => this.updateLetter(), { passive: true });
+    rack.addEventListener('pointerdown', e => { cancelAnimationFrame(this.rackAnim);
       if (stopCoast()) { this.sup = true; addEventListener('pointerup', () => setTimeout(() => this.sup = false, 0), { once: true }); }   // stopping a glide isn't a tap
       if (e.pointerType === 'mouse') this.drag = { x: e.clientX, left: rack.scrollLeft, moved: false };
     });
