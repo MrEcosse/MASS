@@ -139,7 +139,7 @@ place for the rest.
   - **While it sleeps:**
     - **Black, with the backlight turned down** (to start with): the picture goes black and MASS turns the screen's
       backlight right down over HDMI, so there is little glow. The screen stays on, so a touch wakes it at once and the
-      touch screen is never lost. This needs `ddcutil` on the Pi (`sudo apt install ddcutil`) and a screen that allows
+      touch screen is never lost. This needs `ddcutil` on the Pi (`pi/install.sh` puts it there) and a screen that allows
       it (check with `ddcutil detect`: it should name the screen); otherwise it is just black. How dark the backlight goes
       depends on the screen.
     - **Black:** only the picture goes black.
