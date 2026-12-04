@@ -11,7 +11,7 @@
 - Going back: the version before an update is remembered, and "Go back" returns to it.
 The state of an update is kept in update.json beside the settings.
 """
-import json, os, pathlib, re, subprocess, sys, threading, time, urllib.request
+import json, os, pathlib, re, subprocess, sys, threading, time, urllib.error, urllib.request
 
 REPO = 'MrEcosse/MASS'
 RELEASES = os.environ.get('MASS_RELEASES_URL', f'https://api.github.com/repos/{REPO}/releases/latest')
@@ -64,8 +64,11 @@ class Updater:
             self.latest = {'version': tag.lstrip('v'), 'tag': tag, 'name': (j.get('name') or tag)[:120],
                            'notes': (j.get('body') or '')[:6000], 'url': j.get('html_url') or '', 'published': j.get('published_at') or ''}
             self.error = None
-        except Exception as e:   # no network, GitHub busy, no releases yet (404): try again later
-            self.error = 'Could not check for updates: ' + (str(e) or e.__class__.__name__)[:200]
+        except urllib.error.HTTPError as e:   # 404: no releases yet, or the project isn't public
+            self.error = ("GitHub has no MASS release to offer yet." if e.code == 404
+                          else f"GitHub didn't answer properly (HTTP {e.code}). MASS tries again later.")
+        except Exception as e:   # no network, GitHub busy: try again later
+            self.error = "Couldn't reach GitHub (" + (str(e) or e.__class__.__name__)[:160] + "). MASS tries again later."
         self.checked = time.time()
         return self.error
 
