@@ -41,6 +41,7 @@ episodes of a podcast you subscribe to.
 - [Privacy and security](docs/guide/privacy.md)
 - [Tested / not tested](#tested--not-tested)
 - [For developers](docs/guide/developers.md): the code, the URL options and the tests
+- [Licence and contributing](#licence-and-contributing)
 
 ## What it does
 > **The animations and pictures on these pages use MASS's demo library: made-up artists, albums, podcasts, books and
@@ -188,3 +189,25 @@ display's touch screen works, with real touch once `pi/install.sh` has switched 
 Screen sleep (dimmed, woken by touch) works on the bar display. Updating from one release to the next, and going back, has
 been tried on the real Pi (0.5.0 to 0.5.1, Dec 2026), and is tested with real git too (`tests/test_update.py`).
 Not yet tested: a Mac.
+
+## Licence and contributing
+MASS is free software: you can use it, change it and share it under the
+**[GNU Affero General Public License 3.0](LICENSE)** (or, at your option, any later version).
+Copyright (C) 2026 Beyond the Veg (MrEcosse).
+
+In short: use it at home, adapt it and pass it on as you like. If you share a changed version, or let other people use a
+changed version over a network, you must make your source code available to them under the same licence. That keeps
+MASS, and anything built from it, open.
+
+**Contributions are welcome**: ideas and problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
+pull requests. By sending a pull request you agree that your contribution is licensed under the same licence as MASS.
+
+**Not covered by the licence:** the MASS name and logo, and the Beyond the Veg name. A changed version you share should
+have a name and logo of its own, so people can tell it apart from MASS.
+
+**Included from others, under their own licences** (all of which allow this):
+- The typefaces in `fonts/`, under the SIL Open Font License 1.1 (a copy is in each font's folder).
+- `vendor/qrcode.js`, qrcode-generator by Kazuhiko Arase, under the MIT licence (in the file's header).
+
+MASS talks to Music Assistant and Home Assistant through their APIs, and contains none of their code.
+
