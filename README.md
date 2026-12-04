@@ -6,7 +6,8 @@ A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar 
 Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
-MASS is digital produce from Beyond the Veg.
+MASS is digital produce from Beyond the Veg. It is an independent project, **not affiliated with or endorsed by Music
+Assistant or Home Assistant**, and not an official Music Assistant add-on ([more](#not-affiliated)).
 
 **The shelf is the point.** MASS shows what you already have: the albums, playlists, podcasts, audiobooks and radio stations
 saved in your Music Assistant library, laid out so they are easy to browse and pick from, like a shelf at home. It is not
@@ -215,4 +216,14 @@ have a name and logo of its own, so people can tell it apart from MASS.
 - `vendor/qrcode.js`, qrcode-generator by Kazuhiko Arase, under the MIT licence (in the file's header).
 
 MASS talks to Music Assistant and Home Assistant through their APIs, and contains none of their code.
+
+### Not affiliated
+MASS is an independent project by Beyond the Veg. It is **not affiliated with, endorsed by or supported by** the Music
+Assistant project, Home Assistant, the Open Home Foundation, or Sendspin, and it is not an official Music Assistant or
+Home Assistant add-on. The name says what it works with: it is a *selector* for *Music Assistant*. Please bring
+questions and problems with MASS [here](https://github.com/MrEcosse/MASS/issues), not to the Music Assistant or Home
+Assistant teams.
+
+Music Assistant, Home Assistant, Sendspin, Raspberry Pi, and the names of music services (such as Spotify) and of any
+hardware mentioned are trademarks of their owners, used here only to say what MASS works with.
 
