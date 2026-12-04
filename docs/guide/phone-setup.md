@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · [Updates](updates.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
 
 # The settings: the phone setup page
 
@@ -174,7 +174,7 @@ and every hour. Added something just now? **Scan for new items now** asks it to 
 - **Check now** looks straight away.
 
 The same is on the display: hold the gear, *About*. Updating needs MASS to have been installed with `git` (as the
-installer does); a copy from a ZIP is updated by hand.
+installer does); a copy from a ZIP is updated by hand. More in **[Updating MASS](updates.md)**.
 
 ## PIN for the settings
 

@@ -14,9 +14,12 @@ a tool for searching, discovering or saving music. Your music service's own app,
 better. Add something to your library there and it appears on the shelf. Some things arrive by themselves, such as new
 episodes of a podcast you subscribe to.
 
-> Status (3 Nov 2026): early, but in daily use on a Raspberry Pi 5. Albums, playlists (the cassette deck), podcasts,
-> audiobooks and radio all work with a real Music Assistant server. Settings are set up from a phone (QR code) and on the
-> display, and `pi/install.sh` starts MASS full screen at boot. There is no ready-made Pi image yet.
+> **Status (Dec 2026): MASS 0.5, a public preview ahead of 1.0.** In daily use on a Raspberry Pi 5 with the 2560x720
+> bar touch display. Albums, playlists (the cassette deck), podcasts, audiobooks, radio, party mode and the Room page all
+> work with a real Music Assistant (and Home Assistant) server. `pi/install.sh` sets up a fresh Pi in two lines: full
+> screen at boot, real touch, screen sleep. Settings are made from a phone (scan the QR code), and MASS can
+> [update itself](docs/guide/updates.md) from its GitHub releases, with a way back. Still to come: a ready-made Pi image,
+> and photos and video of the real thing ([what's new in each version](CHANGELOG.md)).
 
 ## Contents
 **Using MASS**
@@ -32,6 +35,7 @@ episodes of a podcast you subscribe to.
 - [Connect to Music Assistant](#connect-to-music-assistant)
 - [The settings: the phone setup page](docs/guide/phone-setup.md), every option with pictures and examples
 - [Setting up a Raspberry Pi display](docs/guide/pi-setup.md), step by step
+- [Updating MASS](docs/guide/updates.md): checking for new versions, updating on a tap, and going back
 
 **Good to know**
 - [Privacy and security](docs/guide/privacy.md)
@@ -160,8 +164,8 @@ git clone https://github.com/MrEcosse/MASS.git ~/mass
 
 The installer sets the Pi up as a MASS display (logging in by itself, screen sleep, real touch for touch screens that
 also pretend to be a mouse, MASS starting full screen) and offers to restart. Then scan the QR code with your phone.
-To update: turn on *Check for updates* on the phone page, and update on a tap when a new version is out (or by hand:
-`cd ~/mass && git pull && systemctl --user restart mass`).
+To update: turn on *Check for updates* on the phone page, and update on a tap when a new version is out, with a way back
+if you'd rather not keep it. **[Updating MASS](docs/guide/updates.md)** has the details, and how to update by hand.
 
 ## Privacy and security
 MASS has no accounts, no analytics and no tracking, and talks only to your own Music Assistant (and Home Assistant, if you
@@ -176,8 +180,11 @@ The reasoning and the roadmap are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md
 Tested in desktop Chromium against the mock server, which follows the message shapes of the Music Assistant
 client and server (login, paged summary listings, album tracks, podcast episodes, audiobook chapters and resume,
 radio stream titles, queue events, playback started elsewhere, shuffle, an offline player, a slow streaming
-service). Albums, playlists, podcasts, audiobooks and radio are in use against a real server being served to a Pi5 (3 Nov 2026).
+service). Albums, playlists, podcasts, audiobooks, radio and the Room page are in daily use against a real Music Assistant
+and Home Assistant, on a Pi 5 (Dec 2026).
 [Trying MASS on a PC](docs/guide/try-on-a-pc.md) has been tested on Windows and Linux. On the Pi, the 2560x720 bar
 display's touch screen works, with real touch once `pi/install.sh` has switched off its mouse half (Dec 2026).
 `pi/install.sh` has been run on the real Pi (Dec 2026), and is tested in a pretend Pi too (`tests/test_install.py`).
+Screen sleep (dimmed, woken by touch) works on the bar display. Updating from one release to the next, and going back, has
+been tried on the real Pi (0.5.0 to 0.5.1, Dec 2026), and is tested with real git too (`tests/test_update.py`).
 Not yet tested: a Mac.
