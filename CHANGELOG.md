@@ -3,7 +3,7 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
-## Next (not released yet)
+## 0.5.2 (4 Dec 2026)
 
 - The Pi can play the music itself: with a sound card (a DAC HAT or USB), the installer offers to make it a Music
   Assistant player (Sendspin), and the phone page points it out to choose as This device. `pi/install.sh --player`
