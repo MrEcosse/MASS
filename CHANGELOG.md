@@ -3,6 +3,12 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## 0.5.1 (4 Dec 2026)
+
+A small release to try out updating MASS from the display.
+
+- About: a tidier Updates panel, with plainer messages when GitHub can't be reached.
+
 ## 0.5.0 (3 Dec 2026)
 
 The first release: a preview before MASS 1.0, in use every day on a Raspberry Pi 5 with a 2560x720 bar touch display.
