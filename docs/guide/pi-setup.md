@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · Pi setup · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · Pi setup · [Updates](updates.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
 
 # Setting up a Raspberry Pi display
 
@@ -90,10 +90,8 @@ installer has already prepared the Pi for.
 ## Updating MASS
 
 Turn on **Check for updates** on the phone page (under *Updates*). When a new version of MASS is out, a dot appears on
-the display's gear, and the phone page and the display's *About* settings say what's new, with an **Update** button.
-MASS starts the new version once on its own first; if that fails it stays as it is, and if the display doesn't come
-back on the new version within a couple of minutes, MASS goes back by itself. **Go back** returns to the version before.
-Your settings are kept.
+the display's gear, and the phone page and the display's *About* settings say what's new, with an **Update** button,
+and afterwards a **Go back** button. Your settings are kept. **[Updating MASS](updates.md)** goes through it all.
 
 By hand, instead: `cd ~/mass && git pull && systemctl --user restart mass`, then restart the Pi (or press F5).
 

@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / 'docs' / 'me
 tmp = tempfile.mkdtemp()
 (pathlib.Path(tmp) / 's.json').write_text(json.dumps({'ma': {'server': 'http://127.0.0.1:8831', 'token': 'testtoken'}, 'player': 'player1', 'updates': {'check': True}}))
 # a pretend newer release, for the picture of Updates
-(pathlib.Path(tmp) / 'latest.json').write_text(json.dumps({'tag_name': 'v1.1.0', 'name': 'MASS 1.1.0', 'html_url': 'https://github.com/MrEcosse/MASS/releases',
+(pathlib.Path(tmp) / 'latest.json').write_text(json.dumps({'tag_name': 'v0.6.0', 'name': 'MASS 0.6.0', 'html_url': 'https://github.com/MrEcosse/MASS/releases',
     'body': '- Albums: a new way to browse\n- Radio: smoother tuning\n- Fixes'}))
 ENV = dict(os.environ, MASS_RELEASES_URL=(pathlib.Path(tmp) / 'latest.json').as_uri(), MASS_UPDATE_FIRST='1')
 procs = [subprocess.Popen([sys.executable, 'tests/mock_ma.py', '8831', 'players'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
@@ -71,6 +71,11 @@ async def main():
         await d.screenshot(path=str(OUT / 'display-settings.jpg'), type='jpeg', quality=86)
         await d.click('[data-tab=phone]'); await d.wait_for_timeout(1500)
         await d.screenshot(path=str(OUT / 'display-phone-setup.jpg'), type='jpeg', quality=86)
+        # About: a newer version is out (the pretend 1.1.0)
+        await d.click('[data-tab=about]'); await d.wait_for_selector('.st-upd [data-up=update]'); await d.wait_for_timeout(500)
+        u = await d.locator('.st-upd').bounding_box()
+        await d.screenshot(path=str(OUT / 'display-update.jpg'), type='jpeg', quality=88,
+                           clip={'x': u['x'] - 40, 'y': u['y'] - 40, 'width': u['width'] + 80, 'height': u['height'] + 80})
         await b.close()
 try: asyncio.run(main())
 finally:
