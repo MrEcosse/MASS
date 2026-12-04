@@ -212,7 +212,7 @@
     else if (u.available) h += `<p><b>MASS ${esc(u.latest.version)} is available.</b>${u.latest.url ? ` <a href="${esc(u.latest.url)}" target="_blank" rel="noopener">More about it</a>` : ''}</p>
       <pre class="notes">${esc(u.latest.notes || '')}</pre>` + (u.canUpdate ? '<p class="hint">Updating starts the new version once first; if it doesn\'t work, MASS stays as it is, and if the display doesn\'t come back on it, MASS goes back by itself. Your settings are kept.</p>'
         : '<p class="hint">This copy of MASS wasn\'t installed with git, so it can\'t update itself: update it by hand (see the README).</p>');
-    else if (u.checked) h += '<p class="hint">Up to date.</p>';
+    else if (u.checked && !u.error) h += '<p class="hint">Up to date.</p>';
     if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) h += `<p class="hint warn">${esc(u.last.reason)}</p>`;
     if (u.error) h += `<p class="hint warn">${esc(u.error)}</p>`;
     $('up-status').innerHTML = h;
