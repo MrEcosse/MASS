@@ -81,6 +81,7 @@
     <h2>Players</h2>
     <p class="hint" style="margin-top:0">Tick the players this display may control. Choose "This device" for the player that is this display's own
       (it is then listed first, under that name).</p>
+    <p class="hint" id="player-hint"></p>
     <div id="player-list"></div>
     <div class="row"><button id="save-players">Save players</button><span class="saved" id="saved-players">Saved</span></div>
   </section>
@@ -331,13 +332,16 @@
     else if (st.connected) { el.classList.add('good'); el.textContent = `Connected · ${(rep.players || []).length} players in Music Assistant`; }
     else { el.classList.add('bad'); el.textContent = 'The display could not connect: ' + (st.error || 'unknown error'); }
     // the players (only redrawn when the list changes, so ticks in progress aren't lost)
-    const players = rep.players || [], sig = JSON.stringify(players.map(p => [p.id, p.name, p.available])) + JSON.stringify(state.players);
+    const players = rep.players || [], pi = state.piPlayer || '',
+      sig = JSON.stringify(players.map(p => [p.id, p.name, p.available])) + JSON.stringify(state.players) + pi;
     if (sig !== playersSig) {
       playersSig = sig;
-      const allowed = state.players.allowed, me = state.players.thisDevice;
+      const allowed = state.players.allowed, me = state.players.thisDevice, mine = players.find(p => pi && p.name === pi);
+      $('player-hint').innerHTML = mine && me !== mine.id
+        ? `This Pi plays music itself, as <b>${esc(pi)}</b>: choose "This device" beside it, then Save players.` : '';
       $('player-list').innerHTML = players.length ? players.map(p => `<div class="pl">
           <input type="checkbox" data-allow="${esc(p.id)}" ${!allowed || allowed.includes(p.id) ? 'checked' : ''} aria-label="Use ${esc(p.name)}">
-          <div>${esc(p.name)}<small>${esc(p.provider || '')}${p.available ? '' : ' · offline'}${state.player === p.id ? ' · in use' : ''}</small></div>
+          <div>${esc(p.name)}<small>${p === mine ? 'this Pi · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · offline'}${state.player === p.id ? ' · in use' : ''}</small></div>
           <label class="me"><input type="radio" name="me" value="${esc(p.id)}" ${me === p.id ? 'checked' : ''}>This device</label></div>`).join('')
         + `<div class="pl"><span></span><div class="hint" style="margin:0">No player is this display's own</div><label class="me"><input type="radio" name="me" value="" ${me ? '' : 'checked'}>None</label></div>`
         : '<p class="hint">The players appear here once the display has connected to Music Assistant.</p>';

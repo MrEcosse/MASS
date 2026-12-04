@@ -165,6 +165,8 @@ git clone https://github.com/MrEcosse/MASS.git ~/mass
 
 The installer sets the Pi up as a MASS display (logging in by itself, screen sleep, real touch for touch screens that
 also pretend to be a mouse, MASS starting full screen) and offers to restart. Then scan the QR code with your phone.
+With a sound card (a DAC HAT or USB), the Pi can also **play the music itself**, as a Music Assistant player: the
+installer offers it ([Music from the Pi itself](docs/guide/pi-setup.md#music-from-the-pi-itself)).
 To update: turn on *Check for updates* on the phone page, and update on a tap when a new version is out, with a way back
 if you'd rather not keep it. **[Updating MASS](docs/guide/updates.md)** has the details, and how to update by hand.
 
@@ -188,6 +190,8 @@ display's touch screen works, with real touch once `pi/install.sh` has switched 
 `pi/install.sh` has been run on the real Pi (Dec 2026), and is tested in a pretend Pi too (`tests/test_install.py`).
 Screen sleep (dimmed, woken by touch) works on the bar display. Updating from one release to the next, and going back, has
 been tried on the real Pi (0.5.0 to 0.5.1, Dec 2026), and is tested with real git too (`tests/test_update.py`).
+The Pi playing music itself through Sendspin and a Waveshare PCM5122 DAC HAT works on the real Pi (set up by hand, Dec
+2026); the installer's `--player` option, which does the same, is tested in the pretend Pi.
 Not yet tested: a Mac.
 
 ## Licence and contributing
