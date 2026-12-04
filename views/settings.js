@@ -94,22 +94,30 @@ export class SettingsPanel {
   // MASS's own updates, on the About tab (updates.py): what's new, update on a tap, go back
   async loadUpdate(u) {
     const box = this.root.querySelector('.st-upd'); if (!box || !config.hasServer) { if (box) box.remove(); return; }
-    try { u = u || await updateStatus(); } catch (e) { box.innerHTML = `<p class="st-note">${esc(e.message)}</p>`; return; }
-    let h = '';
-    if (u.busy) h = `<p class="st-note big">Updating MASS… the display starts again by itself.</p>`;
+    try { u = u || await updateStatus(); } catch (e) { box.innerHTML = `<h3>Updates</h3><p class="st-upd-state warn">${esc(e.message)}</p>`; return; }
+    const when = t => { const d = new Date(t * 1000), now = new Date();
+      const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return d.toDateString() === now.toDateString() ? `today at ${hm}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} at ${hm}`; };
+    let state, sub = '', btns = '', notes = '';
+    if (u.busy) { state = 'Updating MASS…'; sub = 'The display starts again by itself.'; }
     else if (u.available) {
       const L = u.latest;
-      h = `<h3>MASS ${esc(L.version)} is available</h3>
-        <pre class="st-notes">${esc(L.notes || '')}</pre>
-        ${u.canUpdate ? `<button class="st-btn" data-up="update">Update to ${esc(L.version)}</button>
-          <p class="st-note">It starts the new version first; if it doesn't work, MASS stays as it is, or goes back by itself.</p>`
-          : `<p class="st-note">This copy of MASS wasn't installed with git, so update it by hand (see the README).</p>`}`;
-    } else h = `<p class="st-note">${u.check ? (u.checked ? 'Up to date.' : 'Not checked yet.') : 'Checking for updates is off (turn it on in the phone setup).'}</p>`;
-    if (u.back && !u.busy) h += `<button class="st-btn quiet" data-up="back">Go back to ${esc(u.back)}</button>`;
-    if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) h += `<p class="st-note warn">${esc(u.last.reason)}</p>`;
-    if (!u.busy) h += `<button class="st-btn quiet" data-up="check">Check now</button>`;
-    if (u.error) h += `<p class="st-note warn">${esc(u.error)}</p>`;
-    box.innerHTML = h;
+      state = `MASS ${esc(L.version)} is available`;
+      notes = L.notes ? `<pre class="st-notes">${esc(L.notes)}</pre>` : '';
+      if (u.canUpdate) { btns += `<button class="st-btn" data-up="update">Update to ${esc(L.version)}</button>`;
+        sub = "It tries the new version first. If it doesn't work, MASS stays as it is or goes back by itself."; }
+      else sub = "This copy of MASS wasn't installed with git, so update it by hand (see the README).";
+    } else if (!u.check) { state = 'Checking is off'; sub = 'Turn on Check for updates in the phone setup, or check now.'; }
+    else if (u.error) state = "Couldn't check";
+    else if (u.checked) { state = 'Up to date'; sub = `Checked ${when(u.checked)}.`; }
+    else { state = 'Not checked yet'; }
+    if (!u.busy) btns += `<button class="st-btn quiet" data-up="check">Check now</button>`;
+    if (u.back && !u.busy) btns += `<button class="st-btn quiet" data-up="back">Go back to ${esc(u.back)}</button>`;
+    let warn = '';
+    if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) warn += `<p class="st-note warn">${esc(u.last.reason)}</p>`;
+    if (u.error && !u.busy) warn += `<p class="st-note warn">${esc(u.error)}</p>`;
+    box.innerHTML = `<h3>Updates</h3><p class="st-upd-state">${state}</p>${sub ? `<p class="st-note">${sub}</p>` : ''}
+      ${notes}${btns ? `<div class="st-upd-btns">${btns}</div>` : ''}${warn}`;
   }
   needsServer() {
     return `<p class="st-note big">These settings are kept by MASS's server on the Pi. Start MASS with <code>python3 serve.py</code>
@@ -183,8 +191,8 @@ export class SettingsPanel {
       ['PIN', config.hasServer ? (s && s.pinSet ? 'On (change it in the phone setup)' : 'Off (set one in the phone setup)') : '—'],
     ];
     return `<div class="st-aboutbox"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
-      <div><h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <p class="st-note">MASS is digital produce from Beyond the Veg.</p></div><div class="st-upd"></div></div>`;
+      <div class="st-aboutcols"><div><h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <p class="st-note">MASS is digital produce from Beyond the Veg.</p></div><div class="st-upd"></div></div></div>`;
   }
 
   /* ---------- touches ---------- */
