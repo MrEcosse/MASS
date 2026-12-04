@@ -190,8 +190,9 @@ display's touch screen works, with real touch once `pi/install.sh` has switched 
 `pi/install.sh` has been run on the real Pi (Dec 2026), and is tested in a pretend Pi too (`tests/test_install.py`).
 Screen sleep (dimmed, woken by touch) works on the bar display. Updating from one release to the next, and going back, has
 been tried on the real Pi (0.5.0 to 0.5.1, Dec 2026), and is tested with real git too (`tests/test_update.py`).
-The Pi playing music itself through Sendspin and a Waveshare PCM5122 DAC HAT works on the real Pi (set up by hand, Dec
-2026); the installer's `--player` option, which does the same, is tested in the pretend Pi.
+The Pi playing music itself, through Sendspin and a Waveshare PCM5122 DAC HAT, works on the real Pi, set up by the
+installer's `--player` option (Dec 2026), which is also tested in the pretend Pi. It plays smoothly, without the
+stutter an ESP32 Sendspin player had on the same network.
 Not yet tested: a Mac.
 
 ## Licence and contributing
