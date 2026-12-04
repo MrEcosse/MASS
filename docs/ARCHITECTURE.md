@@ -187,7 +187,7 @@ Still to do here:
 
 ## Sendspin player on the same Pi
 
-Built (4 Dec 2026), as an option of `pi/install.sh` (`--player`, or yes to its question; `--remove-player`).
+Built and run on the real Pi (4 Dec 2026), as an option of `pi/install.sh` (`--player`, or yes to its question; `--remove-player`).
 - **The player:** the official Python `sendspin` daemon, set up as Sendspin's own systemd installer does (same `sendspin`
   user in the `audio` group, lingering; `uv tool install --python 3.13 sendspin`; the same `sendspin.service`), but
   without its questions, which read `/dev/tty` and so can't be answered by another script. Sendspin's own upgrade
