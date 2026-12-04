@@ -4,6 +4,8 @@
 #   pi/install.sh --dry-run    say what it would do, and change nothing
 #   pi/install.sh --remove     take MASS's start-up and touch-screen rule out again
 #   pi/install.sh --user-only  only the parts that need no password (start-up, black desktop)
+#   pi/install.sh --player     also make this Pi a Music Assistant player (Sendspin) without asking; --no-player: don't ask
+#   pi/install.sh --remove-player   stop this Pi being a player again
 # Run it as the user the desktop logs in as (not with sudo). It is safe to run again, say after changing the screen.
 #
 # What it does:
@@ -12,6 +14,8 @@
 #   the user is in the input and i2c groups (screen sleep reads the touch screen, and talks to the screen over HDMI)
 #   a touch screen that also pretends to be a mouse: its mouse half is ignored, so the browser gets real touch
 #   MASS's server starts at boot (a user service), Chromium opens it full screen, and the desktop is plain black
+#   and, if you say yes (or give --player): this Pi plays music too, as a Sendspin player in Music Assistant, out of
+#   a sound card (a DAC HAT or USB) if it has one, else the screen's HDMI sound
 set -e
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"   # so systemctl --user works over SSH too
@@ -24,11 +28,20 @@ DMARK="# MASS: black desktop"
 RULE="${MASS_RULE:-/etc/udev/rules.d/90-mass-touch.rules}"     # (the tests point these elsewhere)
 MODS="${MASS_MODS:-/etc/modules-load.d/mass-i2c-dev.conf}"
 SMARK="# Written by MASS's pi/install.sh"
+# the music player (Sendspin): the same user, folders and service as Sendspin's own installer
+SS_USER=sendspin
+SS_HOME="${MASS_SS_HOME:-/home/sendspin}"
+SS_UNIT="${MASS_SS_UNIT:-/etc/systemd/system/sendspin.service}"
+ALSA_CONF="${MASS_ALSA_CONF:-/etc/alsa/conf.d/60-mass-player.conf}"
+CARDS="${MASS_CARDS:-/proc/asound/cards}"
+DRM="${MASS_DRM:-/sys/class/drm}"
+PLAYER_FILE="${MASS_PLAYER_FILE:-$DIR/pi-player.txt}"         # the player's name, so the phone page can point it out
 
-DRY=0; MODE=all
+DRY=0; MODE=all; PLAYER=ask
 for a in "$@"; do case "$a" in
   --dry-run) DRY=1 ;; --remove) MODE=remove ;; --user-only) MODE=user ;;
-  -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --player) PLAYER=yes ;; --no-player) PLAYER=no ;; --remove-player) MODE=remove-player ;;
+  -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $a (see pi/install.sh --help)" >&2; exit 1 ;;
 esac; done
 
@@ -80,6 +93,8 @@ remove() {
   if grep -qF "$SMARK" "$RULE" 2>/dev/null; then root rm -f "$RULE"; say "the touch-screen rule is gone (restart to have the mouse half back)"; fi
   if grep -qF "$SMARK" "$MODS" 2>/dev/null; then root rm -f "$MODS"; fi
   say "Left as they are: Desktop Autologin, screen blanking, ddcutil and your groups (change them in raspi-config if you like)."
+  [ -f "$SS_UNIT" ] && say "This Pi is still a music player: pi/install.sh --remove-player stops that too."
+  true
 }
 
 system_setup() {
@@ -154,6 +169,150 @@ user_setup() {
   did "MASS's server runs now and at every boot; Chromium opens it full screen when the desktop starts; the desktop is black"
 }
 
+# ---- this Pi as a music player (Sendspin) ----
+
+# the sound outputs, one "id description" a line, from the kernel's list of sound cards
+sound_cards() { sed -n 's/^ *[0-9][0-9]* \[\([^] ]*\) *\]: \(.*\)$/\1 \2/p' "$CARDS" 2>/dev/null; true; }
+
+# which output to play from: prints "alsa-device|description". A sound card that isn't HDMI (a DAC HAT, USB) first;
+# else the HDMI port the screen is on (its speakers, if it has any). Nothing if there is no sound at all.
+pick_output() {
+  local id desc hdmi=""
+  while read -r id desc; do
+    [ -n "$id" ] || continue
+    case "$id" in vc4hdmi*) [ -z "$hdmi" ] && hdmi="$id"; continue;; esac
+    echo "hw:CARD=$id,DEV=0|$id (${desc#* - })"; return
+  done <<<"$(sound_cards)"
+  [ -n "$hdmi" ] || return 0
+  # vc4hdmi0 is HDMI-A-1 (the port by the power socket), vc4hdmi1 HDMI-A-2: take the one the screen is on
+  if grep -qs '^connected' "$DRM"/card*-HDMI-A-2/status && ! grep -qs '^connected' "$DRM"/card*-HDMI-A-1/status; then hdmi=vc4hdmi1; fi
+  echo "hdmi:CARD=$hdmi,DEV=0|the screen's HDMI sound ($hdmi)"
+}
+
+ask() {   # ask "question" default(Y|N): yes or no, from the keyboard; the default if there's no keyboard
+  local q="$1" d="$2" ans
+  if [ ! -t 0 ]; then [ "$d" = Y ]; return; fi
+  if [ "$d" = Y ]; then read -r -p "  $q [Y/n] " ans; [[ ! "$ans" =~ ^[nN] ]]
+  else read -r -p "  $q [y/N] " ans; [[ "$ans" =~ ^[yY] ]]; fi
+}
+
+ss() { root -u "$SS_USER" "$@"; }   # a command as the player's own user
+
+player_setup() {
+  [ $PLAYER = no ] && return 0
+  echo "Music on this Pi:"
+  local out dev label had=0
+  out="$(pick_output)"
+  if [ -z "$out" ]; then say "no sound output found (fit a DAC HAT or plug in a USB one, then run again with --player)"; return 0; fi
+  dev="${out%%|*}"; label="${out#*|}"
+  [ -f "$SS_UNIT" ] && had=1
+  if [ $PLAYER = ask ]; then
+    if [ ! -t 0 ] && [ $had = 0 ]; then say "to play music through this Pi too, run: pi/install.sh --player"; return 0; fi
+    local def=Y; case "$dev" in hdmi:*) [ $had = 0 ] && def=N;; esac
+    if [ $had = 1 ]; then ask "Keep playing music through this Pi, out of $label?" Y || { say "left as it is (pi/install.sh --remove-player stops it)"; return 0; }
+    else ask "Play music through this Pi as well, out of $label? (a Music Assistant player)" $def || { say "not now (pi/install.sh --player any time)"; return 0; }; fi
+  fi
+
+  # the name in Music Assistant: the one it has, else asked, else "MASS <host>"
+  local cfg="$SS_HOME/.config/sendspin/settings-daemon.json" name old
+  old="$(sudo -n cat "$cfg" 2>/dev/null | python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get("name",""))
+except Exception: pass' 2>/dev/null)" || true
+  name="${old:-MASS $(hostname -s 2>/dev/null || echo display)}"
+  if [ -z "$old" ] && [ -t 0 ] && [ $DRY = 0 ]; then read -r -p "  Its name in Music Assistant [$name]: " ans; name="${ans:-$name}"; fi
+
+  # what Sendspin needs, and its own user (in the audio group; lingering, as Sendspin's installer does)
+  local need=()
+  ldconfig -p 2>/dev/null | grep -q libportaudio.so || need+=(libportaudio2)
+  ldconfig -p 2>/dev/null | grep -q libopenblas.so || need+=(libopenblas0)
+  if [ ${#need[@]} -gt 0 ]; then root apt-get install -y "${need[@]}" && did "installed ${need[*]} (for the player)"; fi
+  if ! id -u "$SS_USER" >/dev/null 2>&1; then
+    root useradd -r -m -d "$SS_HOME" -s /bin/bash -c "Sendspin player (MASS)" "$SS_USER" && did "a '$SS_USER' user for the player (it can play sound, and nothing else of yours)"
+  fi
+  root usermod -aG audio "$SS_USER"
+  root loginctl enable-linger "$SS_USER" || true
+
+  # Sendspin itself, with uv (as Sendspin's own installer does); if it's there already, it's left as it is
+  local bin="$SS_HOME/.local/bin/sendspin"
+  if [ $DRY = 1 ]; then say "would install Sendspin for the '$SS_USER' user (uv tool install sendspin), unless it's there already"
+  elif sudo -u "$SS_USER" bash -lc 'uv tool list' 2>/dev/null | grep -q '^sendspin '; then
+    say "Sendspin: already installed (to update it: sudo -u $SS_USER bash -lc 'uv tool upgrade sendspin')"
+  else
+    sudo -u "$SS_USER" bash -lc 'command -v uv' >/dev/null 2>&1 || [ -x "$SS_HOME/.local/bin/uv" ] || \
+      sudo -u "$SS_USER" bash -c 'cd ~ && curl -LsSf https://astral.sh/uv/install.sh | sh' >/dev/null
+    sudo -u "$SS_USER" bash -lc 'cd ~ && uv tool install --python 3.13 sendspin' && did "installed Sendspin, the player"
+  fi
+  if [ $DRY = 0 ]; then local b; b="$(sudo -u "$SS_USER" bash -lc 'uv tool dir --bin' 2>/dev/null)" && [ -n "$b" ] && bin="$b/sendspin"; fi
+
+  # an output called mass_player that goes to the chosen card, converting whatever format the card can't take
+  local alsa="$SMARK: the music player's output (pi/install.sh --remove-player takes it out)
+pcm.mass_player {
+  type plug
+  slave.pcm \"$dev\"
+}"
+  if [ "$(cat "$ALSA_CONF" 2>/dev/null)" != "$alsa" ]; then
+    root mkdir -p "$(dirname "$ALSA_CONF")"
+    printf '%s\n' "$alsa" | root_write "$ALSA_CONF"
+  fi
+  # an /etc/asound.conf made by hand for this before (the docs' first version): only that, so it can go
+  local old_conf="${MASS_OLD_ASOUND:-/etc/asound.conf}"
+  if [ "$(tr -d ' \n' < "$old_conf" 2>/dev/null)" = 'pcm.sendspin{typeplugslave.pcm"hw:CARD=IQaudIODAC,DEV=0"}' ]; then
+    root rm -f "$old_conf" && did "took out $old_conf (the hand-made output: the player uses mass_player now)"
+  fi
+
+  # Sendspin's settings: the name, and that output (anything else in them is kept)
+  local json
+  json="$( (sudo -n cat "$cfg" 2>/dev/null || true) | NAME="$name" python3 -c 'import json,os,sys
+try: d=json.load(sys.stdin)
+except Exception: d={}
+d["name"]=os.environ["NAME"]; d["audio_device"]="mass_player"
+print(json.dumps(d, indent=2))')"
+  ss mkdir -p "$(dirname "$cfg")"
+  if [ $DRY = 1 ]; then say "would write $cfg:"; sed 's/^/      /' <<<"$json"; else printf '%s\n' "$json" | sudo -u "$SS_USER" tee "$cfg" >/dev/null; fi
+
+  # the service, as Sendspin's installer writes it: starts at boot, before anyone logs in
+  local uid; uid="$(id -u "$SS_USER" 2>/dev/null || echo 999)"
+  local unit="$SMARK (the same as Sendspin's own installer writes)
+[Unit]
+Description=Sendspin Multi-Room Audio Client
+After=network-online.target sound.target user@$uid.service
+Wants=network-online.target user@$uid.service
+
+[Service]
+Type=simple
+User=$SS_USER
+Environment=XDG_RUNTIME_DIR=/run/user/$uid
+ExecStart=/usr/bin/env $bin daemon
+SyslogIdentifier=sendspin
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+SupplementaryGroups=audio
+
+[Install]
+WantedBy=multi-user.target"
+  if [ "$(cat "$SS_UNIT" 2>/dev/null)" != "$unit" ]; then printf '%s\n' "$unit" | root_write "$SS_UNIT"; root systemctl daemon-reload; fi
+  root systemctl enable sendspin.service >/dev/null 2>&1 || true
+  root systemctl restart sendspin.service
+  [ $DRY = 1 ] || printf '%s\n' "$name" > "$PLAYER_FILE"
+  did "this Pi plays music as \"$name\" in Music Assistant, out of $label; it starts at every boot"
+  PLAYER_NEW="$name"
+}
+
+remove_player() {
+  echo "Stopping this Pi being a music player:"
+  root systemctl disable --now sendspin.service 2>/dev/null || true
+  [ -f "$SS_UNIT" ] && root rm -f "$SS_UNIT" && root systemctl daemon-reload
+  grep -qsF "$SMARK" "$ALSA_CONF" && root rm -f "$ALSA_CONF"
+  [ $DRY = 1 ] || rm -f "$PLAYER_FILE"
+  say "Sendspin no longer starts, so the player goes from Music Assistant (remove it there if it's still listed)."
+  say "Left as they are: the '$SS_USER' user and Sendspin's files (sudo userdel -r $SS_USER takes them away)."
+}
+
 # the screen's mode: only said if it isn't the bar display's 2560x720
 check_screen() {
   command -v wlr-randr >/dev/null || return 0
@@ -164,14 +323,17 @@ check_screen() {
   true
 }
 
-REBOOT=0
+REBOOT=0; PLAYER_NEW=""
 if [ $MODE = remove ]; then remove; exit 0; fi
+if [ $MODE = remove-player ]; then remove_player; exit 0; fi
 [ $MODE = all ] && system_setup
 user_setup
+[ $MODE = all ] && player_setup
 check_screen
 echo
 if [ $DRY = 1 ]; then echo "That was a dry run: nothing was changed."; exit 0; fi
 echo "Done. Next: restart the Pi, then scan the QR code on the display with your phone."
+[ -n "$PLAYER_NEW" ] && echo "On the phone page, under Players, choose \"This device\" beside \"$PLAYER_NEW\"."
 [ $REBOOT = 1 ] && echo "(A restart is needed for the group and touch-screen changes.)"
 if [ -t 0 ]; then
   read -r -p "Restart now? [Y/n] " ans

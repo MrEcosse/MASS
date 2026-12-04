@@ -110,6 +110,8 @@ class Store:
         d = self.for_display()
         d['ma'] = {'server': self.data['ma'].get('server', ''), 'tokenSet': bool(self.data['ma'].get('token'))}
         d['report'] = self.report
+        try: d['piPlayer'] = (ROOT / 'pi-player.txt').read_text().strip()[:100]   # pi/install.sh --player: this Pi's own player
+        except OSError: d['piPlayer'] = ''
         return d
 
     def update(self, patch, from_phone):

@@ -7,7 +7,7 @@ Apart from waiting for downloads, it is a few minutes' work: flash a card, type 
 
 **Contents:** [What you need](#what-you-need) · [1. Raspberry Pi OS](#1-put-raspberry-pi-os-on-the-card) ·
 [2. Connect it up](#2-connect-the-screen) · [3. First start](#3-first-start) · [4. Install MASS](#4-install-mass) ·
-[5. Set up from your phone](#5-set-it-up-from-your-phone) · [Updating](#updating-mass) ·
+[5. Set up from your phone](#5-set-it-up-from-your-phone) · [Music from the Pi itself](#music-from-the-pi-itself) · [Updating](#updating-mass) ·
 [What the installer does](#what-the-installer-does) · [If something goes wrong](#if-something-goes-wrong)
 
 ---
@@ -31,6 +31,8 @@ Apart from waiting for downloads, it is a few minutes' work: flash a card, type 
   Afterwards you can do everything over the network from another computer (SSH), or with the keyboard.
 - **Music Assistant** running somewhere on your network. If it is new, give its first sync time: see
   [Setting up Music Assistant for the first time](first-sync.md).
+- **Optional: a sound card**, if the Pi should play the music itself (see [Music from the Pi itself](#music-from-the-pi-itself)).
+  The Pi 5 has no headphone socket, so this means a DAC HAT on the Pi's pins, or a USB DAC.
 
 ## 1. Put Raspberry Pi OS on the card
 
@@ -78,6 +80,9 @@ git clone https://github.com/MrEcosse/MASS.git ~/mass
 The first downloads MASS into a folder called `mass` in your home folder. The second sets the Pi up as a MASS display:
 it asks for your password once, says what it does as it goes, and at the end offers to restart. Say yes.
 
+If the Pi has a sound card (or the screen has speakers), it also asks **"Play music through this Pi as well?"**: see
+[Music from the Pi itself](#music-from-the-pi-itself).
+
 (Run it as yourself, **not** with `sudo`. See [what the installer does](#what-the-installer-does).)
 
 ## 5. Set it up from your phone
@@ -86,6 +91,49 @@ After the restart, MASS opens full screen with a QR code. Scan it with your phon
 Music Assistant address and token and the player(s) the display may use. Every part of the phone page is explained,
 with pictures, in **[The settings: the phone setup page](phone-setup.md)**. That includes **screen sleep**, which the
 installer has already prepared the Pi for.
+
+## Music from the Pi itself
+
+MASS controls any Music Assistant player: a smart speaker, an amp, another room. It can also make **the Pi itself a
+player**, so the display plays its own music, out of a sound card into your amp or powered speakers. It uses
+**[Sendspin](https://www.sendspin-audio.com/)**, Music Assistant's own way of streaming to players.
+
+**What you need:** a **sound card**, as the Pi 5 has no headphone socket:
+- a **DAC HAT**, a small board on the Pi's 40 pins, with RCA or headphone sockets. Tested: the
+  **Waveshare PCM5122 Audio Board (A)**, which Raspberry Pi OS recognises by itself (as *IQaudIODAC*).
+- or a **USB DAC**;
+- or, with neither, the **screen's own speakers** over HDMI, if it has any.
+
+In Music Assistant, the **Sendspin** player provider needs to be on (Settings › Providers; it usually is).
+
+**Setting it up:** the installer asks *"Play music through this Pi as well?"*. Say yes, and give it a name for Music
+Assistant (Enter takes *MASS* and the Pi's name). Or, any time later:
+
+```
+~/mass/pi/install.sh --player
+```
+
+It finds the sound card (a HAT or USB card first, the screen's HDMI sound only if there's nothing else), installs
+Sendspin as a background service that starts at every boot, under its own user that can play sound and nothing else,
+and points it at the card, converting the sound to whatever the card takes. A few seconds later the player appears in
+Music Assistant. Then on the phone page, under **Players**, choose **This device** beside it: the phone page points it
+out.
+
+**Volume:**
+- **Into powered speakers** (or headphones): MASS's volume, and Music Assistant's, sets the Pi's level. Set the card's
+  own level once, fairly high, so the slider has its full range: `alsamixer`, F6 to choose the card, and the arrow keys
+  on its level (*Digital* on the Waveshare board).
+- **Into an amp with its own volume:** leave the slider near the top, and use the amp. Or have MASS turn the amp itself:
+  see [Volume, mute and amplifiers](../../README.md#volume-mute-and-amplifiers).
+
+**Taking the sound card out:** switch the Pi off first. With the card gone, the player still shows in Music Assistant but
+plays nothing, so stop it too: `~/mass/pi/install.sh --remove-player`. (Running `~/mass/pi/install.sh --player` again
+after fitting a card, or a different one, sets it up for that card.)
+
+**Keeping it cool:** a HAT sits over the Pi, and on the official case it covers part of the fan. MASS and one stream
+of music are a light load, but check once it has been playing for half an hour: `vcgencmd measure_temp` should be under
+about 70 °C, and `vcgencmd get_throttled` should say `throttled=0x0`. If not, raise the HAT on taller spacers (with a
+stacking header), or use the Pi's Active Cooler with the case lid off.
 
 ## Updating MASS
 
@@ -114,6 +162,10 @@ screen):
   ordinary mouse is never touched.
 - **MASS's server starts at boot** (a background service, restarted if it ever stops), **Chromium opens it full screen**
   when the desktop starts, and the desktop is plain black, so you see black rather than the wallpaper before MASS.
+- **If you say yes (or give `--player`): the Pi plays music too**, as a Sendspin player in Music Assistant. It installs
+  Sendspin under its own `sendspin` user (in the `audio` group, and nothing else), adds an output called `mass_player`
+  that goes to the sound card it found (`/etc/alsa/conf.d/60-mass-player.conf`), and a service that starts at boot
+  (`sendspin.service`). See [Music from the Pi itself](#music-from-the-pi-itself).
 - At the end it says if the screen isn't at 2560x720, and offers to restart.
 
 Options:
@@ -123,6 +175,8 @@ Options:
 | `~/mass/pi/install.sh --dry-run` | Says what it would do, and changes nothing. |
 | `~/mass/pi/install.sh --user-only` | Only MASS's start-up and the black desktop: nothing that needs a password. |
 | `~/mass/pi/install.sh --remove` | Takes MASS's start-up and the touch-screen rule out again, and brings the normal desktop back. It leaves Desktop Autologin, screen blanking, `ddcutil` and your groups as they are. |
+| `~/mass/pi/install.sh --player` | Makes the Pi a music player too, without asking (or sets it up again for a different sound card). `--no-player` doesn't ask. |
+| `~/mass/pi/install.sh --remove-player` | Stops the Pi being a player: the service and its output go. The `sendspin` user and Sendspin's files stay (`sudo userdel -r sendspin` removes them). |
 
 <details><summary>Doing it by hand instead</summary>
 
@@ -158,4 +212,6 @@ Options:
 | The picture isn't 2560 x 720 | Open the menu › Preferences › Screen Configuration and choose 2560x720, or add `video=HDMI-A-1:2560x720@60` to the end of the single line in `/boot/firmware/cmdline.txt` and restart. |
 | A keyring password box at every start | Chromium was started without `--password-store=basic`: run `~/mass/pi/install.sh` again. |
 | Run the installer again | Any time, say after changing the screen: it only changes what needs changing. `~/mass/pi/install.sh --dry-run` shows what it would do first. |
+| The Pi's player is in Music Assistant but silent | `journalctl -u sendspin -n 30 --no-pager` shows its log. *Sample format not supported* means it isn't using MASS's output: run `~/mass/pi/install.sh --player` again. `aplay -l` lists the sound cards the Pi can see: if yours isn't there, switch off and check the HAT is pressed fully onto the pins. |
+| Updating Sendspin | `sudo -u sendspin bash -lc 'uv tool upgrade sendspin' && sudo systemctl restart sendspin` |
 | Forgotten the MASS settings PIN | `python3 ~/mass/serve.py --reset-pin`, then `systemctl --user restart mass`. |

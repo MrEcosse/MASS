@@ -48,6 +48,21 @@ async def main():
         await ph.wait_for_timeout(3500)
         st = await ph.text_content('#status')
         check('the phone hears that the display connected, and how many players there are', 'Connected · 3 players' in st, st)
+        # pi/install.sh --player made this Pi a player called Kitchen: the phone points it out until it is This device
+        (ROOT / 'pi-player.txt').write_text('Kitchen\n')
+        try:
+            await ph.reload(); await ph.wait_for_timeout(2500)
+            hint = await ph.text_content('#player-hint')
+            row = await ph.locator('#player-list .pl', has_text='Kitchen').text_content()
+            check("the phone points out this Pi's own player", 'This Pi plays music itself, as Kitchen' in hint and 'this Pi' in row, (hint, row))
+            await ph.locator('#player-list .pl', has_text='Kitchen').locator('input[name=me]').check(); await ph.click('#save-players')
+            await ph.wait_for_timeout(1200)
+            hint = await ph.text_content('#player-hint')
+            check('  and stops once it is This device', hint.strip() == '' and saved()['players']['thisDevice'] == 'kitchen', (hint, saved()['players']))
+            # back as it was, for the tests after this
+            await ph.locator('#player-list input[name=me][value=""]').check(); await ph.click('#save-players'); await ph.wait_for_timeout(800)
+        finally:
+            (ROOT / 'pi-player.txt').unlink()
         names = await ph.evaluate("[...document.querySelectorAll('.pl > div')].map(d=>d.firstChild.textContent.trim())")
         check('the phone lists the players', names[:3] == ['Garden', 'Kitchen', 'Living Room'], names)
         # the garden speaker isn't for this display; the kitchen one is this display's own

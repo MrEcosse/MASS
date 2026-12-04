@@ -1,7 +1,7 @@
 """pi/install.sh, in a pretend Raspberry Pi: sudo, raspi-config, apt-get, usermod, udevadm and systemctl are stand-ins
 that write down what they were asked, and the input devices are a touch screen that is also a mouse (27c0:0859), an
 ordinary mouse, and a keyboard. Run: python3 tests/test_install.py"""
-import os, pathlib, stat, subprocess, sys, tempfile
+import json, os, pathlib, stat, subprocess, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ok = True
 def check(label, cond, extra=''):
@@ -13,10 +13,20 @@ for d in (home, bin_, inp, t / 'etc'): d.mkdir()
 def tool(name, body):
     f = bin_ / name; f.write_text('#!/bin/bash\n' + body + '\n'); f.chmod(f.stat().st_mode | stat.S_IEXEC)
 logline = f'echo "$(basename "$0") $*" >> {log}'
-tool('sudo', f'echo "sudo $*" >> {log}; [ "$1" = -v ] && exit 0; exec "$@"')
-for name in ('raspi-config', 'apt-get', 'usermod', 'modprobe', 'loginctl'): tool(name, logline)
+# sudo: written down, then run as it is (as us); -n and -u <user> dropped, and a login shell made a plain one (so a
+# login shell's PATH doesn't lose the stand-ins)
+tool('sudo', f'''echo "sudo $*" >> {log}; [ "$1" = -v ] && exit 0
+[ "$1" = -n ] && shift; [ "$1" = -u ] && shift 2; [ "$1" = bash ] && [ "$2" = -lc ] && {{ shift 2; exec bash -c "$@"; }}; exec "$@"''')
+for name in ('raspi-config', 'apt-get', 'usermod', 'modprobe', 'loginctl', 'curl'): tool(name, logline)
+tool('useradd', logline + f'; touch {t}/ssuser')
+tool('ldconfig', 'true')                                  # no libportaudio or libopenblas yet
+tool('hostname', 'echo lounge')
+# uv: "tool list" says sendspin once it has been installed
+tool('uv', logline + f'''
+case "$1 $2" in "tool list") [ -f {t}/ssinstalled ] && echo "sendspin v9.1.0";; "tool install") touch {t}/ssinstalled;; "tool dir") echo {t}/ssbin;; esac''')
 tool('systemctl', logline)
-tool('id', 'case "$1" in -u) echo 1000;; -nG) echo "mass adm sudo";; *) /usr/bin/id "$@";; esac')
+tool('id', f'''case "$1" in -u) if [ "$2" = sendspin ]; then [ -f {t}/ssuser ] && echo 999 || exit 1; else echo 1000; fi;;
+  -nG) echo "mass adm sudo";; *) /usr/bin/id "$@";; esac''')
 tool('getent', '[ "$1" = group ] && case "$2" in input|i2c) echo "$2:x:1:";; *) exit 2;; esac')
 # the input devices: what udevadm says about each
 devs = {
@@ -31,8 +41,22 @@ tool('udevadm', f'''{logline}
 if [ "$1" = info ]; then for a in "$@"; do case "$a" in --name=*) cat "${{a#--name=}}.props";; esac; done; fi''')
 
 RULE, MODS = t / 'etc' / '90-mass-touch.rules', t / 'etc' / 'mass-i2c-dev.conf'
+# the sound cards: the screen's HDMI (twice, as on a Pi 5) and a DAC HAT
+CARDS = t / 'cards'
+HAT = ''' 0 [vc4hdmi0      ]: vc4-hdmi - vc4-hdmi-0
+                      vc4-hdmi-0
+ 1 [vc4hdmi1      ]: vc4-hdmi - vc4-hdmi-1
+                      vc4-hdmi-1
+ 2 [IQaudIODAC    ]: IQaudIODAC - IQaudIODAC
+                      IQaudIODAC
+'''
+CARDS.write_text(HAT)
+SSHOME, SSUNIT, ALSA, PFILE, OLDCONF = t / 'sendspin', t / 'etc' / 'sendspin.service', t / 'etc' / '60-mass-player.conf', t / 'pi-player.txt', t / 'etc' / 'asound.conf'
+(t / 'drm' / 'card1-HDMI-A-1').mkdir(parents=True); (t / 'drm' / 'card1-HDMI-A-1' / 'status').write_text('connected\n')
 env = dict(os.environ, HOME=str(home), USER='mass', PATH=f'{bin_}:/usr/bin:/bin', XDG_RUNTIME_DIR=str(t / 'run'),
-           MASS_RULE=str(RULE), MASS_MODS=str(MODS), MASS_INPUT=str(inp / 'event*[0-9]'))
+           MASS_RULE=str(RULE), MASS_MODS=str(MODS), MASS_INPUT=str(inp / 'event*[0-9]'), MASS_CARDS=str(CARDS),
+           MASS_SS_HOME=str(SSHOME), MASS_SS_UNIT=str(SSUNIT), MASS_ALSA_CONF=str(ALSA), MASS_PLAYER_FILE=str(PFILE),
+           MASS_OLD_ASOUND=str(OLDCONF), MASS_DRM=str(t / 'drm'))
 def run(*args):
     if log.exists(): log.unlink()
     r = subprocess.run(['bash', str(ROOT / 'pi' / 'install.sh'), *args], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -59,6 +83,7 @@ check('MASS\'s server as a user service, Chromium at start, a black desktop', un
       and (home / '.config/autostart/mass-kiosk.desktop').exists() and 'desktop_bg=#000000' in (home / '.config/pcmanfm/default/desktop-items-0.conf').read_text()
       and 'systemctl --user enable mass.service' in calls, calls)
 check('it asks for a restart (groups, touch screen)', 'restart is needed' in out, out)
+check('no keyboard, no --player: the music player is only offered', 'pi/install.sh --player' in out and not SSUNIT.exists(), out)
 
 code, out, calls = run()
 check('run again: the touch screen is already set up, nothing written twice', code == 0 and 'already set up for real touch' in out and 'tee' not in calls, (out, calls))
@@ -67,8 +92,51 @@ code, out, calls = run('--remove')
 check('--remove: start-up, the touch rule and the module file gone', code == 0 and not unit.exists() and not RULE.exists() and not MODS.exists()
       and not (home / '.config/autostart/mass-kiosk.desktop').exists(), out)
 
+# ---- this Pi as a music player ----
+OLDCONF.write_text('pcm.sendspin {\n  type plug\n  slave.pcm "hw:CARD=IQaudIODAC,DEV=0"\n}\n')   # made by hand, as the docs once said
+code, out, calls = run('--player', '--dry-run')
+check('--player --dry-run: says what it would do, changes nothing', code == 0 and 'pcm.mass_player' in out and 'would run: sudo useradd' in out
+      and not SSUNIT.exists() and not ALSA.exists() and not PFILE.exists(), out)
+code, out, calls = run('--player')
+alsa = ALSA.read_text() if ALSA.exists() else ''
+check('--player: the HAT chosen over HDMI, through a converting output', code == 0 and 'slave.pcm "hw:CARD=IQaudIODAC,DEV=0"' in alsa and 'type plug' in alsa, (out, alsa))
+check('  its own user, in the audio group, with the libraries it needs', 'useradd -r -m -d' in calls and 'usermod -aG audio sendspin' in calls
+      and 'apt-get install -y libportaudio2 libopenblas0' in calls, calls)
+check('  Sendspin installed with uv', 'uv tool install --python 3.13 sendspin' in calls, calls)
+cfg = SSHOME / '.config/sendspin/settings-daemon.json'
+conf = json.loads(cfg.read_text()) if cfg.exists() else {}
+check('  its settings: named after the Pi, playing to mass_player', conf == {'name': 'MASS lounge', 'audio_device': 'mass_player'}, conf)
+unit = SSUNIT.read_text() if SSUNIT.exists() else ''
+check('  a service that starts at boot, as the sendspin user', f'ExecStart=/usr/bin/env {t}/ssbin/sendspin daemon' in unit and 'User=sendspin' in unit
+      and 'systemctl enable sendspin.service' in calls and 'systemctl restart sendspin.service' in calls, (unit, calls))
+check('  the phone page learns its name, and the end says what to choose', PFILE.read_text().strip() == 'MASS lounge' and '"This device" beside "MASS lounge"' in out, out)
+check('  the hand-made /etc/asound.conf from before is taken out', not OLDCONF.exists(), out)
+
+cfg.write_text(json.dumps({'name': 'MASS Lounge', 'audio_device': 'sendspin', 'player_volume': 40}))
+code, out, calls = run('--player')
+conf = json.loads(cfg.read_text())
+check('again: its name and other settings kept, not installed twice, the output put right',
+      conf == {'name': 'MASS Lounge', 'audio_device': 'mass_player', 'player_volume': 40} and 'uv tool install' not in calls
+      and 'already installed' in out and 'useradd' not in calls, (conf, calls))
+
+code, out, calls = run('--no-player')
+check('--no-player: the player isn\'t touched', code == 0 and 'Music on this Pi' not in out and 'sendspin' not in calls, out)
+
+CARDS.write_text(HAT.split(' 2 [')[0])        # the HAT taken off: only HDMI
+code, out, calls = run('--player')
+check('no HAT: the screen\'s HDMI sound (the port it is on)', 'slave.pcm "hdmi:CARD=vc4hdmi0,DEV=0"' in ALSA.read_text(), ALSA.read_text())
+CARDS.write_text('--- no soundcards ---\n')
+code, out, calls = run('--player')
+check('no sound at all: says so, and changes nothing', code == 0 and 'no sound output found' in out and 'restart sendspin' not in calls, out)
+CARDS.write_text(HAT)
+
+code, out, calls = run('--remove-player')
+check('--remove-player: the service, the output and the name gone; the user left', code == 0 and not SSUNIT.exists() and not ALSA.exists()
+      and not PFILE.exists() and 'systemctl disable --now sendspin.service' in calls and 'userdel' not in calls, (out, calls))
+
 # a plain touch screen (no mouse half): no rule
 (inp / 'event14.props').write_text(devs['event14'].replace('27c0', '9999') + '\n')
+run('--remove')
 code, out, calls = run()
 check('a touch screen without a mouse half: no rule', code == 0 and not RULE.exists() and 'none found' in out, out)
 

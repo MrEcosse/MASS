@@ -29,7 +29,7 @@ change to how it looks. Done so far:
 1. ~~Playlists as cassettes, played in a cassette deck with turning reels and a mechanical counter.~~ Done (30 Oct 2026).
 2. Skins per section (e.g. 60s car radio, 1980s hi-fi).
 3. ~~A setup screen: Music Assistant server, target player, other preferences.~~ Done (30 Oct 2026); grouping later.
-4. Optionally run a Sendspin player on the same Pi.
+4. ~~Optionally run a Sendspin player on the same Pi.~~ Done (4 Dec 2026): `pi/install.sh --player`.
 5. Turning a new Pi 5 into a MASS display with as little technical skill as possible. The installer (`pi/install.sh`, 3 Dec 2026) does everything after flashing: Desktop Autologin and screen blanking off (raspi-config nonint), ddcutil + i2c-dev, the input and i2c groups, a udev rule ignoring the mouse half of touch screens that also present a mouse (found by a USB vendor:product with both ID_INPUT_TOUCHSCREEN and ID_INPUT_MOUSE), the user service, Chromium full screen and the black desktop; --dry-run, --user-only, --remove; tested by tests/test_install.py.
 6. Other screens, such as an old tablet on the wall, served by MASS's server running as a Home Assistant add-on
    (see Other screens: Serving MASS from Home Assistant).
@@ -187,9 +187,26 @@ Still to do here:
 
 ## Sendspin player on the same Pi
 
-- Feasible. The official `sendspin` package (v9.1.0, 27 Oct 2026) has ARM64 Linux wheels, a daemon mode with a systemd installer, and needs Music Assistant 2.10.7 or newer. A Python audio daemon is light next to Chromium in kiosk mode; the Pi 5 should handle both, to be confirmed on the hardware.
-- Catch: the Pi 5 has no analogue audio jack. Audio has to go over HDMI (only useful if the bar display has speakers), a USB DAC, or an I2S DAC HAT.
-- Benefit: if Sendspin is installed, MASS can default to "this display" as its player, which simplifies setup.
+Built (4 Dec 2026), as an option of `pi/install.sh` (`--player`, or yes to its question; `--remove-player`).
+- **The player:** the official Python `sendspin` daemon, set up as Sendspin's own systemd installer does (same `sendspin`
+  user in the `audio` group, lingering; `uv tool install --python 3.13 sendspin`; the same `sendspin.service`), but
+  without its questions, which read `/dev/tty` and so can't be answered by another script. Sendspin's own upgrade
+  instructions therefore still apply.
+- **The output:** the installer picks a sound card from `/proc/asound/cards`: one that isn't `vc4hdmi*` (a DAC HAT, USB)
+  first, else the HDMI port the screen is on (`/sys/class/drm/card*-HDMI-A-n/status`). It writes an ALSA `plug` output
+  `mass_player` in `/etc/alsa/conf.d/60-mass-player.conf` (`hw:CARD=<id>,DEV=0`, or `hdmi:CARD=vc4hdmi0,DEV=0`), and
+  sets `audio_device: mass_player` in Sendspin's `settings-daemon.json` (other keys kept). Found on the real Pi: left to
+  its default, Sendspin opens the Pi 5's HDMI audio, which only takes IEC958 frames (*Sample format not supported*); the
+  plug output converts to whatever the card takes.
+- **Volume:** the `sendspin` user has no PipeWire session, so Sendspin uses its own software volume (`player_volume`),
+  which Music Assistant, and so MASS, sets. The card's own mixer (*Digital* on PCM512x boards) is set once, by hand.
+- **Telling MASS:** the installer writes the player's name to `pi-player.txt` (gitignored); `serve.py` passes it to the
+  phone page (`piPlayer`), which marks that player "this Pi" and suggests choosing it as This device until it is.
+- Tested hardware: Waveshare PCM5122 Audio Board (A) on a Pi 5 (an ID EEPROM loads the `iqaudio-dacplus` overlay
+  itself; the card is `IQaudIODAC`). Cooling: on the official case the HAT covers part of the fan; MASS and one stream
+  are a light load, but the docs say how to check (`vcgencmd measure_temp`, `get_throttled`).
+- Later: a choice of fixed level for an amp (the card's mixer at 0 dB, Sendspin's volume fixed), and asking the
+  Sendspin player's id rather than matching by name.
 
 ## Making a new Pi into a MASS display
 
@@ -295,7 +312,7 @@ planned:   pi/install.sh
 4. ~~Try radio, podcasts and audiobooks on a real server; add playlists.~~ Done.
 5. ~~Playlists and the cassette deck.~~ Done.
 6. Skins.
-7. ~~Start at boot on the Pi (`pi/install.sh`: a user service for the server, Chromium full screen on login).~~ Done (3 Nov 2026). Still to do: optional Sendspin; ready-made image later.
+7. ~~Start at boot on the Pi (`pi/install.sh`: a user service for the server, Chromium full screen on login).~~ Done (3 Nov 2026). Optional Sendspin player done (4 Dec 2026). Still to do: ready-made image later.
 8. Later, not scheduled: wider 3840x1100 bar displays; a tablet layout, served from a Home Assistant add-on (see Other screens).
 
 ## Open questions
