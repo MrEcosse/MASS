@@ -192,7 +192,7 @@ export class SettingsPanel {
     ];
     return `<div class="st-aboutbox"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
       <div class="st-aboutcols"><div><h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <p class="st-note">MASS is digital produce from Beyond the Veg.</p></div><div class="st-upd"></div></div></div>`;
+      <p class="st-note">MASS is digital produce from Beyond the Veg.<br>Free software under the GNU AGPL 3.0: the source is at github.com/MrEcosse/MASS.</p></div><div class="st-upd"></div></div></div>`;
   }
 
   /* ---------- touches ---------- */
