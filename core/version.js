@@ -1,2 +1,2 @@
 // MASS's version, shown in Settings > About
-export const VERSION = '0.5.4';   // (updates.py and the display compare this with the latest release: keep it 'major.minor.patch')
+export const VERSION = '0.5.5';   // (updates.py and the display compare this with the latest release: keep it 'major.minor.patch')
