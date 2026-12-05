@@ -94,17 +94,12 @@
   box-shadow:0 0 0 1px rgba(0,0,0,.6),0 10px 20px rgba(0,0,0,.5)}
 .tsp:active{translate:0 -12px}
 .tsp .j{position:absolute;inset:6px 7px;border-radius:2px;background:var(--j);display:flex;flex-direction:column;align-items:center;overflow:hidden}
-.tsp .j i{display:block;width:100%;height:30px;background:var(--b)}
-.tsp .j i+i{height:6px;margin-top:3px}
-.tsp .j span{writing-mode:vertical-rl;flex:1;min-height:0;padding:10px 0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:23px;letter-spacing:.05em;
-  text-transform:uppercase;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tsp .j small{writing-mode:vertical-rl;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.14em;color:var(--t);opacity:.7;padding-bottom:10px}
 /* the case that is in the deck leaves a gap */
 .tsp.out{background:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
 .tsp.out .j{display:none}
 .dk-empty{position:absolute;left:1220px;right:48px;top:280px;font-family:'DM Mono',monospace;font-size:20px;color:#8f867a;line-height:1.6}
 
-/* ---------- the play LED, the shuffle key, and tape spilling out ---------- */
+/* ---------- the play LED and the shuffle key ---------- */
 .dk-led{position:absolute;left:1000px;top:38px;display:flex;align-items:center;gap:10px}
 .dk-led i{display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a3a35,#3a0f0c 70%);
   box-shadow:inset 0 0 0 1px #2a0806,0 0 0 3px #9da1a5,0 0 0 4px #7d8084;transition:background .15s,box-shadow .15s}
@@ -117,33 +112,89 @@
 .dk-shuf b u{position:absolute;left:50%;top:8px;width:10px;height:5px;margin-left:-5px;border-radius:2px;background:#6e5a2c}
 .dk-shuf.down b u{background:#ffb347;box-shadow:0 0 8px 2px rgba(255,170,60,.9)}
 .dk-shuf.locked{opacity:.75}
-.dk-spill{position:absolute;left:296px;top:452px;width:420px;height:200px;z-index:5;pointer-events:none;overflow:visible;visibility:hidden}
-.dk-spill path{fill:none;stroke:#4a3324;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;
-  filter:drop-shadow(0 4px 3px rgba(0,0,0,.45))}
-.dk-spill path.hi{stroke:#8a6040;stroke-width:2.5;filter:none;opacity:.8}
-.dk-spill.go{visibility:visible}
-.dk-spill.go path{animation:dk-spill 1.5s cubic-bezier(.3,.6,.3,1) forwards}
-@keyframes dk-spill{0%{stroke-dashoffset:1}45%{stroke-dashoffset:0}55%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
 
-/* ---------- home-made and shop-bought tapes ---------- */
-.tsp .j{background:var(--j)}
-.tsp .j i{background:var(--t);opacity:.22}
-.tsp.shop .j span{color:var(--t)}
-.tsp.made .j span{margin:10px 0 8px;padding:12px 2px;border-radius:2px;background:#f4efe1;color:#1b1b1b;
-  font-family:'Permanent Marker',cursive;font-weight:400;font-size:22px;letter-spacing:0;text-transform:none;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
-.tsp .j small{color:var(--t)}
-/* a printed inlay card for shop-bought tapes */
-.dk-inlay.printed{background:#f7f5ef;color:#202124;font-family:'Barlow Condensed',sans-serif;font-weight:500}
-.dk-inlay.printed::before{left:0;right:0;top:0;bottom:auto;width:auto;height:18px;background:var(--j);border-radius:4px 4px 0 0}
-.dk-inlay.printed h1{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.03em;font-size:38px;transform:none;margin-left:0;margin-top:8px}
-.dk-inlay.printed .who{margin-left:0;font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#5b5f66}
-.dk-inlay.printed .side{color:var(--j);font-family:'Oswald',sans-serif;font-weight:600;top:30px}
-.dk-inlay.printed li{margin-left:0;font-size:23px;line-height:36px;border-bottom:1px solid #e3e0d8}
-.dk-inlay.printed li .ar{color:#6b7078}
-.dk-inlay.printed li.now{color:#b3261e}
-.dk-inlay.printed li.done{color:#9aa0a8}
-.dk-inlay.printed .hint{margin-left:0}
+/* ---------- the tapes' designs (core/tapes.js): the same on the spine, the cassette and the inlay ---------- */
+.tsp .j{background:var(--card)}
+.tsp .j>i,.tsp .j>b,.tsp .j>small,.tsp .j>em{flex:none;display:block}
+.tsp .j span{writing-mode:vertical-rl;flex:1;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsp .j small{writing-mode:vertical-rl;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.14em;white-space:nowrap}
+/* shop-bought: printed in the cover's colours, the service as a round label at the foot */
+.tsp.shop .j span{padding:12px 0;font-family:'Oswald',sans-serif;font-weight:600;font-size:24px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+.tsp.shop .t-band{width:100%;height:58px;background:var(--band)}
+.tsp.shop .t-st{width:100%;height:24px;background:var(--band)}
+.tsp.shop .t-st2{height:4px;margin-top:4px}
+.tsp.shop.d-twotone .j{background:linear-gradient(var(--card) 0 58%,var(--band) 58%)}
+.tsp.shop.d-twotone .j span{flex:none;height:calc(58% - 4px);padding:14px 0 8px}
+.tsp.shop.d-twotone .t-fill{flex:1}
+.tsp.shop .t-art{width:100%;height:150px;background:var(--art,none) center/cover,var(--band)}
+.tsp.shop .t-line{width:100%;height:5px;background:var(--band)}
+.tsp.shop .t-lbl{width:30px;height:30px;margin:8px 0;border-radius:50%;background:var(--lc);color:var(--li);display:grid;place-items:center;font:700 13px 'Oswald',sans-serif;box-shadow:0 0 0 2px rgba(0,0,0,.15)}
+.tsp.shop .t-cat{color:var(--ink);opacity:.7;padding-bottom:8px}
+.tsp.shop.d-twotone .t-cat{color:var(--card);opacity:.9}
+/* home-made: a blank tape's card in the service's colour, the title in the pen */
+.tsp.home .j span{padding:10px 0;font-family:var(--penf),cursive;font-weight:700;font-size:27px;letter-spacing:0;color:var(--pen)}
+.tsp.home.marker .j span{font-weight:400;font-size:21px}
+.tsp.home .t-spec{color:#555;padding:6px 0 8px}
+.tsp.home .t-strip{flex:1;min-height:0;width:38px;margin-bottom:8px;border-radius:2px;background:#f4f0e6;display:flex;justify-content:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.tsp.home .t-strip span{padding:10px 0}
+.tsp.home .t-pic{width:40px;height:40px;margin:4px 0 8px;transform:rotate(-5deg);border:3px solid #fbfaf6;background:var(--art,none) center/cover,#c9c3b6;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.tsp.home.d-white .t-band{width:100%;height:46px;background:var(--band)}
+.tsp.home.d-white .t-rule{width:100%;height:3px;margin-top:3px;background:#111}
+.tsp.home.d-chrome .t-stripes{width:100%;height:70px;background:repeating-linear-gradient(135deg,var(--print) 0 7px,transparent 7px 14px)}
+.tsp.home.d-chrome .t-spec{color:var(--print)}
+.tsp.home.d-colour .t-gap{height:14px}
+.tsp.home.d-colour .t-strip{width:40px}
+.tsp.home.d-colour .t-spec{color:var(--bink);padding:0 0 6px;writing-mode:horizontal-tb}
+.tsp.home.d-silver .j{background:linear-gradient(90deg,#b9bdc2,#e3e5e8 40%,#aeb2b7)}
+.tsp.home.d-silver .t-len{padding-top:8px;font:700 22px 'Barlow Condensed',sans-serif;color:var(--print)}
+.tsp.home.d-silver .t-bar{width:100%;height:5px;margin-top:4px;background:var(--print)}
+.tsp.home.d-silver .t-bar2{height:2px}
+/* Music Assistant's own: one house style */
+.tsp.ma .t-band{width:100%;height:30px;background:var(--band)}
+.tsp.ma .t-spec{color:var(--band);padding:10px 0 4px;font-size:11px}
+.tsp.ma .j span{padding:6px 0;font:600 23px 'DM Sans',sans-serif;color:var(--ink)}
+.tsp.ma .t-foot{width:100%;height:6px;background:var(--band)}
+/* the inlay's band (what tape it is) and its cover */
+.dk-inlay .ih{display:none}
+.dk-inlay .art{display:none}
+.dk-inlay.has-art .art{display:block;position:absolute;right:30px;top:36px;width:108px;height:108px;background:var(--art) center/cover,#ccc;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+/* beside the cover: the title has less room across (up to three lines), and the list starts below the cover */
+.dk-inlay.has-art h1,.dk-inlay.has-art .who{padding-right:132px}
+.dk-inlay.has-art h1{-webkit-line-clamp:3;min-height:78px}
+.dk-inlay.has-art .side{display:none}
+/* home-made: the lined card, with the blank tape's band at the top, and the list in the pen */
+.dk-inlay.home{padding-top:64px}
+.dk-inlay.home .ih{display:flex;align-items:center;justify-content:flex-end;position:absolute;left:0;right:0;top:0;height:44px;padding:0 22px;border-radius:4px 4px 0 0;background:var(--band);
+  font-family:'DM Mono',monospace;font-size:13px;letter-spacing:.14em;color:var(--bink)}
+.dk-inlay.home.d-white .ih{box-shadow:0 4px 0 #111}
+.dk-inlay.home.d-chrome .ih{background:repeating-linear-gradient(135deg,var(--print) 0 10px,#141414 10px 20px);color:transparent}
+.dk-inlay.home.d-chrome .ih .spec{background:#141414;color:var(--print);padding:2px 8px}
+.dk-inlay.home.d-silver .ih{background:linear-gradient(90deg,#b9bdc2,#e3e5e8 40%,#aeb2b7);color:#33363a;font-weight:500;box-shadow:inset 0 -5px 0 var(--print)}
+.dk-inlay.home li,.dk-inlay.home li em{color:var(--pen)}
+.dk-inlay.home li .ar{color:var(--pen);opacity:.75}
+.dk-inlay.home li.now{color:#b3261e}
+.dk-inlay.home li.now .ar{color:#c4524b;opacity:1}
+.dk-inlay.home li.done{opacity:.5}
+.dk-inlay.home .side{top:58px}
+.dk-inlay.home.has-art .art{top:62px;transform:rotate(4deg);border:5px solid #fbfaf6;width:104px;height:104px}
+.dk-inlay.home.has-art h1{min-height:84px}
+.dk-inlay.home.has-art .art::after{content:"";position:absolute;left:30px;top:-14px;width:48px;height:20px;background:rgba(243,236,210,.8);transform:rotate(-6deg)}
+/* a printed inlay card: shop-bought (in the cover's colours) and Music Assistant's own */
+.dk-inlay.printed{background:var(--card);color:var(--ink);font-family:'Barlow Condensed',sans-serif;font-weight:500}
+.dk-inlay.printed::before{left:0;right:0;top:0;bottom:auto;width:auto;height:18px;background:var(--band);border-radius:4px 4px 0 0}
+.dk-inlay.printed .ih{display:block;position:absolute;right:30px;bottom:14px;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.14em;color:var(--ink);opacity:.65}
+.dk-inlay.printed h1{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.03em;font-size:38px;transform:none;margin-left:0;margin-top:8px;color:var(--ink)}
+.dk-inlay.printed .who{margin-left:0;font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);opacity:.7}
+.dk-inlay.printed .side{color:var(--band);font-family:'Oswald',sans-serif;font-weight:600;top:30px}
+.dk-inlay.printed li{margin-left:0;font-size:23px;line-height:36px;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink)}
+.dk-inlay.printed li em{color:var(--ink);opacity:.6}
+.dk-inlay.printed li .ar{color:var(--ink);opacity:.65}
+.dk-inlay.printed li.now{color:var(--band)}
+.dk-inlay.printed li.done{opacity:.5}
+.dk-inlay.printed .hint{margin-left:0;color:var(--ink)}
+.dk-inlay.printed .art{top:38px}
+.dk-inlay.k-ma{font-family:'DM Sans',sans-serif}
+.dk-inlay.k-ma h1{font-family:'DM Sans',sans-serif;text-transform:none;letter-spacing:0}
 .dk-inlay li.note{white-space:normal;line-height:1.35;color:#6a6a6a;padding-top:10px}
 .dk-inlay.printed li.note{border:0;font-size:22px}
 /* the inlay while it plays shuffled: a scribble by the title */

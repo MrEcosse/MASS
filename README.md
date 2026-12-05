@@ -57,7 +57,7 @@ animation of how it works. To try them yourself, see **[Try MASS on a PC](docs/g
 | | Section | |
 |---|---|---|
 | <img src="docs/media/albums.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
-| <img src="docs/media/playlists.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists, shop-bought for a service's. The tape goes in, the reels turn, the VU meters move. |
+| <img src="docs/media/playlists.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists (handwritten, on blank tapes in the service's colour), shop-bought for a service's (printed, with their covers). The tape goes in, the reels turn, the VU meters move. |
 | <img src="docs/media/podcasts.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
 | <img src="docs/media/audiobooks.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
 | <img src="docs/media/radio.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |

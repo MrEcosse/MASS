@@ -12,7 +12,7 @@ change to how it looks. Done so far:
 - Albums, playlists, podcasts, audiobooks and radio all load from Music Assistant, and are in use against a real
   server.
 - Playlists are cassettes in an 80s tape deck: home-made (handwritten) or shop-bought (printed) by where they come
-  from, the case in the service's colour, turning reels and tape that winds through the playlist, a mechanical
+  from, in designs that vary per tape (`core/tapes.js`), turning reels and tape that winds through the playlist, a mechanical
   counter, simulated VU meters, a play LED, and a shuffle key that shows the shuffled order.
 - Views: shelf, deck and dial. Skins: cd, newsstand, magazine, paperback, cassette, valve-radio.
 - The display carries on when its player is offline, and serves its own fonts (no internet requests).
@@ -62,7 +62,21 @@ Only three interaction models are needed:
 - **Shelf**: spines that open in place to a cover and a list (exists).
 - **Dial**: tuning scale, needle, presets, knobs (exists).
 - **Deck** (new): a playlist opens into a cassette deck. Reel sizes and the counter are computed from position in the playlist (elapsed vs total), so they stay correct after a seek or a skip. With shuffle on, or for Music Assistant's own system playlists, the reels follow the place in the play queue instead.
-- **Where a playlist comes from** (`core/sources.js`): a playlist you made (editable, in Music Assistant or on a service) is a home-made tape with a handwritten label; one a service put together is shop-bought, with a printed label. The case is the service's colour. Music Assistant's system playlists (random tracks, infinite mix...) are recognised by their builtin ids and show no track list, because the list Music Assistant gives isn't what plays.
+- **Where a playlist comes from** (`core/sources.js`): a playlist you made (editable, in Music Assistant or on a service) is a home-made tape with a handwritten label; one a service put together is shop-bought, with a printed label.
+- **Each tape's design** (`core/tapes.js`, `tapeOf`), from the playlist's seed, so it never changes, and used for its
+  spine, its cassette (`cassetteSVG`) and its inlay card alike:
+  - *shop-bought*: printed in the cover's colours (look.js's palette from the artwork, cached like the CD spines'; a
+    seeded palette without one), in one of three layouts (band, stripes, two-tone), or with a real single-image cover
+    `slice` (the cover on the cassette and the inlay, a slice of it on the spine). The service is a round label with its
+    initial, plus a made-up catalogue number.
+  - *home-made* (and any playlist whose cover is a mosaic: `mosaic.scdn.co` or a collage): one of four blank-tape card
+    designs (white, chrome, colour, silver) printed in the service's colour, no brand names; the title in a pen (biro,
+    marker, felt-tip, pencil; a felt-tip in a mosaic's strongest colour sometimes); a real single-image cover cut out
+    and stuck on. The shell (clear, black, cream, smoked) goes with the design.
+  - *Music Assistant's own*: one house style in its blue.
+  - Covers on the rack load as spines come into view (an IntersectionObserver); a newly found palette redraws that
+    spine. The demo library marks which tapes have a generated cover or a mosaic (`demoArt`).
+- (Shuffle used to spill the tape out of the deck; taken out, 5 Dec 2026.) Music Assistant's system playlists (random tracks, infinite mix...) are recognised by their builtin ids and show no track list, because the list Music Assistant gives isn't what plays.
 - **An offline player** doesn't stop MASS: the library loads, the status line shows the player offline, and playback comes back when Music Assistant reports the player available again.
 
 ### 4. Skins (how it looks)

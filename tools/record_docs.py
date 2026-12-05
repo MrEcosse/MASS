@@ -121,12 +121,14 @@ async def playlists(pg, rec):
     await pg.goto(f'http://127.0.0.1:{PORT}/index.html?demo&section=playlists&browse=600'); await pg.wait_for_selector('.deck-view .tsp', state='attached'); await pg.wait_for_timeout(2500)
     await rec.start()
     await pg.wait_for_timeout(700)
-    await tap(pg, '.deck-view .tsp >> nth=3', 2200)                    # a tape into the deck
+    await tap(pg, '.deck-view .tsp >> nth=0', 2200)                    # a shop-bought tape, with its cover, into the deck
     await tap(pg, '.deck-view [data-act=play]', 3500)                  # play: reels, counter, VU meters
     await rec.still()
     await tap(pg, '.deck-view .dk-inlay li >> nth=4', 2500)            # a track on the inlay card
-    await tap(pg, '.deck-view [data-act=shuffle]', 3200)               # shuffle: the tape spills
-    await tap(pg, '.deck-view [data-act=shuffle]', 1500)
+    await tap(pg, '.deck-view [data-act=eject]', 1500)
+    await tap(pg, '.deck-view .tsp >> nth=6', 2400)                    # a home-made one, with a picture stuck on
+    await tap(pg, '.deck-view [data-act=shuffle]', 2600)               # shuffle: the inlay lists the playing order
+    await tap(pg, '.deck-view [data-act=shuffle]', 1200)
     await tap(pg, '.deck-view [data-act=eject]', 1800)
 
 
