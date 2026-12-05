@@ -3,8 +3,13 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
-## Next (not released yet)
+## 0.5.5 (5 Dec 2026)
 
+- Playlists: every tape has its own look, the same on its spine, its cassette and its inlay card. Shop-bought tapes are
+  printed in their cover's colours, with the cover itself when there is a real one; home-made tapes are blank tapes in
+  four designs in the service's colour, handwritten in different pens, with a playlist's own picture stuck on; Music
+  Assistant's own playlists share one design.
+- Shuffle no longer spills the tape out of the deck.
 - A release whose version number inside isn't its own (like 0.5.3) is refused by the display, saying why, instead of
   updating and then going back by itself. GitHub also checks the version number on every change and release.
 
