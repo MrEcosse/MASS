@@ -3,6 +3,11 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## 0.5.4 (5 Dec 2026)
+
+- The same as 0.5.3, with its version number set: 0.5.3 still called itself 0.5.2, so it kept offering itself as an
+  update. Update to 0.5.4 rather than 0.5.3.
+
 ## 0.5.3 (5 Dec 2026)
 
 - Updates for the whole Pi, from the display and the phone: Raspberry Pi OS's updates and the music player (Sendspin),
