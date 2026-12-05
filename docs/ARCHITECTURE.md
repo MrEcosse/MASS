@@ -208,6 +208,33 @@ Built and run on the real Pi (4 Dec 2026), as an option of `pi/install.sh` (`--p
 - Later: a choice of fixed level for an amp (the card's mixer at 0 dB, Sendspin's volume fixed), and asking the
   Sendspin player's id rather than matching by name.
 
+### Updates for the whole Pi (built 5 Dec 2026)
+- **MASS** (`updates.Updater`, as before) can also update itself overnight (`settings.updates.auto.mass`): once a night
+  between 03:00 and 05:00, with a fresh check, by the same tried-first-and-goes-back path as a tap. The night it tried
+  is kept in `update.night`, as an update (or going back) restarts the server. The music carries on: it plays on the
+  player, not the display.
+- **Raspberry Pi OS and the player** are updated by `pi/mass-system`, a Python helper the installer copies to
+  `/usr/local/lib/mass/mass-system` (root-owned, so MASS can't change it) and runs as root through
+  `mass-system@<job>.service` (check, upgrade, sendspin, reboot, auto). A sudoers rule (`/etc/sudoers.d/mass-system`,
+  checked with `visudo -c`) lets MASS's user run exactly `systemctl start --no-block mass-system@{check,upgrade,sendspin,reboot}.service`,
+  and nothing else. The jobs run outside MASS, so they survive MASS (or Chromium) restarting under an OS update.
+- What the helper finds and does goes in `/var/lib/mass/system.json` (0644): `os` (count and package names, from
+  `apt-get -s full-upgrade` after `apt-get update`), `sendspin` (installed, from `uv tool list` as the sendspin user;
+  latest, from PyPI's JSON), `reboot` (`/run/reboot-required`, or a newer kernel of the running kind in `/lib/modules`),
+  `running` (job and pid; a dead pid isn't running), `last` (the result). `updates.System` reads it, and
+  `/api/update` / `/api/setup/update` take `os-upgrade`, `player-update`, `reboot`, `system-check` (Check now starts a
+  system check too). `/api/rev` has `restart`, which also lights the gear's dot.
+- Upgrades use `apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade`, and
+  finish a cut-off one first (`dpkg --configure -a`) if apt says so. One job at a time (a lock file); `auto` waits for it.
+- **Overnight** (`mass-system-auto.timer`, 03:30 with up to 45 min random delay, `Persistent=true`): the auto job reads
+  MASS's `settings.json` (its path is in the service) and does nothing if updates are off; otherwise it checks, and
+  installs the OS's updates if `auto.os`, and the player's if `auto.sendspin`. It never restarts the Pi.
+- The installer asks once ("Keep MASS, Raspberry Pi OS and the music player up to date by themselves, overnight?"),
+  setting all three with `serve.py --auto-updates on|off`; `--auto-updates` / `--no-auto-updates` answer for it. The
+  helper has a `VERSION`; an older installed one than the repo's shows "run the installer again" on the phone.
+- Tests: `tests/test_system.py` (the helper, with stand-in apt-get, runuser and systemctl; and `updates.System`),
+  `tests/test_update.py` (MASS overnight, with the clock moved), `tests/test_install.py` (the helper, units, rule, question).
+
 ## Making a new Pi into a MASS display
 
 Two stages:

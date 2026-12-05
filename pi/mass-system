@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""MASS's helper for keeping the Pi up to date: Raspberry Pi OS (apt) and the music player (Sendspin).
+
+pi/install.sh copies this to /usr/local/lib/mass/mass-system (owned by root, so MASS itself can't change it) and runs it
+as root through mass-system@<job>.service. MASS's server may only *start* those services (a sudoers rule naming exactly
+them), so it can ask for these jobs and nothing else:
+  check     look for updates (apt update; Sendspin's latest version on PyPI)
+  upgrade   install Raspberry Pi OS's updates (apt full-upgrade, keeping any changed config files)
+  sendspin  update the music player (uv tool upgrade sendspin) and restart it
+  reboot    restart the Pi
+  auto      every night (mass-system-auto.timer): check, then install what the settings say to install by itself
+What it found and did goes in /var/lib/mass/system.json (readable by everyone), which MASS shows on the display and phone.
+"""
+import fcntl, json, os, pathlib, re, subprocess, sys, time, urllib.request
+
+VERSION = 1                     # serve.py compares this with the copy in the repo: "run pi/install.sh again" if older
+STATE = pathlib.Path(os.environ.get('MASS_SYSTEM_STATE', '/var/lib/mass/system.json'))
+SETTINGS = os.environ.get('MASS_SETTINGS', '')          # MASS's settings.json (set in the service), for the auto job
+SS_USER = 'sendspin'
+APT_ENV = dict(os.environ, DEBIAN_FRONTEND='noninteractive', LC_ALL='C')
+APT_KEEP = ['-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold']
+
+
+def load():
+    try: return json.loads(STATE.read_text())
+    except (OSError, ValueError): return {}
+
+
+def save(st):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(st, indent=1)); os.chmod(tmp, 0o644); os.replace(tmp, STATE)
+
+
+def run(cmd, timeout=3600, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **kw)
+    return r.returncode, (r.stdout or '') + (r.stderr or '')
+
+
+def tail(text, n=6):
+    return '\n'.join([l for l in text.strip().splitlines() if l.strip()][-n:])[-800:]
+
+
+# ---- what there is ----
+def os_updates():
+    """The packages a full upgrade would change, from apt's own simulation (after apt update)."""
+    code, out = run(['apt-get', 'update', '-qq'], timeout=600, env=APT_ENV)
+    if code: return {'error': "Couldn't look for updates: " + tail(out, 2)}
+    code, out = run(['apt-get', '-s', 'full-upgrade'], timeout=600, env=APT_ENV)
+    if code: return {'error': "Couldn't work out the updates: " + tail(out, 2)}
+    pk = re.findall(r'^Inst (\S+)', out, re.M)
+    return {'count': len(pk), 'packages': pk[:40]}
+
+
+def reboot_needed():
+    """A restart is needed when the system says so, or a newer kernel of the running kind is installed than runs."""
+    if pathlib.Path('/run/reboot-required').exists(): return True
+    running = os.uname().release
+    kind = running.split('+', 1)[1] if '+' in running else None
+    if not kind: return False
+    mods = [p.name for p in pathlib.Path('/lib/modules').glob('*+' + kind)]
+    key = lambda v: [int(x) for x in re.findall(r'\d+', v.split('+')[0])]
+    return bool(mods) and max(mods, key=key) != running
+
+
+def as_player(cmd, timeout=600):
+    return run(['runuser', '-u', SS_USER, '--', 'bash', '-lc', 'cd ~ && ' + cmd], timeout=timeout)
+
+
+def sendspin():
+    """Its installed version (None if this Pi isn't a player) and the latest on PyPI."""
+    if not pathlib.Path('/etc/systemd/system/sendspin.service').exists(): return None
+    code, out = as_player('uv tool list')
+    m = re.search(r'^sendspin v?(\S+)', out, re.M)
+    info = {'installed': m.group(1) if m else None}
+    try:
+        req = urllib.request.Request(os.environ.get('MASS_PYPI', 'https://pypi.org/pypi/sendspin/json'), headers={'User-Agent': 'MASS-update-check'})
+        with urllib.request.urlopen(req, timeout=20) as r: info['latest'] = json.loads(r.read().decode())['info']['version']
+    except Exception as e:
+        info['error'] = "Couldn't reach PyPI (" + (str(e) or e.__class__.__name__)[:120] + ')'
+    return info
+
+
+def check(st):
+    st['os'] = os_updates()
+    st['sendspin'] = sendspin()
+    st['reboot'] = reboot_needed()
+    st['checked'] = int(time.time())
+
+
+# ---- doing it ----
+def upgrade(st):
+    code, out = run(['apt-get', 'update', '-qq'], timeout=600, env=APT_ENV)
+    if not code:
+        code, out = run(['apt-get', '-y', *APT_KEEP, 'full-upgrade'], timeout=7200, env=APT_ENV)
+    if code and 'dpkg was interrupted' in out:   # an earlier update was cut off: finish that first, then try again
+        run(['dpkg', '--configure', '-a'], timeout=3600, env=APT_ENV)
+        code, out = run(['apt-get', '-y', *APT_KEEP, 'full-upgrade'], timeout=7200, env=APT_ENV)
+    n = len(re.findall(r'^Setting up ', out, re.M))
+    return (True, f'Installed {n} update{"s" * (n != 1)}.' if n else 'Nothing to install.') if not code else (False, 'The updates stopped: ' + tail(out))
+
+
+def update_player(st):
+    if not pathlib.Path('/etc/systemd/system/sendspin.service').exists(): return False, "This Pi isn't a music player."
+    code, out = as_player('uv tool upgrade sendspin', timeout=1200)
+    if code: return False, "Couldn't update Sendspin: " + tail(out, 3)
+    run(['systemctl', 'restart', 'sendspin.service'], timeout=60)
+    return True, 'Sendspin is up to date, and restarted.'
+
+
+def auto_settings():
+    try: up = json.loads(pathlib.Path(SETTINGS).read_text()).get('updates') or {}
+    except (OSError, ValueError): return False, {}
+    return bool(up.get('check')), up.get('auto') or {}
+
+
+def main():
+    job = sys.argv[1] if len(sys.argv) > 1 else ''
+    if job == 'version': print(VERSION); return
+    if job not in ('check', 'upgrade', 'sendspin', 'reboot', 'auto'): sys.exit(f'mass-system: unknown job {job!r}')
+    if job == 'reboot':
+        st = load(); st['last'] = {'job': 'reboot', 'at': int(time.time()), 'ok': True, 'message': 'Restarting the Pi.'}; save(st)
+        subprocess.run(['systemctl', 'reboot']); return
+    if job == 'auto':
+        on, auto = auto_settings()
+        if not (on or auto.get('os') or auto.get('sendspin')): return   # updates are off: don't even look
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    lock = open(STATE.with_suffix('.lock'), 'w')
+    try: fcntl.flock(lock, fcntl.LOCK_EX | (0 if job == 'auto' else fcntl.LOCK_NB))
+    except BlockingIOError: return                                       # one is running already: that one will report
+    st = load(); st['version'] = VERSION
+    st['running'] = {'job': job, 'pid': os.getpid(), 'since': int(time.time())}; save(st)
+    ok, msg = True, None
+    try:
+        if job == 'check': check(st)
+        elif job == 'upgrade': ok, msg = upgrade(st); check(st)
+        elif job == 'sendspin': ok, msg = update_player(st); check(st)
+        elif job == 'auto':
+            check(st); done = []
+            if auto.get('os') and (st['os'] or {}).get('count'):
+                ok, m = upgrade(st); done.append(m)
+            if auto.get('sendspin') and st['sendspin'] and st['sendspin'].get('latest') and st['sendspin'].get('latest') != st['sendspin'].get('installed'):
+                o2, m = update_player(st); ok = ok and o2; done.append(m)
+            if done: check(st); msg = 'Overnight: ' + ' '.join(done)
+    except Exception as e:
+        ok, msg = False, f'{job}: {e.__class__.__name__}: {e}'[:400]
+    finally:
+        st['running'] = None
+        if msg: st['last'] = {'job': job, 'at': int(time.time()), 'ok': ok, 'message': msg}
+        save(st)
+
+
+if __name__ == '__main__':
+    main()

@@ -139,7 +139,9 @@ stacking header), or use the Pi's Active Cooler with the case lid off.
 
 Turn on **Check for updates** on the phone page (under *Updates*). When a new version of MASS is out, a dot appears on
 the display's gear, and the phone page and the display's *About* settings say what's new, with an **Update** button,
-and afterwards a **Go back** button. Your settings are kept. **[Updating MASS](updates.md)** goes through it all.
+and afterwards a **Go back** button. Your settings are kept. Raspberry Pi OS and the music player are updated from
+there too, and all three can update by themselves overnight (the installer asks). **[Updating MASS](updates.md)** goes
+through it all.
 
 By hand, instead: `cd ~/mass && git pull && systemctl --user restart mass`, then restart the Pi (or press F5).
 
@@ -162,6 +164,10 @@ screen):
   ordinary mouse is never touched.
 - **MASS's server starts at boot** (a background service, restarted if it ever stops), **Chromium opens it full screen**
   when the desktop starts, and the desktop is plain black, so you see black rather than the wallpaper before MASS.
+- **Updates from the display and the phone**: a small helper that installs Raspberry Pi OS's and the player's updates
+  (`/usr/local/lib/mass/mass-system`, which only the administrator can change), its services and nightly timer, and a
+  rule letting MASS start those four jobs and nothing else. It asks once whether to **keep everything up to date by
+  itself, overnight** (`--auto-updates` / `--no-auto-updates` answer for you). See [Updating MASS](updates.md).
 - **If you say yes (or give `--player`): the Pi plays music too**, as a Sendspin player in Music Assistant. It installs
   Sendspin under its own `sendspin` user (in the `audio` group, and nothing else), adds an output called `mass_player`
   that goes to the sound card it found (`/etc/alsa/conf.d/60-mass-player.conf`), and a service that starts at boot
@@ -174,8 +180,9 @@ Options:
 |---|---|
 | `~/mass/pi/install.sh --dry-run` | Says what it would do, and changes nothing. |
 | `~/mass/pi/install.sh --user-only` | Only MASS's start-up and the black desktop: nothing that needs a password. |
-| `~/mass/pi/install.sh --remove` | Takes MASS's start-up and the touch-screen rule out again, and brings the normal desktop back. It leaves Desktop Autologin, screen blanking, `ddcutil` and your groups as they are. |
+| `~/mass/pi/install.sh --remove` | Takes MASS's start-up, the touch-screen rule and the update helper out again, and brings the normal desktop back. It leaves Desktop Autologin, screen blanking, `ddcutil` and your groups as they are. |
 | `~/mass/pi/install.sh --player` | Makes the Pi a music player too, without asking (or sets it up again for a different sound card). `--no-player` doesn't ask. |
+| `~/mass/pi/install.sh --auto-updates` | Keeps MASS, Raspberry Pi OS and the player up to date by themselves, overnight, without asking. `--no-auto-updates` turns that off. (The phone page can change each one.) |
 | `~/mass/pi/install.sh --remove-player` | Stops the Pi being a player: the service and its output go. The `sendspin` user and Sendspin's files stay (`sudo userdel -r sendspin` removes them). |
 
 <details><summary>Doing it by hand instead</summary>

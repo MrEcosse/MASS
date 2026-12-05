@@ -3,6 +3,14 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## Next (not released yet)
+
+- Updates for the whole Pi, from the display and the phone: Raspberry Pi OS's updates and the music player (Sendspin),
+  each with its own button, and **Restart the Pi** when an update needs it (a dot on the gear says so).
+- Updating by itself, overnight: MASS, Raspberry Pi OS and the player each have a switch on the phone page, and the
+  installer asks once. The Pi never restarts by itself.
+- Run `~/mass/pi/install.sh` again on a Pi set up before this, to add it.
+
 ## 0.5.2 (4 Dec 2026)
 
 - The Pi can play the music itself: with a sound card (a DAC HAT or USB), the installer offers to make it a Music

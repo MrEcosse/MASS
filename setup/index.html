@@ -163,9 +163,12 @@
   <section id="updates">
     <h2>Updates</h2>
     <label class="chk"><input type="checkbox" id="up-check"><span>Check for updates once a day</span></label>
-    <p class="hint">MASS's server asks GitHub for MASS's latest release: nothing about you or your music is sent. A newer version shows here and as a dot on the display's gear. Nothing changes until you choose to update.</p>
+    <p class="hint">MASS asks GitHub for its latest release (and on a Pi set up by MASS's installer, Raspberry Pi OS's servers and PyPI, for the system and the player). Nothing about you or your music is sent. A newer MASS, or a restart that's needed, shows as a dot on the display's gear. Nothing changes until you tap Update, or turn on updating by itself.</p>
+    <h3>MASS</h3>
     <div id="up-status"></div>
     <div class="row"><button id="up-now" hidden>Update</button><button id="up-back" hidden>Go back</button><button id="up-ask">Check now</button><span class="saved" id="saved-up">Done</span></div>
+    <label class="chk"><input type="checkbox" data-auto="mass"><span>Update MASS by itself, overnight</span></label>
+    <div id="sys-part"></div>
   </section>
   <section id="lock">
     <h2>PIN for the settings</h2>
@@ -219,7 +222,57 @@
     $('up-status').innerHTML = h;
     $('up-now').hidden = !(u.available && u.canUpdate && !u.busy); if (u.available) $('up-now').textContent = 'Update to ' + u.latest.version;
     $('up-back').hidden = !(u.back && !u.busy); if (u.back) $('up-back').textContent = 'Go back to ' + u.back;
+    const auto = (state.updates && state.updates.auto) || {};
+    document.querySelectorAll('[data-auto]').forEach(c => { c.checked = !!auto[c.dataset.auto]; });
+    renderSystem(u.system, auto);
   }
+  // Raspberry Pi OS and the music player: done by the Pi's own helper (pi/mass-system), which MASS starts
+  function renderSystem(sy, auto) {
+    const box = $('sys-part'); if (!box) return;
+    if (!sy || !sy.installed) {
+      box.innerHTML = sy && sy.pi ? '<h3>Raspberry Pi OS and the music player</h3><p class="hint">To update these from here too, run <code>~/mass/pi/install.sh</code> again on the Pi.</p>' : '';
+      return;
+    }
+    const run = sy.running, when = t => t ? new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const os = sy.os || {}, sp = sy.sendspin;
+    let h = '<h3>Raspberry Pi OS</h3>';
+    if (run === 'reboot') { box.innerHTML = '<h3>Raspberry Pi OS</h3><p><b>Restarting the Pi…</b></p><p class="hint">The display, and this page, are back in about a minute.</p>'; clearTimeout(sysTimer); sysTimer = setTimeout(pollSystem, 8000); return; }
+    if (run === 'upgrade') h += '<p><b>Installing updates…</b></p><p class="hint warn">Don\'t switch the Pi off until this says it has finished: that can leave the system half updated.</p>';
+    else if (run === 'check') h += '<p class="hint">Looking for updates…</p>';
+    else if (os.error) h += `<p class="hint warn">${esc(os.error)}</p>`;
+    else if (os.count) h += `<p><b>${os.count} update${os.count === 1 ? '' : 's'} available</b></p><p class="hint">${esc(os.packages.slice(0, 12).join(', '))}${os.count > 12 ? ', …' : ''}</p>`;
+    else if (sy.checked) h += `<p class="hint">Up to date (checked ${esc(when(sy.checked))}).</p>`;
+    else h += '<p class="hint">Not checked yet: tap Check now above.</p>';
+    if (!run && os.count) h += '<div class="row"><button data-sys="os-upgrade">Install updates</button></div>';
+    h += '<label class="chk"><input type="checkbox" data-auto="os"><span>Install Raspberry Pi OS\'s updates by themselves, overnight</span></label>';
+    if (sp) {
+      h += '<h3>Music player (Sendspin)</h3>';
+      const newer = sp.latest && sp.installed && sp.latest !== sp.installed;
+      if (run === 'sendspin') h += '<p class="hint">Updating the player…</p>';
+      else if (newer) h += `<p><b>Sendspin ${esc(sp.latest)} is available</b> (this Pi has ${esc(sp.installed)})</p><div class="row"><button data-sys="player-update">Update the player</button></div>`;
+      else h += `<p class="hint">Sendspin ${esc(sp.installed || '?')}${sp.latest ? ': up to date' : ''}.</p>`;
+      if (sp.error) h += `<p class="hint warn">${esc(sp.error)}</p>`;
+      h += '<label class="chk"><input type="checkbox" data-auto="sendspin"><span>Update the player by itself, overnight</span></label>';
+    }
+    if (sy.reboot && !run) h += '<h3>Restart needed</h3><p class="hint">Some updates only take effect after a restart (a new kernel, usually). The display is back in about a minute.</p><div class="row"><button data-sys="reboot">Restart the Pi</button></div>';
+    if (sy.last && sy.last.message && !run) h += `<p class="hint${sy.last.ok ? '' : ' warn'}">${esc(when(sy.last.at))}: ${esc(sy.last.message)}</p>`;
+    if (sy.outdated) h += '<p class="hint warn">MASS has a newer version of its system helper: run <code>~/mass/pi/install.sh</code> again on the Pi.</p>';
+    box.innerHTML = h;
+    box.querySelectorAll('[data-auto]').forEach(c => { c.checked = !!auto[c.dataset.auto]; c.onchange = autoChange; });
+    box.querySelectorAll('[data-sys]').forEach(b => b.onclick = () => {
+      const a = b.dataset.sys;
+      if (a === 'reboot' && !confirm('Restart the Pi now? Music playing on it stops for a minute.')) return;
+      if (a === 'os-upgrade' && !confirm("Install Raspberry Pi OS's updates now? It can take a while: don't switch the Pi off until it has finished.")) return;
+      updateAct(a);
+    });
+    clearTimeout(sysTimer); if (run) sysTimer = setTimeout(pollSystem, 4000);
+  }
+  let polling = false, sysTimer = 0;
+  async function pollSystem() {
+    if (polling) return; polling = true;
+    try { state = await api(); renderUpdates(); } catch (e) { /* the Pi restarting */ } finally { polling = false; }
+  }
+  function autoChange(e) { save('up', { updates: { auto: { [e.target.dataset.auto]: e.target.checked } } }); }
   async function updateAct(action) {
     try {
       const r = await fetch('/api/setup/update?k=' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
@@ -227,7 +280,8 @@
       if (r.status === 401) return gone(j.error);
       state.updateStatus = j; renderUpdates();
       if (j.error) alert(j.error); else flash('up');
-      if (action !== 'check' && !j.error) setTimeout(waitForUpdate, 4000);
+      if ((action === 'update' || action === 'back') && !j.error) setTimeout(waitForUpdate, 4000);
+      else if (!j.error) { clearTimeout(sysTimer); sysTimer = setTimeout(pollSystem, 2500); }
     } catch (e) { alert('That did not work'); }
   }
   // after Update / Go back: MASS restarts; ask again until it answers on the other version
@@ -269,6 +323,7 @@
       $('clear-pin').onclick = () => save('pin', { pin: '' });
       $('scan').onclick = () => save('scan', { scanAt: Date.now() });
       $('up-check').onchange = () => save('up', { updates: { check: $('up-check').checked } });
+      document.querySelectorAll('#updates > label [data-auto]').forEach(c => c.onchange = autoChange);
       $('up-now').onclick = () => { if (confirm('Update MASS now? The display starts again by itself.')) updateAct('update'); };
       $('up-back').onclick = () => { if (confirm('Go back to the version before?')) updateAct('back'); };
       $('up-ask').onclick = () => updateAct('check');

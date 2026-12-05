@@ -51,6 +51,7 @@ python3 tests/e2e_radio_art.py 8097  # a radio stream's artwork for the song pla
 python3 tests/e2e_sleep.py 8097      # screen sleep and waking (starts serve.py, with a pretend wlopm)
 python3 tests/e2e_drag.py 8097       # long lists dragged up and down, by touch and by a touch screen that arrives as a mouse
 python3 tests/test_install.py         # pi/install.sh in a pretend Pi (stand-ins for sudo, raspi-config, udevadm...)
+python3 tests/test_system.py          # pi/mass-system (Raspberry Pi OS and player updates) with stand-ins for apt-get and systemctl
 python3 tests/test_update.py          # MASS's own updates with real git: update, go back, a broken release, going back by itself
 # party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do

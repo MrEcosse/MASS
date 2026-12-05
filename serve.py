@@ -185,7 +185,14 @@ class Store:
         if 'updates' in patch:
             up = patch['updates'] or {}
             if not isinstance(up, dict): return 'Bad update settings'
-            d['updates'] = {'check': bool(up.get('check', (d.get('updates') or {}).get('check')))}
+            was = d.get('updates') or {}
+            new = {'check': bool(up.get('check', was.get('check')))}
+            auto = up.get('auto', was.get('auto'))
+            if auto is not None:   # what installs by itself overnight: MASS, Raspberry Pi OS (os), the player (sendspin)
+                if not isinstance(auto, dict): return 'Bad update settings'
+                old = was.get('auto') or {}
+                new['auto'] = {k: bool(auto.get(k, old.get(k))) for k in ('mass', 'os', 'sendspin')}
+            d['updates'] = new
         if 'party' in patch:
             d['party'] = bool(patch['party'])
         if 'sleep' in patch:
@@ -609,7 +616,7 @@ def is_local(addr):
 # what other computers may ask for: the phone setup page and its API (the API checks the code itself)
 PUBLIC = ('/setup', '/setup/', '/setup/index.html', '/api/setup')
 # never served as files, to anyone
-PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log', 'backlight.txt', 'update.json', 'update.tmp', 'update.selftest.json')
+PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log', 'backlight.txt', 'update.json', 'update.tmp', 'update.selftest.json', 'update.night')
 DIAG_MAX = 256 * 1024     # diag.log is cut back to its newer half past this
 DIAG = {'path': None}      # diag.log, beside settings.json (set at start)
 
@@ -700,9 +707,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 with s.lock: ok = s.check_code(self.code_from(q))
                 if not ok: return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
             act = data.get('action')
-            if act == 'check': err = UPDATER.check()
+            if act == 'check':
+                err = UPDATER.check()
+                if UPDATER.system and UPDATER.system.status().get('installed'): UPDATER.system.start('check')   # the OS and player too
             elif act == 'update': err = UPDATER.update(restart_soon)
             elif act == 'back': err = UPDATER.back(restart_soon)
+            elif act in ('os-upgrade', 'player-update', 'reboot', 'system-check'):   # Raspberry Pi OS and the player (pi/mass-system)
+                err = UPDATER.system.start({'os-upgrade': 'upgrade', 'player-update': 'sendspin', 'reboot': 'reboot', 'system-check': 'check'}[act])
             else: return self.send_json({'error': 'Unknown action'}, 400)
             st = UPDATER.status()
             return self.send_json({**st, 'error': err} if err else {**st, 'ok': True}, 200)
@@ -773,7 +784,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif path == '/api/settings': return self.send_json(s.for_display())
             elif path == '/api/rev':   # (and which version the server is on: after an update, the display reloads)
                 up = UPDATER.status()
-                return self.send_json({'rev': s.rev, 'version': up['version'], 'update': up['available'] and up['latest']['version'], 'busy': up['busy']})
+                return self.send_json({'rev': s.rev, 'version': up['version'], 'update': up['available'] and up['latest']['version'], 'busy': up['busy'],
+                                       'restart': bool((up.get('system') or {}).get('reboot'))})
             elif path == '/api/update': return self.send_json(UPDATER.status())
             else: return self.send_json({'error': 'Not found'}, 404)
         if path == '/api/room/state':
@@ -822,16 +834,22 @@ def main():
     ap.add_argument('--settings', default=str(ROOT / 'settings.json'), help='where to keep the settings')
     ap.add_argument('--reset-pin', action='store_true', help='remove the settings PIN and exit')
     ap.add_argument('--selftest', action='store_true', help='start once, answer a request, and exit (used before an update)')
+    ap.add_argument('--auto-updates', choices=('on', 'off'), help='install updates by themselves overnight (MASS, Raspberry Pi OS, the player), and exit')
     a = ap.parse_args()
     if a.selftest: return selftest(a.settings)
     store = Store(a.settings)
     DIAG['path'] = pathlib.Path(store.path).with_name('diag.log')
     if a.reset_pin:
         store.data['pin'] = None; store.save(); print('MASS: the settings PIN has been removed.'); return
+    if a.auto_updates:   # (pi/install.sh asks, and sets it with this)
+        on = a.auto_updates == 'on'
+        store.data['updates'] = {'check': on or bool((store.data.get('updates') or {}).get('check')), 'auto': {'mass': on, 'os': on, 'sendspin': on}}
+        store.save(); print('MASS: updates by themselves overnight:', a.auto_updates); return
     Handler.store, Handler.port = store, a.port
     global UPDATER
     UPDATER = updates.Updater(ROOT, pathlib.Path(store.path).with_name('update.json'),
-                              lambda: (store.data.get('updates') or {}).get('check'), diag_write)
+                              lambda: (store.data.get('updates') or {}).get('check'), diag_write,
+                              auto=lambda: (store.data.get('updates') or {}).get('auto'), system=updates.System(ROOT))
     UPDATER.restart_fn = restart_soon
     UPDATER.run()
     server = http.server.ThreadingHTTPServer(('127.0.0.1' if a.local_only else '0.0.0.0', a.port),

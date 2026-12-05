@@ -87,4 +87,11 @@
 .st-upd-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:24px}
 .st-notes{max-height:170px;overflow:auto;white-space:pre-wrap;font:15px/1.45 var(--mono);color:var(--mute);margin:16px 0 0;align-self:stretch}
 .st-btn.quiet{border-color:#2e2822;color:var(--mute)}
+.st-btn.armed{border-color:#f0a93e;color:#f0a93e}
+.st-syss{align-self:stretch;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.st-sys{display:flex;align-items:center;gap:18px;min-height:52px;font-size:20px}
+.st-sys b{width:190px;flex:none;font-weight:600}
+.st-sys span{flex:1;color:var(--mute)}
+.st-sys .warn{color:#f0a93e;font-style:normal}
+.st-sys .st-btn{padding:6px 18px;font-size:18px}
 .st-note.warn{color:#f0a93e}

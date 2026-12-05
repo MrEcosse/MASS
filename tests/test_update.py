@@ -30,7 +30,10 @@ def release(tag, notes='What changed'): latest.write_text(json.dumps({'tag_name'
 release('v9.9.9', '- A new thing\n- A fixed thing')
 (mass / 'settings.json').write_text(json.dumps({'ma': {'server': 'http://127.0.0.1:1', 'token': 't'}, 'updates': {'check': True}}))
 
-env = dict(os.environ, MASS_RELEASES_URL=latest.as_uri(), MASS_UPDATE_FIRST='1', MASS_UPDATE_CONFIRM='8')
+# the clock moved to 3 in the morning, the night window for updating by itself (only on once the setting is)
+lt = time.localtime(); shift = ((3 - lt.tm_hour) % 24) * 3600 - lt.tm_min * 60 + 600
+env = dict(os.environ, MASS_RELEASES_URL=latest.as_uri(), MASS_UPDATE_FIRST='1', MASS_UPDATE_CONFIRM='8', MASS_UPDATE_EVERY='2',
+           MASS_CLOCK_SHIFT=str(shift), MASS_HELPER=str(t / 'no-helper'))
 srv = subprocess.Popen([sys.executable, str(mass / 'serve.py'), str(PORT)], cwd=mass, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 def get(p):
     for _ in range(40):
@@ -93,6 +96,18 @@ try:
     try: urllib.request.urlopen(urllib.request.Request(URL + '/api/setup/update?k=wrong', data=b'{"action":"check"}', headers={'Content-Type': 'application/json'})); bad = False
     except urllib.error.HTTPError as e: bad = e.code == 401
     check('  updating from the phone needs the setup code', bad)
+
+    # updating by itself overnight (it is "3 in the morning" for this server)
+    ph = get(f'/api/setup?k={code}')
+    check('no helper on this computer: the OS and player part says so', ph['updateStatus']['system']['installed'] is False, ph['updateStatus'].get('system'))
+    on = post(f'/api/setup?k={code}', {'updates': {'auto': {'mass': True}}})
+    check('the phone turns on updating MASS by itself (the rest stays off)', on['updates']['auto'] == {'mass': True, 'os': False, 'sendspin': False}
+          and on['updateStatus']['auto']['mass'] is True, on['updates'])
+    came = wait_version('9.9.9', 20)
+    if came: post('/api/report', {'players': [], 'status': {}, 'version': '9.9.9'})
+    check('  and overnight, MASS updates itself to 9.9.9', came and head() == 'v9.9.9', get('/api/rev'))
+    time.sleep(6)
+    check('  once a night: it stays there', get('/api/rev')['version'] == '9.9.9' and state().get('status') == 'ok', state())
 finally:
     srv.terminate()
 print('ALL OK' if ok else 'SOME FAILED')
