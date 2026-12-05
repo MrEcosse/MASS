@@ -198,7 +198,8 @@ pick_output() {
   while read -r id desc; do
     [ -n "$id" ] || continue
     case "$id" in vc4hdmi*) [ -z "$hdmi" ] && hdmi="$id"; continue;; esac
-    echo "hw:CARD=$id,DEV=0|$id (${desc#* - })"; return
+    local name="${desc#* - }"
+    if [ "$name" = "$id" ]; then echo "hw:CARD=$id,DEV=0|$id"; else echo "hw:CARD=$id,DEV=0|$id ($name)"; fi; return
   done <<<"$(sound_cards)"
   [ -n "$hdmi" ] || return 0
   # vc4hdmi0 is HDMI-A-1 (the port by the power socket), vc4hdmi1 HDMI-A-2: take the one the screen is on
@@ -273,7 +274,7 @@ pcm.mass_player {
   fi
   # an /etc/asound.conf made by hand for this before (the docs' first version): only that, so it can go
   local old_conf="${MASS_OLD_ASOUND:-/etc/asound.conf}"
-  if [ "$(tr -d ' \n' < "$old_conf" 2>/dev/null)" = 'pcm.sendspin{typeplugslave.pcm"hw:CARD=IQaudIODAC,DEV=0"}' ]; then
+  if [ -f "$old_conf" ] && [ "$(tr -d ' \n' 2>/dev/null < "$old_conf")" = 'pcm.sendspin{typeplugslave.pcm"hw:CARD=IQaudIODAC,DEV=0"}' ]; then
     root rm -f "$old_conf" && did "took out $old_conf (the hand-made output: the player uses mass_player now)"
   fi
 

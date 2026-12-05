@@ -133,6 +133,8 @@ check('  the hand-made /etc/asound.conf from before is taken out', not OLDCONF.e
 cfg.write_text(json.dumps({'name': 'MASS Lounge', 'audio_device': 'sendspin', 'player_volume': 40}))
 code, out, calls = run('--player')
 conf = json.loads(cfg.read_text())
+check('  no complaint that the hand-made file is already gone, and the card named once', 'No such file' not in out
+      and 'out of IQaudIODAC;' in out and 'IQaudIODAC (IQaudIODAC)' not in out, out)
 check('again: its name and other settings kept, not installed twice, the output put right',
       conf == {'name': 'MASS Lounge', 'audio_device': 'mass_player', 'player_volume': 40} and 'uv tool install' not in calls
       and 'already installed' in out and 'useradd' not in calls, (conf, calls))
