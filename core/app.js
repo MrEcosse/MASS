@@ -417,7 +417,7 @@ async function follow() {
   let r; try { r = await serverRev(); } catch (e) { return; }
   // MASS itself was updated (or went back): start again on the new version's files
   if (r.version && r.version !== VERSION) { diag(`MASS changed from ${VERSION} to ${r.version}: reloading`); location.reload(); return; }
-  const g = document.getElementById('gear'); if (g) g.classList.toggle('update', !!r.update);   // a newer MASS is out
+  const g = document.getElementById('gear'); if (g) g.classList.toggle('update', !!(r.update || r.restart));   // a newer MASS is out, or the Pi needs a restart
   const rev = r.rev;
   if (rev === config.settings.rev) return;
   const old = config.settings, oldScan = old.scanAt;

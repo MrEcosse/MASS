@@ -117,7 +117,31 @@ export class SettingsPanel {
     if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) warn += `<p class="st-note warn">${esc(u.last.reason)}</p>`;
     if (u.error && !u.busy) warn += `<p class="st-note warn">${esc(u.error)}</p>`;
     box.innerHTML = `<h3>Updates</h3><p class="st-upd-state">${state}</p>${sub ? `<p class="st-note">${sub}</p>` : ''}
-      ${notes}${btns ? `<div class="st-upd-btns">${btns}</div>` : ''}${warn}`;
+      ${notes}${btns ? `<div class="st-upd-btns">${btns}</div>` : ''}${warn}${this.systemPart(u.system, u.auto || {})}`;
+    clearTimeout(this.sysTimer);
+    if (u.system && u.system.running) this.sysTimer = setTimeout(() => { if (this.root.querySelector('.st-upd')) this.loadUpdate(); }, 4000);
+  }
+  // Raspberry Pi OS and the music player (pi/mass-system, started by MASS's server): a line each, and a restart if needed
+  systemPart(sy, auto) {
+    if (!sy || !sy.installed) return '';
+    const run = sy.running, os = sy.os || {}, sp = sy.sendspin;
+    const line = (name, text, btn = '') => `<div class="st-sys"><b>${name}</b><span>${text}</span>${btn}</div>`;
+    let osText, osBtn = '';
+    if (run === 'reboot') return `<div class="st-syss">${line('Restarting the Pi…', 'MASS is back in about a minute')}</div>`;
+    if (run === 'upgrade') osText = '<em class="warn">Installing updates… don\'t switch the Pi off</em>';
+    else if (run === 'check') osText = 'Looking for updates…';
+    else if (os.error) osText = '<em class="warn">Couldn\'t look for updates</em>';
+    else if (os.count) { osText = `${os.count} update${os.count === 1 ? '' : 's'} available`; osBtn = '<button class="st-btn quiet" data-up="os-upgrade" data-confirm="Tap again to install">Install</button>'; }
+    else osText = sy.checked ? 'Up to date' : 'Not checked yet';
+    let h = line('Raspberry Pi OS', osText + (auto.os ? ' · automatic' : ''), osBtn);
+    if (sp) {
+      const newer = sp.latest && sp.installed && sp.latest !== sp.installed;
+      const spText = run === 'sendspin' ? 'Updating…' : newer ? `Sendspin ${esc(sp.latest)} available` : `Sendspin ${esc(sp.installed || '?')}${sp.latest ? ', up to date' : ''}`;
+      h += line('Music player', spText + (auto.sendspin ? ' · automatic' : ''), newer && !run ? '<button class="st-btn quiet" data-up="player-update">Update</button>' : '');
+    }
+    if (sy.reboot && !run) h += line('Restart needed', 'for some updates to take effect', '<button class="st-btn" data-up="reboot" data-confirm="Tap again to restart">Restart the Pi</button>');
+    else if (sy.last && sy.last.message && !sy.last.ok && !run) h += `<p class="st-note warn">${esc(sy.last.message)}</p>`;
+    return `<div class="st-syss">${h}</div>`;
   }
   needsServer() {
     return `<p class="st-note big">These settings are kept by MASS's server on the Pi. Start MASS with <code>python3 serve.py</code>
@@ -208,9 +232,14 @@ export class SettingsPanel {
       return;
     }
     if (t.dataset.act === 'close') return this.close();
-    if (t.dataset.up) {   // update, go back, check now
+    if (t.dataset.up) {   // update, go back, check now; the Pi's own: install, update the player, restart
+      if (t.dataset.confirm && !t.classList.contains('armed')) {   // a second tap, for what can't be undone
+        t.classList.add('armed'); t.dataset.was = t.textContent; t.textContent = t.dataset.confirm;
+        setTimeout(() => { if (t.isConnected) { t.classList.remove('armed'); t.textContent = t.dataset.was; } }, 4000);
+        return;
+      }
       const box = this.root.querySelector('.st-upd');
-      if (box && t.dataset.up !== 'check') box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
+      if (box && ['update', 'back'].includes(t.dataset.up)) box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
       let u; try { u = await updateAct(t.dataset.up); } catch (err) { app.toast(err.message); return this.loadUpdate(); }
       if (u.error) app.toast(u.error);
       return this.loadUpdate(u);

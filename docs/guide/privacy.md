@@ -17,7 +17,15 @@ see below).
 - **GitHub, only with *Check for updates* on** (off to start with; on the phone page under *Updates*). Then `serve.py`
   asks GitHub's API for MASS's latest release about once a day: a plain request for the release list, with nothing about
   you or your music in it (GitHub sees the request come from your internet address, as for any web page). Updating,
-  only when you choose to, fetches the new version from GitHub with `git`.
+  only when you choose to (or overnight, if you turn that on), fetches the new version from GitHub with `git`.
+- **Raspberry Pi OS's servers and PyPI, only on a Pi set up by MASS's installer, and only with *Check for updates* (or
+  updating by itself) on.** Then the Pi's own update helper looks for Raspberry Pi OS's updates, as `sudo apt update`
+  does (the same Debian and Raspberry Pi servers the Pi always uses), and, if the Pi is a music player, asks PyPI (the
+  Python package index) for Sendspin's latest version number. Again nothing about you or your music is sent.
+- **Administrator rights, only for those updates.** MASS's server runs as you, not as the Pi's administrator. The
+  installer lets it *start* four fixed jobs as administrator (look for updates, install them, update the player,
+  restart the Pi), done by a helper only the administrator can change, and nothing else
+  ([how](updates.md#raspberry-pi-os-and-the-music-player)).
 - **Home Assistant only for an IR amp or the Room page, and only if you set them up.** Otherwise MASS doesn't connect
   to Home Assistant. With an IR amp (see [Volume, mute and amplifiers](../../README.md#volume-mute-and-amplifiers)), `serve.py` on the display calls the volume up,
   volume down and mute scripts you chose, through Home Assistant's REST API. With the Room page, it reads the states of

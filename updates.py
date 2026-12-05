@@ -31,10 +31,13 @@ def parse(v):
 
 
 class Updater:
-    def __init__(self, root, state_path, enabled, diag=lambda lines: None):
+    def __init__(self, root, state_path, enabled, diag=lambda lines: None, auto=lambda: {}, system=None):
         self.root, self.state_path, self.enabled, self.diag = pathlib.Path(root), pathlib.Path(state_path), enabled, diag
+        self.auto, self.system = auto, system       # auto(): the settings' updates.auto; system: System (below), or None
         self.version = version_of(self.root)
         self.latest, self.checked, self.error, self.busy = None, 0, None, None
+        self.tried_path = self.state_path.with_name('update.night')   # the night MASS last updated itself (or tried to):
+                                                    # kept in a file, as updating (and going back) restarts the server
         self.lock = threading.Lock()
 
     # ---- what the display and the phone are told ----
@@ -44,7 +47,12 @@ class Updater:
         return {'version': self.version, 'check': bool(self.enabled()), 'checked': self.checked, 'error': self.error,
                 'available': avail, 'latest': self.latest if avail else None, 'busy': self.busy,
                 'canUpdate': self.is_git(), 'back': st.get('from_version') if st.get('status') in ('ok', 'pending') and st.get('to_version') == self.version else None,
-                'last': {k: st.get(k) for k in ('status', 'from_version', 'to_version', 'reason') if st.get(k)} or None}
+                'last': {k: st.get(k) for k in ('status', 'from_version', 'to_version', 'reason') if st.get(k)} or None,
+                'auto': self.auto_settings(), 'system': self.system.status() if self.system else None}
+
+    def auto_settings(self):
+        a = self.auto() or {}
+        return {k: bool(a.get(k)) for k in ('mass', 'os', 'sendspin')} if isinstance(a, dict) else {}
 
     def state(self):
         try: return json.loads(self.state_path.read_text())
@@ -77,10 +85,30 @@ class Updater:
         def loop():
             time.sleep(int(os.environ.get('MASS_UPDATE_FIRST', 60)))
             while True:
-                if self.enabled() and time.time() - self.checked >= DAY - 60: self.check()
-                time.sleep(60)
+                try:
+                    if (self.enabled() or self.auto_settings().get('mass')) and time.time() - self.checked >= DAY - 60: self.check()
+                    self.overnight()
+                except Exception as e:
+                    self.diag([f'update loop: {e.__class__.__name__}: {e}'])
+                time.sleep(int(os.environ.get('MASS_UPDATE_EVERY', 60)))
         threading.Thread(target=loop, daemon=True).start()
         self.watch_after_update()
+
+    def overnight(self):
+        """Updating MASS by itself (updates.auto.mass): once a night, between 3 and 5 in the morning, with a fresh look
+        first. The music carries on (it plays on the player, not the display); the display reloads on the new version."""
+        if not self.auto_settings().get('mass') or self.busy or not self.is_git(): return
+        now = time.localtime(time.time() + int(os.environ.get('MASS_CLOCK_SHIFT', 0)))   # (the tests move the clock)
+        night = time.strftime('%Y-%m-%d', now)
+        try: tried = self.tried_path.read_text().strip()
+        except OSError: tried = None
+        if not 3 <= now.tm_hour < 5 or tried == night: return
+        self.tried_path.write_text(night + '\n')
+        if time.time() - self.checked > 3600: self.check()
+        st = self.status()
+        if st['available']:
+            self.diag([f'updating by itself overnight: {self.version} -> {st["latest"]["version"]}'])
+            self.update(self.restart_fn)
 
     # ---- git ----
     def is_git(self):
@@ -169,3 +197,58 @@ class Updater:
             self.diag([f'update: the display is back on {self.version}: done'])
 
     restart_fn = staticmethod(lambda: None)
+
+
+class System:
+    """Raspberry Pi OS's and the music player's updates, done by pi/mass-system as root (see that file). MASS only reads
+    what it found (/var/lib/mass/system.json) and starts its jobs: mass-system@<job>.service, which a sudoers rule lets
+    this user start, and nothing more."""
+    JOBS = ('check', 'upgrade', 'sendspin', 'reboot')
+
+    def __init__(self, root):
+        self.repo_helper = pathlib.Path(root) / 'pi' / 'mass-system'
+        self.helper = pathlib.Path(os.environ.get('MASS_HELPER', '/usr/local/lib/mass/mass-system'))
+        self.state_path = pathlib.Path(os.environ.get('MASS_SYSTEM_STATE', '/var/lib/mass/system.json'))
+        self.systemctl = os.environ.get('MASS_SYSTEMCTL', 'sudo -n /usr/bin/systemctl').split()
+        self.started = None                         # {'job', 'at'}: just asked for, before the helper says it runs
+
+    @staticmethod
+    def helper_version(path):
+        try: m = re.search(r'^VERSION = (\d+)', path.read_text(), re.M)
+        except OSError: return None
+        return int(m.group(1)) if m else None
+
+    def status(self):
+        have = self.helper_version(self.helper)
+        if have is None: return {'installed': False, 'pi': self.on_pi()}
+        try: st = json.loads(self.state_path.read_text())
+        except (OSError, ValueError): st = {}
+        run = st.get('running')
+        if run:   # the helper was stopped half way (a restart, say): not running any more
+            try: os.kill(int(run.get('pid', 0)), 0)
+            except ProcessLookupError: run = None
+            except (PermissionError, ValueError, TypeError): pass
+        if not run and self.started and time.time() - self.started['at'] < 20: run = {'job': self.started['job']}
+        return {'installed': True, 'outdated': (self.helper_version(self.repo_helper) or 0) > have,
+                'os': st.get('os'), 'sendspin': st.get('sendspin'), 'reboot': bool(st.get('reboot')),
+                'checked': st.get('checked'), 'running': run and run.get('job'), 'last': st.get('last')}
+
+    @staticmethod
+    def on_pi():
+        try: return 'Raspberry Pi' in pathlib.Path('/proc/device-tree/model').read_text(errors='ignore')
+        except OSError: return False
+
+    def start(self, job):
+        """Start one of the helper's jobs. Returns an error, or None."""
+        if job not in self.JOBS: return 'Unknown job'
+        if self.helper_version(self.helper) is None:
+            return "This Pi isn't set up to update itself from MASS: run ~/mass/pi/install.sh again."
+        try:
+            r = subprocess.run(self.systemctl + ['start', '--no-block', f'mass-system@{job}.service'], capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return f"Couldn't start it: {e}"
+        if r.returncode:
+            return "Couldn't start it" + (": run ~/mass/pi/install.sh again" if 'password' in (r.stderr or '') else '') + f" ({(r.stderr or '').strip()[:160]})"
+        self.started = {'job': job, 'at': time.time()}
+        return None
+

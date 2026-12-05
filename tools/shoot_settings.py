@@ -5,11 +5,19 @@ import asyncio, os, json, pathlib, subprocess, sys, tempfile, time, urllib.reque
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / 'docs' / 'media'
 tmp = tempfile.mkdtemp()
-(pathlib.Path(tmp) / 's.json').write_text(json.dumps({'ma': {'server': 'http://127.0.0.1:8831', 'token': 'testtoken'}, 'player': 'player1', 'updates': {'check': True}}))
+(pathlib.Path(tmp) / 's.json').write_text(json.dumps({'ma': {'server': 'http://127.0.0.1:8831', 'token': 'testtoken'}, 'player': 'player1',
+    'updates': {'check': True, 'auto': {'mass': False, 'os': False, 'sendspin': True}}}))
 # a pretend newer release, for the picture of Updates
 (pathlib.Path(tmp) / 'latest.json').write_text(json.dumps({'tag_name': 'v0.6.0', 'name': 'MASS 0.6.0', 'html_url': 'https://github.com/MrEcosse/MASS/releases',
     'body': '- Albums: a new way to browse\n- Radio: smoother tuning\n- Fixes'}))
-ENV = dict(os.environ, MASS_RELEASES_URL=(pathlib.Path(tmp) / 'latest.json').as_uri(), MASS_UPDATE_FIRST='1')
+# a pretend Pi set up by the installer: the system helper, and what it found (some OS updates, a newer player, a restart due)
+(pathlib.Path(tmp) / 'mass-system').write_text((ROOT / 'pi' / 'mass-system').read_text())
+(pathlib.Path(tmp) / 'system.json').write_text(json.dumps({'version': 1, 'checked': int(time.time()) - 3600, 'reboot': True, 'running': None,
+    'os': {'count': 12, 'packages': ['chromium', 'chromium-common', 'raspi-firmware', 'linux-image-rpi-2712', 'libc6', 'openssl', 'rpi-eeprom',
+                                     'labwc', 'wayfire', 'pipewire', 'python3.13', 'curl']},
+    'sendspin': {'installed': '9.1.0', 'latest': '9.2.0'}, 'last': {'job': 'auto', 'at': int(time.time()) - 20000, 'ok': True, 'message': 'Overnight: Installed 3 updates.'}}))
+ENV = dict(os.environ, MASS_RELEASES_URL=(pathlib.Path(tmp) / 'latest.json').as_uri(), MASS_UPDATE_FIRST='1',
+           MASS_HELPER=str(pathlib.Path(tmp) / 'mass-system'), MASS_SYSTEM_STATE=str(pathlib.Path(tmp) / 'system.json'), MASS_SYSTEMCTL='true')
 procs = [subprocess.Popen([sys.executable, 'tests/mock_ma.py', '8831', 'players'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
          subprocess.Popen([sys.executable, 'tests/mock_ha.py', '8832'], cwd=ROOT),
          subprocess.Popen([sys.executable, 'serve.py', '8833', '--settings', tmp + '/s.json'], cwd=ROOT, env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
@@ -55,6 +63,7 @@ async def main():
         await shot('#display', 'display')
         await shot('#library', 'library')
         await shot('#updates', 'updates')
+        await shot('#sys-part', 'updates-system')
         await ph.fill('#pin', '2468'); await ph.click('#save-pin'); await ph.wait_for_timeout(1500); await ph.fill('#pin', '')
         await shot('#lock', 'pin')
         # an expired link
@@ -76,6 +85,9 @@ async def main():
         u = await d.locator('.st-upd').bounding_box()
         await d.screenshot(path=str(OUT / 'display-update.jpg'), type='jpeg', quality=88,
                            clip={'x': u['x'] - 40, 'y': u['y'] - 40, 'width': u['width'] + 80, 'height': u['height'] + 80})
+        sy = await d.locator('.st-syss').bounding_box()
+        await d.screenshot(path=str(OUT / 'display-update-system.jpg'), type='jpeg', quality=88,
+                           clip={'x': sy['x'] - 30, 'y': sy['y'] - 20, 'width': sy['width'] + 60, 'height': sy['height'] + 40})
         await b.close()
 try: asyncio.run(main())
 finally:

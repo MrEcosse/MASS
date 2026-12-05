@@ -6,6 +6,8 @@
 #   pi/install.sh --user-only  only the parts that need no password (start-up, black desktop)
 #   pi/install.sh --player     also make this Pi a Music Assistant player (Sendspin) without asking; --no-player: don't ask
 #   pi/install.sh --remove-player   stop this Pi being a player again
+#   pi/install.sh --auto-updates    keep MASS, Raspberry Pi OS and the player up to date by themselves, overnight, without
+#                                   asking; --no-auto-updates: updates only when you tap them (the phone page changes it)
 # Run it as the user the desktop logs in as (not with sudo). It is safe to run again, say after changing the screen.
 #
 # What it does:
@@ -16,6 +18,8 @@
 #   MASS's server starts at boot (a user service), Chromium opens it full screen, and the desktop is plain black
 #   and, if you say yes (or give --player): this Pi plays music too, as a Sendspin player in Music Assistant, out of
 #   a sound card (a DAC HAT or USB) if it has one, else the screen's HDMI sound
+#   updates from the display and phone: a small helper that installs Raspberry Pi OS's and the player's updates (run as
+#   root by its own services, which MASS may start but not change), and, if you say yes, all of it done overnight
 set -e
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"   # so systemctl --user works over SSH too
@@ -36,12 +40,19 @@ ALSA_CONF="${MASS_ALSA_CONF:-/etc/alsa/conf.d/60-mass-player.conf}"
 CARDS="${MASS_CARDS:-/proc/asound/cards}"
 DRM="${MASS_DRM:-/sys/class/drm}"
 PLAYER_FILE="${MASS_PLAYER_FILE:-$DIR/pi-player.txt}"         # the player's name, so the phone page can point it out
+# updates of Raspberry Pi OS and the player, from MASS: a helper only root can change, its services, and the one rule
+# that lets MASS start them
+HELPER_DIR="${MASS_HELPER_DIR:-/usr/local/lib/mass}"
+SYS_UNITS="${MASS_UNIT_DIR:-/etc/systemd/system}"
+SUDOERS="${MASS_SUDOERS:-/etc/sudoers.d/mass-system}"
+SETTINGS_FILE="${MASS_SETTINGS_FILE:-$DIR/settings.json}"
 
-DRY=0; MODE=all; PLAYER=ask
+DRY=0; MODE=all; PLAYER=ask; AUTOUP=ask
 for a in "$@"; do case "$a" in
+  --auto-updates) AUTOUP=yes ;; --no-auto-updates) AUTOUP=no ;;
   --dry-run) DRY=1 ;; --remove) MODE=remove ;; --user-only) MODE=user ;;
   --player) PLAYER=yes ;; --no-player) PLAYER=no ;; --remove-player) MODE=remove-player ;;
-  -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $a (see pi/install.sh --help)" >&2; exit 1 ;;
 esac; done
 
@@ -93,6 +104,12 @@ remove() {
   if grep -qF "$SMARK" "$RULE" 2>/dev/null; then root rm -f "$RULE"; say "the touch-screen rule is gone (restart to have the mouse half back)"; fi
   if grep -qF "$SMARK" "$MODS" 2>/dev/null; then root rm -f "$MODS"; fi
   say "Left as they are: Desktop Autologin, screen blanking, ddcutil and your groups (change them in raspi-config if you like)."
+  if [ -f "$SYS_UNITS/mass-system@.service" ]; then
+    root systemctl disable --now mass-system-auto.timer 2>/dev/null || true
+    root rm -f "$SYS_UNITS/mass-system@.service" "$SYS_UNITS/mass-system-auto.timer" "$SUDOERS" "$HELPER_DIR/mass-system"
+    root systemctl daemon-reload || true
+    say "the overnight updates and MASS's way to update the system are gone"
+  fi
   [ -f "$SS_UNIT" ] && say "This Pi is still a music player: pi/install.sh --remove-player stops that too."
   true
 }
@@ -313,6 +330,85 @@ remove_player() {
   say "Left as they are: the '$SS_USER' user and Sendspin's files (sudo userdel -r $SS_USER takes them away)."
 }
 
+# ---- updates from MASS: Raspberry Pi OS and the player, by a tap or overnight ----
+updates_setup() {
+  echo "Updates:"
+  # the helper, where only root can change it (MASS starts its services, but can't change what they do)
+  if ! cmp -s "$DIR/pi/mass-system" "$HELPER_DIR/mass-system" 2>/dev/null; then
+    root mkdir -p "$HELPER_DIR"
+    root install -m 0755 "$DIR/pi/mass-system" "$HELPER_DIR/mass-system"
+  fi
+  local svc="$SMARK: Raspberry Pi OS's and the music player's updates, which MASS can start (pi/install.sh --remove takes it out)
+[Unit]
+Description=MASS: %i (Raspberry Pi OS and player updates)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=MASS_SETTINGS=$SETTINGS_FILE
+ExecStart=$HELPER_DIR/mass-system %i
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h"
+  local tmr="$SMARK: every night, look for updates, and install the ones MASS's settings say to install by itself
+[Unit]
+Description=MASS: overnight updates
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=45min
+Persistent=true
+Unit=mass-system@auto.service
+
+[Install]
+WantedBy=timers.target"
+  local changed=0
+  if [ "$(cat "$SYS_UNITS/mass-system@.service" 2>/dev/null)" != "$svc" ]; then printf '%s\n' "$svc" | root_write "$SYS_UNITS/mass-system@.service"; changed=1; fi
+  if [ "$(cat "$SYS_UNITS/mass-system-auto.timer" 2>/dev/null)" != "$tmr" ]; then printf '%s\n' "$tmr" | root_write "$SYS_UNITS/mass-system-auto.timer"; changed=1; fi
+  # the one thing MASS may do as root: start these jobs (it can't change them, or run anything else)
+  local j list=""
+  for j in check upgrade sendspin reboot; do list+="${list:+, }/usr/bin/systemctl start --no-block mass-system@$j.service"; done
+  local rule="$SMARK: lets MASS's server start its update jobs (mass-system@.service), and nothing else
+$USER ALL=(root) NOPASSWD: $list"
+  if [ "$(sudo -n cat "$SUDOERS" 2>/dev/null)" != "$rule" ]; then
+    if [ $DRY = 1 ]; then printf '%s\n' "$rule" | root_write "$SUDOERS"
+    else
+      local tmp; tmp="$(mktemp)"; printf '%s\n' "$rule" > "$tmp"
+      if sudo visudo -cqf "$tmp"; then root install -m 0440 "$tmp" "$SUDOERS"; changed=1
+      else say "couldn't add the rule for MASS's updates (visudo didn't accept it): updates of the system won't work from MASS"; fi
+      rm -f "$tmp"
+    fi
+  fi
+  [ $changed = 1 ] && root systemctl daemon-reload
+  root systemctl enable --now mass-system-auto.timer >/dev/null 2>&1 || true
+  [ $changed = 1 ] && did "MASS can update Raspberry Pi OS and the music player, from the display and the phone page"
+
+  # by themselves, overnight? Asked once; after that it's on the phone page
+  local cur; cur="$(python3 -c 'import json,sys
+try: a=(json.load(open(sys.argv[1])).get("updates") or {}).get("auto")
+except Exception: a=None
+print("" if a is None else ("on" if any(a.values()) else "off"))' "$SETTINGS_FILE" 2>/dev/null)" || cur=""
+  local want=""
+  case $AUTOUP in
+    yes) want=on ;; no) want=off ;;
+    ask)
+      if [ -n "$cur" ]; then say "updating by itself overnight: $cur (change it on the phone page, under Updates)"
+      elif [ -t 0 ]; then
+        if ask "Keep MASS, Raspberry Pi OS and the music player up to date by themselves, overnight?" Y; then want=on; else want=off; fi
+      else say "to have updates installed by themselves overnight: pi/install.sh --auto-updates (or on the phone page)"; fi ;;
+  esac
+  if [ -n "$want" ]; then
+    if [ $DRY = 1 ]; then say "would set updates by themselves overnight: $want"
+    else
+      python3 "$DIR/serve.py" --settings "$SETTINGS_FILE" --auto-updates "$want" >/dev/null
+      systemctl --user restart mass.service 2>/dev/null || true
+      if [ $want = on ]; then did "updates install by themselves overnight (MASS, Raspberry Pi OS and the player); a restart, when one is needed, is left to you"
+      else did "updates only when you tap them (the phone page and the display's About say when there are some)"; fi
+    fi
+  fi
+}
+
 # the screen's mode: only said if it isn't the bar display's 2560x720
 check_screen() {
   command -v wlr-randr >/dev/null || return 0
@@ -329,6 +425,7 @@ if [ $MODE = remove-player ]; then remove_player; exit 0; fi
 [ $MODE = all ] && system_setup
 user_setup
 [ $MODE = all ] && player_setup
+[ $MODE = all ] && updates_setup
 check_screen
 echo
 if [ $DRY = 1 ]; then echo "That was a dry run: nothing was changed."; exit 0; fi

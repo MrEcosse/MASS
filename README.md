@@ -169,7 +169,8 @@ also pretend to be a mouse, MASS starting full screen) and offers to restart. Th
 With a sound card (a DAC HAT or USB), the Pi can also **play the music itself**, as a Music Assistant player: the
 installer offers it ([Music from the Pi itself](docs/guide/pi-setup.md#music-from-the-pi-itself)).
 To update: turn on *Check for updates* on the phone page, and update on a tap when a new version is out, with a way back
-if you'd rather not keep it. **[Updating MASS](docs/guide/updates.md)** has the details, and how to update by hand.
+if you'd rather not keep it. Raspberry Pi OS and the music player are updated from there too, and all of it can happen
+by itself overnight. **[Updating MASS](docs/guide/updates.md)** has the details, and how to update by hand.
 
 ## Privacy and security
 MASS has no accounts, no analytics and no tracking, and talks only to your own Music Assistant (and Home Assistant, if you

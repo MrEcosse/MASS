@@ -25,6 +25,7 @@ tool('hostname', 'echo lounge')
 tool('uv', logline + f'''
 case "$1 $2" in "tool list") [ -f {t}/ssinstalled ] && echo "sendspin v9.1.0";; "tool install") touch {t}/ssinstalled;; "tool dir") echo {t}/ssbin;; esac''')
 tool('systemctl', logline)
+tool('visudo', logline)
 tool('id', f'''case "$1" in -u) if [ "$2" = sendspin ]; then [ -f {t}/ssuser ] && echo 999 || exit 1; else echo 1000; fi;;
   -nG) echo "mass adm sudo";; *) /usr/bin/id "$@";; esac''')
 tool('getent', '[ "$1" = group ] && case "$2" in input|i2c) echo "$2:x:1:";; *) exit 2;; esac')
@@ -56,7 +57,11 @@ SSHOME, SSUNIT, ALSA, PFILE, OLDCONF = t / 'sendspin', t / 'etc' / 'sendspin.ser
 env = dict(os.environ, HOME=str(home), USER='mass', PATH=f'{bin_}:/usr/bin:/bin', XDG_RUNTIME_DIR=str(t / 'run'),
            MASS_RULE=str(RULE), MASS_MODS=str(MODS), MASS_INPUT=str(inp / 'event*[0-9]'), MASS_CARDS=str(CARDS),
            MASS_SS_HOME=str(SSHOME), MASS_SS_UNIT=str(SSUNIT), MASS_ALSA_CONF=str(ALSA), MASS_PLAYER_FILE=str(PFILE),
-           MASS_OLD_ASOUND=str(OLDCONF), MASS_DRM=str(t / 'drm'))
+           MASS_OLD_ASOUND=str(OLDCONF), MASS_DRM=str(t / 'drm'),
+           MASS_HELPER_DIR=str(t / 'lib'), MASS_UNIT_DIR=str(t / 'units'), MASS_SUDOERS=str(t / 'etc' / 'sudoers-mass'),
+           MASS_SETTINGS_FILE=str(t / 'settings.json'))
+(t / 'units').mkdir()
+SETS, SUDO = t / 'settings.json', t / 'etc' / 'sudoers-mass'
 def run(*args):
     if log.exists(): log.unlink()
     r = subprocess.run(['bash', str(ROOT / 'pi' / 'install.sh'), *args], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL)
@@ -84,11 +89,24 @@ check('MASS\'s server as a user service, Chromium at start, a black desktop', un
       and 'systemctl --user enable mass.service' in calls, calls)
 check('it asks for a restart (groups, touch screen)', 'restart is needed' in out, out)
 check('no keyboard, no --player: the music player is only offered', 'pi/install.sh --player' in out and not SSUNIT.exists(), out)
+# updates from MASS: the helper where only root changes it, its services, the one rule; overnight only offered
+helper = t / 'lib' / 'mass-system'
+check('updates: the helper copied, owned by root (installed with sudo)', helper.exists() and helper.read_text() == (ROOT / 'pi' / 'mass-system').read_text()
+      and f'sudo install -m 0755 {ROOT}/pi/mass-system {helper}' in calls, calls)
+svc = (t / 'units' / 'mass-system@.service').read_text() if (t / 'units' / 'mass-system@.service').exists() else ''
+check('  its service runs the helper, with MASS\'s settings', f'ExecStart={helper} %i' in svc and f'MASS_SETTINGS={SETS}' in svc, svc)
+check('  the nightly timer, on', 'OnCalendar=*-*-* 03:30' in (t / 'units' / 'mass-system-auto.timer').read_text() and 'systemctl enable --now mass-system-auto.timer' in calls, calls)
+rule = SUDO.read_text() if SUDO.exists() else ''
+check('  the rule: MASS may start exactly its four jobs, nothing else', rule.count('/usr/bin/systemctl start --no-block mass-system@') == 4
+      and 'mass ALL=(root) NOPASSWD: ' in rule and 'ALL=(root) NOPASSWD: ALL' not in rule and 'visudo -cqf' in calls, (rule, calls))
+check('  overnight: only offered, with no keyboard', 'pi/install.sh --auto-updates' in out and not SETS.exists(), out)
 
 code, out, calls = run()
 check('run again: the touch screen is already set up, nothing written twice', code == 0 and 'already set up for real touch' in out and 'tee' not in calls, (out, calls))
 
 code, out, calls = run('--remove')
+check('--remove: the updates helper, its services and the rule gone too', not helper.exists() and not SUDO.exists()
+      and not (t / 'units' / 'mass-system@.service').exists() and 'systemctl disable --now mass-system-auto.timer' in calls, calls)
 check('--remove: start-up, the touch rule and the module file gone', code == 0 and not unit.exists() and not RULE.exists() and not MODS.exists()
       and not (home / '.config/autostart/mass-kiosk.desktop').exists(), out)
 
@@ -129,6 +147,16 @@ CARDS.write_text('--- no soundcards ---\n')
 code, out, calls = run('--player')
 check('no sound at all: says so, and changes nothing', code == 0 and 'no sound output found' in out and 'restart sendspin' not in calls, out)
 CARDS.write_text(HAT)
+
+code, out, calls = run('--no-player', '--auto-updates')
+up = json.loads(SETS.read_text()).get('updates') if SETS.exists() else None
+check('--auto-updates: MASS, the OS and the player all by themselves overnight (and checking on)', up == {'check': True, 'auto': {'mass': True, 'os': True, 'sendspin': True}}, up)
+check('  MASS restarted to take it up', 'systemctl --user restart mass.service' in calls, calls)
+code, out, calls = run('--no-player')
+check('again, not asked again: it says what it is', 'updating by itself overnight: on' in out and 'install -m 0755' not in calls, out)
+code, out, calls = run('--no-player', '--no-auto-updates')
+up = json.loads(SETS.read_text())['updates']
+check('--no-auto-updates: all off, checking left on', up == {'check': True, 'auto': {'mass': False, 'os': False, 'sendspin': False}}, up)
 
 code, out, calls = run('--remove-player')
 check('--remove-player: the service, the output and the name gone; the user left', code == 0 and not SSUNIT.exists() and not ALSA.exists()

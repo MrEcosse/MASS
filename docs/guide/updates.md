@@ -4,10 +4,13 @@
 
 New versions of MASS come out as **releases** on GitHub, each with a version number and a list of what's new
 ([all releases](https://github.com/MrEcosse/MASS/releases) · [CHANGELOG](../../CHANGELOG.md)). MASS can check for them
-itself, tell you when one is out, and update on a tap, with a way back if you'd rather not keep it.
+itself, tell you when one is out, and update on a tap, with a way back if you'd rather not keep it. On a Pi set up with
+MASS's installer, it does the same for **Raspberry Pi OS** and the Pi's own **music player**, and it can do all of it
+**by itself, overnight**.
 
 **Contents:** [Which version am I on?](#which-version-am-i-on) · [Turning on Check for updates](#turning-on-check-for-updates) ·
 [When a new version is out](#when-a-new-version-is-out) · [Updating](#updating) · [Going back](#going-back) ·
+[Raspberry Pi OS and the music player](#raspberry-pi-os-and-the-music-player) · [Updating by itself, overnight](#updating-by-itself-overnight) ·
 [If something goes wrong](#if-something-goes-wrong) · [Updating by hand](#updating-by-hand) · [About the version numbers](#about-the-version-numbers)
 
 ## Which version am I on?
@@ -60,6 +63,54 @@ After an update, **Go back to …** (the version you had before) appears on the 
 page. Tap it and MASS returns to that version in the same way, again keeping your settings. It's there until the next
 update.
 
+## Raspberry Pi OS and the music player
+
+On a Pi set up with [MASS's installer](pi-setup.md#4-install-mass), the *Updates* section also has:
+
+- **Raspberry Pi OS:** how many updates there are, and an **Install updates** button (on the display, *Install*, then
+  tap again to be sure). They're the same updates as `sudo apt full-upgrade` would install. While they install, the
+  phone page says **don't switch the Pi off**: cutting the power half way leaves the system half updated. (If it happens,
+  the next update finishes the cut-off one first.) Unlike MASS, an OS update has no *Go back*.
+- **The music player** (if the Pi plays music itself, [with Sendspin](pi-setup.md#music-from-the-pi-itself)): the
+  version it has and the latest, and an **Update the player** button. The player restarts, so music on it stops for a
+  moment.
+- **Restart needed:** some updates (a new kernel, usually) only take effect after a restart. Then a dot shows on the
+  display's gear, and both the display and the phone page offer **Restart the Pi**. The display is back in about a
+  minute.
+
+**Check now** looks for all three at once.
+
+<p align="center"><img src="../media/display-update-system.jpg" alt="The display's About page: MASS up to date; Raspberry Pi OS with 12 updates and Install; the music player with Sendspin 9.2.0 available and Update; Restart needed, with Restart the Pi" width="620">
+&nbsp; <img src="../media/phone-updates-system.jpg" alt="The phone page's Updates: MASS, Raspberry Pi OS with its updates listed and Install updates, the music player with Update the player, and Restart the Pi, each with its own 'by itself, overnight' switch" width="250"></p>
+
+*(The updates here are pretend ones, for the pictures.)*
+
+**How MASS is allowed to do this.** MASS's server runs as you, not as the Pi's administrator, and updating the system
+needs more than that. So the installer adds a small helper (`/usr/local/lib/mass/mass-system`) that only the
+administrator can change, and a rule that lets MASS *start* its four jobs (look for updates, install them, update the
+player, restart the Pi) and nothing else. MASS can't change what the jobs do, or run anything else as administrator.
+The jobs also carry on by themselves if MASS restarts half way (an update to Chromium, say). `pi/install.sh --remove`
+takes all of it out again.
+
+If the phone page says *"To update these from here too, run ~/mass/pi/install.sh again"*, the Pi was set up before
+MASS could do this: running the installer again adds it (and changes nothing else that's already set up).
+
+## Updating by itself, overnight
+
+Each of the three has its own switch on the phone page: **Update MASS by itself, overnight**, **Install Raspberry Pi
+OS's updates by themselves, overnight**, and **Update the player by itself, overnight**. The installer asks once,
+*"Keep MASS, Raspberry Pi OS and the music player up to date by themselves, overnight?"*, and sets all three (change
+any of them on the phone page later).
+
+- **MASS** updates itself between 3 and 5 in the morning, once a night, in the same careful way as tapping *Update*: it
+  tries the new version first, and goes back by itself if the display doesn't come back on it. Music playing at the
+  time carries on: it plays on the player, not on the display.
+- **Raspberry Pi OS and the player** are updated at about half past three (at a slightly different time each night, so
+  not every MASS asks the servers at once). If the Pi was off then, it's done soon after it next starts.
+- **The Pi doesn't restart by itself.** When an update needs a restart, the gear's dot and *Restart the Pi* say so, and
+  you choose when.
+- What happened shows under *Updates*, such as *"Sat 03:41: Overnight: Installed 3 updates."*
+
 ## If something goes wrong
 
 - **The display doesn't come back on the new version** within a couple of minutes: MASS goes back to the version before
@@ -77,6 +128,9 @@ On the Pi (or over SSH):
 ```
 cd ~/mass && git pull && systemctl --user restart mass
 ```
+
+and for Raspberry Pi OS, `sudo apt update && sudo apt full-upgrade`, and the player,
+`sudo -u sendspin bash -lc 'uv tool upgrade sendspin' && sudo systemctl restart sendspin`.
 
 The display picks up the new version by itself after a few seconds (or press F5). This always gets the very newest
 code, which can be a little ahead of the latest release.
