@@ -78,6 +78,22 @@ write the section (`## 1.0.0 (date)`), then on `main`, with everything committed
 `core/version.js`, checks MASS starts (`serve.py --selftest`), commits, tags, pushes and creates the release with `gh`.
 Displays with *Check for updates* on see it within a day.
 
+**Or on the GitHub website**, by hand:
+1. In `CHANGELOG.md`, rename `## Next (not released yet)` to `## 0.5.5 (date)`.
+2. In `core/version.js`, set the same number: `export const VERSION = '0.5.5';` (three numbers, no `v`).
+3. *Releases* › *Draft a new release*: tag `v0.5.5` (the same number with a `v`), target `main`, title `MASS 0.5.5`, the
+   changelog section as the notes, label *None* (not a pre-release), and *Set as the latest release*.
+
+Step 2 is the easy one to miss: a release whose `core/version.js` still has the old number calls itself the old version.
+Three things catch it:
+- **GitHub checks** each change to `main`, each pull request and each release (`.github/workflows/version-check.yml`,
+  running `tools/check_version.py`): `core/version.js` has to match the newest version in `CHANGELOG.md`, and a
+  release's tag. A failure shows as a red cross, and GitHub emails you. `python3 tools/check_version.py v0.5.5` checks
+  the same before you make the release.
+- **Displays refuse it**: before updating, MASS reads the release's own `core/version.js`, and if it isn't the
+  release's number, it stays where it is and says why, rather than updating and then going back by itself.
+- If one slips out anyway, release the next number with it set, rather than moving the tag.
+
 How a display updates is in `updates.py`: it asks `https://api.github.com/repos/MrEcosse/MASS/releases/latest`, compares
 the tag with `core/version.js`, and on *Update* does `git fetch --tags` and moves its branch to the tag, runs the new
 version once with `--selftest`, then restarts in place (`os.execv`). The display reloads when `/api/rev` names another

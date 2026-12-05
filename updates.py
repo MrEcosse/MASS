@@ -144,6 +144,17 @@ class Updater:
             frm, frm_v, to = self.git('rev-parse', 'HEAD'), self.version, self.latest
             self.diag([f'update: {frm_v} -> {to["version"]}: fetching'])
             self.git('fetch', '--force', '--tags', 'origin', timeout=300)
+            # the release's own version number must be the one it is released as: one that isn't (core/version.js
+            # not changed before tagging) would call itself the old version, keep offering itself, and go back by itself
+            inside = re.search(r"VERSION = '([^']*)'", self.git('show', f'refs/tags/{to["tag"]}:core/version.js', check=False) or '')
+            if not inside or inside.group(1) != to['version']:
+                says = inside.group(1) if inside else 'no version'
+                why = (f'The release {to["tag"]} says it is MASS {says} inside (a slip when the release was made), so MASS '
+                       f'stays on {frm_v}. The next release will put it right.')
+                self.diag([f'update: {to["tag"]} says {says} inside; not updating'])
+                self.save({'status': 'failed', 'from_version': frm_v, 'to_version': to['version'], 'reason': why, 'at': time.time()})
+                self.busy = None
+                return why
             self.move_to('refs/tags/' + to['tag'])
             err = self.selftest()
             if err:
