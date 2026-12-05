@@ -3,6 +3,11 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## Next (not released yet)
+
+- A release whose version number inside isn't its own (like 0.5.3) is refused by the display, saying why, instead of
+  updating and then going back by itself. GitHub also checks the version number on every change and release.
+
 ## 0.5.4 (5 Dec 2026)
 
 - The same as 0.5.3, with its version number set: 0.5.3 still called itself 0.5.2, so it kept offering itself as an

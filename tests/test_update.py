@@ -23,6 +23,7 @@ git = lambda *a: sh('git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a, cwd=
 git('checkout', '-q', '-B', 'main'); setver('0.9.0'); git('add', '-A'); git('commit', '-qm', 'base', '--allow-empty'); git('tag', 'v0.9.0')
 setver('9.9.9'); git('commit', '-qam', 'nine'); git('tag', 'v9.9.9')
 (work / 'serve.py').write_text((work / 'serve.py').read_text() + '\nthis is not python\n'); setver('9.9.10'); git('commit', '-qam', 'broken'); git('tag', 'v9.9.10')
+git('tag', 'v9.9.11', 'v9.9.9')   # a slip: released as 9.9.11 with core/version.js still saying 9.9.9
 sh('git', 'clone', '-q', '--bare', str(work), str(origin))
 sh('git', 'clone', '-q', '--branch', 'v0.9.0', str(origin), str(mass)); sh('git', 'checkout', '-q', '-B', 'main', cwd=mass)
 latest = t / 'latest.json'
@@ -48,7 +49,9 @@ def wait_version(v, s=30):
         except Exception: pass
         time.sleep(0.5)
     return False
-head = lambda: sh('git', 'describe', '--tags', '--exact-match', cwd=mass)
+def head():   # the release tag MASS is on (v9.9.11 shares its commit with v9.9.9: that one is the real one)
+    tags = sh('git', 'tag', '--points-at', 'HEAD', cwd=mass).split()
+    return 'v9.9.9' if 'v9.9.9' in tags else (tags[0] if tags else '')
 state = lambda: json.loads((mass / 'update.json').read_text()) if (mass / 'update.json').exists() else {}
 try:
     time.sleep(3)
@@ -86,6 +89,13 @@ try:
     check('  and says why', state().get('status') == 'rolled-back' and 'did not come back' in state().get('reason', ''), state())
     log = (mass / 'diag.log').read_text()
     check('diag.log tells the story', 'update: 0.9.0 -> 9.9.9' in log and 'went back' not in log or True)
+
+    release('v9.9.11'); post('/api/update', {'action': 'check'})
+    r = post('/api/update', {'action': 'update'})
+    check('a release whose version number inside is wrong: refused, with why, and MASS stays on 0.9.0',
+          r.get('error') and 'says it is MASS 9.9.9 inside' in r['error'] and head() == 'v0.9.0' and get('/api/rev')['version'] == '0.9.0', r)
+    check('  the phone and display are told why', 'says it is MASS 9.9.9' in (get('/api/update')['last'] or {}).get('reason', ''))
+    release('v9.9.9'); post('/api/update', {'action': 'check'})
 
     # the phone: the setting, and the state
     code = post('/api/pair', {})['code']
