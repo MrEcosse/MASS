@@ -3,7 +3,7 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
-## Next (not released yet)
+## 0.5.3 (5 Dec 2026)
 
 - Updates for the whole Pi, from the display and the phone: Raspberry Pi OS's updates and the music player (Sendspin),
   each with its own button, and **Restart the Pi** when an update needs it (a dot on the gear says so).
