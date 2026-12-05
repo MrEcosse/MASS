@@ -34,8 +34,10 @@ function playlists(all) {
   const out = MIXES.map((title, i) => {
     const seed = hash('mix|' + title), r = rng(seed), n = 9 + Math.floor(r() * 8), source = SRC[i % SRC.length];
     const made = source === 'builtin' || i % 3 === 1;
+    // covers, as a real library has: most shop-bought tapes a picture, some home-made ones a mosaic, one a picture of its own
+    const demoArt = !made ? (i % 4 === 3 ? 'none' : 'image') : i === 1 ? 'image' : i % 3 === 1 ? 'mosaic' : 'none';
     return { key: 'demo:playlist:' + seed, uri: 'demo://playlist/' + seed, kind: 'playlist', title, artist: made ? 'Mixtape' : 'Editorial', seed, image: null,
-      source, made, system: false, children: Array.from({ length: n }, () => pick(r, pool)) };
+      demoArt, source, made, system: false, children: Array.from({ length: n }, () => pick(r, pool)) };
   });
   const seed = hash('mix|random');
   out.push({ key: 'demo:playlist:' + seed, uri: 'demo://playlist/' + seed, kind: 'playlist', title: 'Random tracks', artist: 'Music Assistant', seed, image: null,

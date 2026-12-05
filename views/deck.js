@@ -3,9 +3,10 @@
 // plays when you press Play or tap a track. The counter shows minutes and seconds of the current
 // track; the hubs turn and the tape moves from one reel to the other through the playlist; the VU
 // meters are simulated (MASS doesn't receive the audio), moving together while it plays.
-// A playlist you made is a home-made tape with a handwritten label; one a music service put together
-// is a shop-bought tape with a printed label. The colour of the case says which service it is from
-// (core/sources.js). Music Assistant's own system playlists pick tracks as they play: no track list.
+// A playlist you made is a home-made tape (a blank tape's card in the service's colour, handwritten); one a music service
+// put together is shop-bought (printed in its cover's colours, with the cover itself when it has a real one). Each
+// playlist's design is decided once (core/tapes.js) and is the same on its spine, its cassette and its inlay card.
+// Music Assistant's own system playlists pick tracks as they play: no track list.
 
 import { esc } from '../core/util.js';
 
@@ -14,7 +15,9 @@ import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, 
 import { onHold, wasHeld } from './hold.js';
 import { dragScroll, flick } from '../core/dragscroll.js';
 import { irMode, hasIrMute, step, letGo, toggleMute } from '../core/amp.js';
-import { styleItem } from './look.js';
+import { styleItem, loadPalette, cachedPalette, rememberPalette, palKey, PALS } from './look.js';
+import { tapeOf } from '../core/tapes.js';
+import { lum } from '../core/util.js';
 import { serviceOf, tierBadge } from '../core/sources.js';
 import { cover as abstractArt } from '../skins/cd/cover.js';
 
@@ -28,27 +31,70 @@ function hubSVG(cx, cls) {
   return `<g class="${cls}"><circle cx="${cx}" cy="${CY}" r="40" fill="#f4f2ec"/><circle cx="${cx}" cy="${CY}" r="31" fill="#15130f"/>${teeth}
     <circle cx="${cx}" cy="${CY}" r="40" fill="none" stroke="#b9b4a8" stroke-width="2"/></g>`;
 }
-function cassetteSVG(a) {
-  const svc = serviceOf(a.source), band = svc.colour[0], bandInk = svc.colour[1], wx = CX1 - 58, ww = CX2 - CX1 + 116, wy = CY - 46;
-  const brand = a.made || !svc.name ? 'MASS CHROMIUM · C90' : svc.name.toUpperCase() + ' · STEREO';
-  const t = a.title.length > 34 ? a.title.slice(0, 33) + '…' : a.title;
-  // home-made: the name in marker pen; shop-bought: printed
-  const label = a.made
-    ? `<text x="${8 * MM}" y="${13.9 * MM}" font-family="Permanent Marker" font-size="${a.title.length > 22 ? 24 : 32}" fill="#1b1b1b" transform="rotate(-1.2 ${8 * MM} ${13.6 * MM})">${esc(t)}</text>`
-    : `<text x="${CW / 2}" y="${13.6 * MM}" text-anchor="middle" font-family="Oswald" font-weight="600" font-size="${a.title.length > 24 ? 22 : 30}" letter-spacing="1.5" fill="#1b1b1b">${esc(t.toUpperCase())}</text>`;
+// the cassette in the deck: its shell and label in the tape's design (core/tapes.js); art: its cover's address, or null
+function cassetteSVG(a, t, art) {
+  const wx = CX1 - 58, ww = CX2 - CX1 + 116, wy = CY - 46;
+  const LX = 5 * MM, LY = 4 * MM, LW = CW - 10 * MM, LH = CH - 17 * MM, BH = 4.2 * MM;
+  const pic = art && (t.kind === 'shop' || t.picture), max = pic ? 22 : 32;
+  const title = a.title.length > max ? a.title.slice(0, max - 1) + '…' : a.title;
+  const onBand = c => lum(c) > .55 ? '#16130f' : '#f4efe6';
+  let label = '', head = '';
+  const sideBox = (bg, fg) => `<rect x="${CW - 12.5 * MM}" y="${LY + 2}" width="${5.5 * MM}" height="${3.4 * MM}" rx="3" fill="${bg}"/>
+    <text x="${CW - 9.75 * MM}" y="${LY + 19}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="${fg}">A</text>`;
+  const small = (x, y, txt, fill, anchor = 'start') => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="DM Mono" font-size="13" letter-spacing="1.5" fill="${fill}">${esc(txt)}</text>`;
+  if (t.kind === 'shop') {
+    const ink = onBand(t.band);
+    if (t.design === 'band' || t.design === 'slice') head = `<rect x="${LX}" y="${LY}" width="${LW}" height="${BH}" fill="${t.band}"/>`;
+    if (t.design === 'stripes') head = `<rect x="${LX}" y="${LY}" width="${LW}" height="${BH * .55}" fill="${t.band}"/><rect x="${LX}" y="${LY + BH * .75}" width="${LW}" height="${BH * .2}" fill="${t.band}"/>`;
+    if (t.design === 'twotone') head = `<rect x="${LX}" y="${LY + LH * .52}" width="${LW}" height="${LH * .48}" fill="${t.band}"/><rect x="${LX}" y="${LY}" width="${LW}" height="${BH}" fill="${t.band}" opacity=".35"/>`;
+    head += t.design !== 'stripes' ? small(LX + 12, LY + 18, t.spec, t.design === 'twotone' ? t.ink : ink) : '';
+    const tx = pic ? LX + 130 : CW / 2;
+    label = `<text x="${tx}" y="${13.6 * MM}" text-anchor="${pic ? 'start' : 'middle'}" font-family="Oswald" font-weight="600" font-size="${title.length > 20 ? 22 : 28}" letter-spacing="1.5" fill="${t.ink}">${esc(title.toUpperCase())}</text>
+      <circle cx="${CW - 11 * MM}" cy="${20 * MM}" r="15" fill="${t.label[0]}"/><text x="${CW - 11 * MM}" y="${20 * MM + 6}" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="16" fill="${t.label[1]}">${esc((t.svc.name || 'M')[0])}</text>
+      ${small(CW - 11 * MM, 26 * MM, t.cat, t.ink, 'middle')}
+      ${pic ? `<image href="${esc(art)}" x="${LX + 12}" y="${LY + BH + 8}" width="104" height="104" preserveAspectRatio="xMidYMid slice" clip-path="url(#dk-art)"/>` : ''}`;
+    head += sideBox(t.ink, t.card);
+  } else if (t.kind === 'home') {
+    const pen = t.pen, marker = pen[0] === 'Permanent Marker';
+    const hand = (x, y) => `<text x="${x}" y="${y}" font-family="${pen[0]}" font-weight="${marker ? 400 : 700}" font-size="${marker ? (title.length > 20 ? 24 : 30) : (title.length > 20 ? 32 : 40)}" fill="${pen[1]}" transform="rotate(-1.2 ${x} ${y})">${esc(title)}</text>`;
+    if (t.design === 'white') {
+      head = `<rect x="${LX}" y="${LY}" width="${LW}" height="${BH}" fill="${t.band}"/><rect x="${LX}" y="${LY + BH + 3}" width="${LW}" height="4" fill="#111"/>
+        ${small(CW - 15 * MM, LY + 18, t.spec, t.bandInk, 'end')}${sideBox(t.bandInk, t.band)}`;
+      label = `<line x1="${LX + 14}" y1="${16.8 * MM}" x2="${CW - LX - 14}" y2="${16.8 * MM}" stroke="#b8c4dc" stroke-width="1.4"/>${hand(LX + 18, 15.6 * MM)}`;
+    } else if (t.design === 'chrome') {
+      head = `<rect x="${LX}" y="${LY}" width="${LW}" height="${BH + 8}" fill="url(#dk-stripe)"/>${sideBox(t.print, '#141414')}`;
+      label = `<rect x="${LX + 12}" y="${9 * MM}" width="${LW - 24}" height="${8.4 * MM}" rx="3" fill="#f1eee6"/>${hand(LX + 22, 15.1 * MM)}
+        ${small(CW - LX - 14, CH - 14 * MM, t.spec, t.print, 'end')}`;
+    } else if (t.design === 'colour') {
+      head = small(LX + 14, LY + 18, t.spec + ' · SIDE A', t.bandInk);
+      label = `<rect x="${LX + 12}" y="${8 * MM}" width="${LW - 24}" height="${9 * MM}" rx="2" fill="#fbf6ec"/>${hand(LX + 22, 14.6 * MM)}`;
+    } else {   // silver
+      head = `<rect x="${LX}" y="${LY}" width="${LW}" height="8" fill="${t.print}"/><rect x="${LX}" y="${LY + 13}" width="${LW}" height="3" fill="${t.print}"/>
+        <text x="${pic ? CW - LX - 104 : CW - 15 * MM}" y="${LY + 52}" text-anchor="end" font-family="Barlow Condensed" font-weight="700" font-size="34" fill="${t.print}">${t.len}</text>`;
+      label = hand(LX + 18, 15 * MM);
+    }
+    if (pic) {   // the cover, cut out and stuck on, a little askew
+      const z = 74, px = CW - LX - z - 12, py = LY + BH + 30;   // beside the tape window, under the band
+      label += `<g transform="rotate(5 ${px + z / 2} ${py + z / 2})"><rect x="${px - 4}" y="${py - 4}" width="${z + 8}" height="${z + 8}" fill="#fbfaf6"/>
+        <image href="${esc(art)}" x="${px}" y="${py}" width="${z}" height="${z}" preserveAspectRatio="xMidYMid slice"/>
+        <rect x="${px + 18}" y="${py - 11}" width="38" height="15" fill="#f3ecd2" opacity=".75" transform="rotate(-6 ${px + 37} ${py - 4})"/></g>`;
+    }
+  } else {   // Music Assistant's own
+    head = `<rect x="${LX}" y="${LY}" width="${LW}" height="${BH}" fill="${t.band}"/>${small(LX + 14, LY + 18, 'MUSIC ASSISTANT · SIDE A', t.card)}`;
+    label = `<text x="${CW / 2}" y="${13.8 * MM}" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="${title.length > 22 ? 26 : 32}" fill="${t.ink}">${esc(title)}</text>`;
+  }
   const screws = [[3.2, 3.2], [CW / MM - 3.2, 3.2], [3.2, CH / MM - 3.2], [CW / MM - 3.2, CH / MM - 3.2], [CW / MM / 2, CH / MM - 14.5]];
   return `<svg viewBox="0 0 ${CW} ${CH}" xmlns="http://www.w3.org/2000/svg">
-  <defs><linearGradient id="dk-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6066" stop-opacity=".92"/><stop offset="1" stop-color="#2e3236" stop-opacity=".95"/></linearGradient>
+  <defs><linearGradient id="dk-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
     <clipPath id="dk-w"><rect x="${wx}" y="${wy}" width="${ww}" height="92" rx="12"/></clipPath>
+    <clipPath id="dk-art"><rect x="${LX + 12}" y="${LY + BH + 8}" width="104" height="104" rx="3"/></clipPath>
+    <pattern id="dk-stripe" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="11" height="22" fill="${t.print || t.band}"/><rect x="11" width="11" height="22" fill="#141414"/></pattern>
     <linearGradient id="dk-gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-  <rect x="2" y="2" width="${CW - 4}" height="${CH - 4}" rx="${3 * MM}" fill="url(#dk-sh)" stroke="#111" stroke-width="3"/>
-  <rect x="${5 * MM}" y="${4 * MM}" width="${CW - 10 * MM}" height="${CH - 17 * MM}" rx="${1.5 * MM}" fill="#f4efe1"/>
-  <rect x="${5 * MM}" y="${4 * MM}" width="${CW - 10 * MM}" height="${4.2 * MM}" fill="${band}"/>
-  <text x="${7 * MM}" y="${7.3 * MM}" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="2" fill="${bandInk}">${esc(brand)}</text>
-  <rect x="${CW - 12.5 * MM}" y="${4.4 * MM}" width="${5.5 * MM}" height="${3.4 * MM}" rx="3" fill="${bandInk}"/>
-  <text x="${CW - 9.75 * MM}" y="${7.3 * MM}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="${band}">A</text>
-  ${a.made ? `<line x1="${7 * MM}" y1="${14.6 * MM}" x2="${CW - 7 * MM}" y2="${14.6 * MM}" stroke="#a9b8d3" stroke-width="1.4"/>` : ''}
-  ${label}
+  <rect x="2" y="2" width="${CW - 4}" height="${CH - 4}" rx="${3 * MM}" fill="${t.shell}" stroke="#111" stroke-width="3"/>
+  <rect x="2" y="2" width="${CW - 4}" height="${CH - 4}" rx="${3 * MM}" fill="url(#dk-sh)"/>
+  <rect x="${LX}" y="${LY}" width="${LW}" height="${LH}" rx="${1.5 * MM}" fill="${t.card}"/>
+  ${t.design === 'silver' ? `<rect x="${LX}" y="${LY}" width="${LW}" height="${LH}" rx="${1.5 * MM}" fill="url(#dk-gl)"/>` : ''}
+  ${head}${label}
   <g clip-path="url(#dk-w)">
     <rect x="0" y="0" width="${CW}" height="${CH}" fill="#1c1e21"/>
     <circle class="packL" cx="${CX1}" cy="${CY}" r="${PACK_MAX}" fill="#4a3324" stroke="#6b4a33" stroke-width="2"/>
@@ -57,16 +103,41 @@ function cassetteSVG(a) {
     <rect x="0" y="0" width="${CW}" height="${CH}" fill="url(#dk-gl)"/>
   </g>
   <rect x="${wx}" y="${wy}" width="${ww}" height="92" rx="12" fill="none" stroke="#111" stroke-width="2.5"/>
-  <path d="M${15 * MM} ${CH - 2} L${19 * MM} ${CH - 12 * MM} H${CW - 19 * MM} L${CW - 15 * MM} ${CH - 2} Z" fill="#26292d" stroke="#111" stroke-width="2"/>
+  <path d="M${15 * MM} ${CH - 2} L${19 * MM} ${CH - 12 * MM} H${CW - 19 * MM} L${CW - 15 * MM} ${CH - 2} Z" fill="rgba(0,0,0,.35)" stroke="#111" stroke-width="2"/>
   <rect x="${CW / 2 - 4 * MM}" y="${CH - 9 * MM}" width="${8 * MM}" height="${5 * MM}" rx="3" fill="#0b0b0b"/>
   <circle cx="${CW / 2 - 13 * MM}" cy="${CH - 6 * MM}" r="${1.6 * MM}" fill="#0b0b0b"/><circle cx="${CW / 2 + 13 * MM}" cy="${CH - 6 * MM}" r="${1.6 * MM}" fill="#0b0b0b"/>
   ${screws.map(([x, y]) => `<circle cx="${x * MM}" cy="${y * MM}" r="7" fill="#9aa0a6" stroke="#333" stroke-width="1.5"/><path d="M${x * MM - 4} ${y * MM} h8" stroke="#333" stroke-width="1.5"/>`).join('')}
   </svg>`;
 }
-// a loop of tape that spills out under the cassette, in the deck's own coordinates
-const SPILL = `<svg class="dk-spill" viewBox="0 0 420 200" aria-hidden="true">
-  <path pathLength="1" d="M210 4 C190 34 120 20 128 62 S206 104 172 128 S70 126 84 92 S170 70 196 112 S236 186 286 160 S300 96 262 92 S214 132 250 150 S346 150 360 118"/>
-  <path class="hi" pathLength="1" d="M210 4 C190 34 120 20 128 62 S206 104 172 128 S70 126 84 92 S170 70 196 112 S236 186 286 160 S300 96 262 92 S214 132 250 150 S346 150 360 118"/></svg>`;
+
+// a spine in the rack, in the tape's design
+function spineHTML(a, i, t) {
+  const svc = t.svc, title = `<span>${esc(a.title)}</span>`, mono = (txt, cls = '') => `<small class="${cls}">${esc(txt)}</small>`;
+  let inner;
+  if (t.kind === 'shop') {
+    const lbl = `<b class="t-lbl">${esc((svc.name || 'M')[0])}</b>`;
+    inner = {
+      band: `<i class="t-band"></i>${title}${lbl}${mono(t.cat, 't-cat')}`,
+      stripes: `<i class="t-st"></i><i class="t-st t-st2"></i>${title}${lbl}`,
+      twotone: `${title}<em class="t-fill"></em>${mono(t.cat, 't-cat')}${lbl}`,
+      slice: `<i class="t-art"></i><i class="t-line"></i>${title}${lbl}`,
+    }[t.design];
+  } else if (t.kind === 'home') {
+    const pic = t.picture ? '<i class="t-pic"></i>' : '';
+    inner = {
+      white: `<i class="t-band"></i><i class="t-rule"></i>${title}${pic}${mono(t.spec, 't-spec')}`,
+      chrome: `<i class="t-stripes"></i>${mono(t.spec, 't-spec')}<div class="t-strip">${title}</div>${pic}`,
+      colour: `<i class="t-gap"></i><div class="t-strip">${title}</div>${pic}${mono(t.len, 't-spec')}`,
+      silver: `<b class="t-len">${t.len}</b><i class="t-bar"></i><i class="t-bar t-bar2"></i>${title}${pic}`,
+    }[t.design];
+  } else inner = `<i class="t-band"></i>${mono('MUSIC ASSISTANT', 't-spec')}${title}<i class="t-foot"></i>`;
+  const v = t.kind === 'shop' ? `--card:${t.card};--ink:${t.ink};--band:${t.band};--lc:${t.label[0]};--li:${t.label[1]}`
+    : t.kind === 'home' ? `--card:${t.card};--band:${t.band};--bink:${t.bandInk};--print:${t.print};--pen:${t.pen[1]};--penf:'${t.pen[0]}'`
+    : `--card:${t.card};--band:${t.band};--ink:${t.ink}`;
+  const marker = t.kind === 'home' && t.pen[0] === 'Permanent Marker' ? ' marker' : '';
+  return `<div class="tsp ${t.kind} d-${t.design}${marker}" data-i="${i}" role="button" aria-label="${esc(a.title)}${svc.name ? ' · ' + esc(svc.name) : ''}" style="${v}">
+    <div class="j">${inner}</div></div>`;
+}
 
 const VU_FACE = `<svg viewBox="0 0 120 96"><path d="M14 40 A60 60 0 0 1 106 40" fill="none" stroke="#3a3a3a" stroke-width="1.5"/>
   <path d="M84 30 A60 60 0 0 1 106 40" fill="none" stroke="#c0261d" stroke-width="4"/>
@@ -104,7 +175,6 @@ export class DeckView {
         <button data-act="next" aria-label="Next track"><b></b><span>▶▶</span></button>
         <button data-act="shuffle" class="dk-shuf" aria-label="Shuffle" aria-pressed="false"><b><u></u></b><span>SHUFFLE</span></button>
       </div>
-      ${SPILL}
       <div class="dk-right">
         <div><div class="dk-lbl">Tape counter</div><div class="dk-cq"><div class="dk-counter" style="margin-top:6px"></div><div class="dk-q"></div></div></div>
         <div><div class="dk-lbl">Tape</div><div class="dk-tapes" style="margin-top:6px"><span><u></u>NORMAL</span><span class="on"><u></u>CHROMIUM</span><span><u></u>METAL</span></div>
@@ -113,13 +183,13 @@ export class DeckView {
         <div class="dk-vol"><button class="dk-lbl dk-mute" data-act="mute" aria-label="Mute">Level</button><input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div>
       </div>
     </div>
-    <div class="dk-inlay blank"><span class="side">A</span><span class="shuf">shuffled!</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
+    <div class="dk-inlay blank"><div class="ih"><span class="spec"></span></div><i class="art"></i><span class="side">A</span><span class="shuf">shuffled!</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
     <div class="dk-rack"></div>`;
     const q = s => this.root.querySelector(s);
     this.r = { volBox: q('.dk-vol'), mute: q('.dk-mute'), win: q('.dk-window'), cass: q('.dk-cass'), counter: q('.dk-counter'), nl: q('.nl'), nr: q('.nr'), vol: q('.dk-vol input'),
-      inlay: q('.dk-inlay'), h1: q('.dk-inlay h1'), who: q('.dk-inlay .who'), ol: q('.dk-inlay ol'), hint: q('.dk-inlay .hint'), rack: q('.dk-rack'),
+      inlay: q('.dk-inlay'), spec: q('.dk-inlay .spec'), h1: q('.dk-inlay h1'), who: q('.dk-inlay .who'), ol: q('.dk-inlay ol'), hint: q('.dk-inlay .hint'), rack: q('.dk-rack'),
       keys: Object.fromEntries([...this.root.querySelectorAll('.dk-keys button')].map(b => [b.dataset.act, b])),
-      led: q('.dk-led'), spill: q('.dk-spill'), q: q('.dk-q') };
+      led: q('.dk-led'), q: q('.dk-q') };
     this.r.counter.innerHTML = '<b><span></span><span></span></b><b><span></span><span></span></b><i></i><b><span></span><span></span></b><b><span></span><span></span></b>';
     this.drums = [...this.r.counter.querySelectorAll('b')];
     this.setCounter(0);
@@ -131,34 +201,75 @@ export class DeckView {
   setItems(items) {
     items.forEach(a => {
       styleItem(a); a._sort = this.section.sort(a); a._letter = letterOf(this.section.letter(a));
-      const c = serviceOf(a.source).colour; a.pal = [c[0], c[1], c[0]];   // the case's colour is the service's
+      const c = serviceOf(a.source).colour; a.pal = [c[0], c[1], c[0]];   // the deck's glow and play button: the service's colour
+      a.tape = tapeOf(a, this.coverPal(a));
     });
     items.sort((x, y) => x._sort.localeCompare(y._sort));
     this.items = items;
     this.index = new Map(items.map((a, i) => [a.key, i]));
-    this.r.rack.innerHTML = items.map((a, i) => {
-      const svc = serviceOf(a.source), kind = a.made ? 'made' : 'shop';
-      return `<div class="tsp ${kind}" data-i="${i}" role="button" aria-label="${esc(a.title)}${svc.name ? ' · ' + esc(svc.name) : ''}" style="--j:${svc.colour[0]};--t:${svc.colour[1]}">
-      <div class="j"><i></i><span>${esc(a.title)}</span><small>${esc((svc.name || 'C90').toUpperCase())}</small></div></div>`;
-    }).join('');
+    this.r.rack.innerHTML = items.map((a, i) => spineHTML(a, i, a.tape)).join('');
     this.spines = [...this.r.rack.querySelectorAll('.tsp')];
+    this.watchSpines();
     this.fitSpines(); this.buildLetters();
     this.root.querySelectorAll('.dk-empty').forEach(e => e.remove());   // set again after a library scan
     if (!items.length) this.r.rack.insertAdjacentHTML('afterend', `<div class="dk-empty">${esc(this.ctx.emptyText(this.section))}</div>`);
   }
+  // the cover's address (the demo library's tapes have generated covers), and its colours when known
+  artURL(a, size = 256) {
+    const u = this.ctx.backend.imageURL && this.ctx.backend.imageURL(a, size);
+    if (u) return u;
+    if (a.demoArt === 'image') { if (!a._demoArt) a._demoArt = abstractArt({ ...a, pal: PALS[a.seed % PALS.length] }); return a._demoArt; }
+    return null;
+  }
+  coverPal(a) {
+    if (a.demoArt && a.demoArt !== 'none') return PALS[a.seed % PALS.length];
+    return a.image ? cachedPalette(palKey(a)) : null;
+  }
+  // spines coming into view: their cover goes on (a slice, or the stuck-on picture), and a cover's colours are worked
+  // out the first time (then kept, as for the CD spines), redrawing that spine in them
+  watchSpines() {
+    if (this.io) this.io.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    this.io = new IntersectionObserver(es => {
+      for (const e of es) {
+        if (!e.isIntersecting) continue;
+        this.io.unobserve(e.target);
+        const i = +e.target.dataset.i, a = this.items[i]; if (!a) continue;
+        this.dressSpine(i);
+        if (a.image && !a._palAsked && !cachedPalette(palKey(a))) {
+          a._palAsked = true;
+          loadPalette(this.ctx.backend.imageURL(a, 80)).then(p => {
+            if (!p || this.items[i] !== a) return;
+            rememberPalette(palKey(a), p);
+            const t = tapeOf(a, p); if (JSON.stringify(t) === JSON.stringify(a.tape)) return;
+            a.tape = t;
+            const old = this.spines[i]; old.insertAdjacentHTML('afterend', spineHTML(a, i, t));
+            const nu = old.nextElementSibling; nu.classList.toggle('out', old.classList.contains('out')); old.remove();
+            this.spines[i] = nu; this.dressSpine(i); this.fitSpines([nu]);
+          });
+        }
+      }
+    }, { root: this.r.rack, rootMargin: '0px 800px' });
+    this.spines.forEach(sp => this.io.observe(sp));
+  }
+  dressSpine(i) {
+    const a = this.items[i], sp = this.spines[i], t = a && a.tape;
+    if (!t || !(t.design === 'slice' || t.picture)) return;
+    const u = this.artURL(a, 256); if (u) sp.style.setProperty('--art', `url("${u.replace(/"/g, '%22')}")`);
+  }
   // a name too long for its case would end in '...': once the fonts are in, set it smaller (down to a size
   // that is still readable), and if that isn't enough let it run onto a second line
-  fitSpines() {
+  fitSpines(list) {
     const f = document.fonts;
-    const ready = f ? Promise.all([f.load("700 23px 'Barlow Condensed'"), f.load("22px 'Permanent Marker'")]).then(() => f.ready).catch(() => {}) : Promise.resolve();
+    const ready = f ? Promise.all(["600 24px 'Oswald'", "22px 'Permanent Marker'", "700 27px 'Caveat'", "600 23px 'DM Sans'"].map(x => f.load(x))).then(() => f.ready).catch(() => {}) : Promise.resolve();
     ready.then(() => {
-      for (const sp of this.spines) {
+      for (const sp of list || this.spines) {
         const t = sp.querySelector('.j span');
         const over = () => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1;
         if (!over()) continue;
         let fs = parseFloat(getComputedStyle(t).fontSize);
         while (fs > 14 && over()) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
-        if (over()) { t.style.whiteSpace = 'normal'; t.style.lineHeight = '1.02'; }
+        if (over()) { t.style.whiteSpace = 'normal'; t.style.lineHeight = '1.02'; t.style.width = '100%'; t.style.textAlign = 'center'; }
         while (fs > 12 && over()) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
       }
     });
@@ -179,7 +290,7 @@ export class DeckView {
     if (tok !== this.tok) return;
     a._failed = failed ? (/Timed out/.test(failed.message) ? 'took too long' : failed.message) : null;
     this.open = i; this.children = children;
-    this.r.cass.innerHTML = cassetteSVG(a);
+    this.r.cass.innerHTML = cassetteSVG(a, a.tape, (a.tape.design === 'slice' || a.tape.picture) ? this.artURL(a, 256) : null);
     this.hubs = [this.r.cass.querySelector('.hubL'), this.r.cass.querySelector('.hubR')];
     this.packs = [this.r.cass.querySelector('.packL'), this.r.cass.querySelector('.packR')];
     this.r.win.classList.remove('empty');
@@ -214,13 +325,20 @@ export class DeckView {
   }
 
   fillInlay(a) {
-    const kids = this.children, svc = serviceOf(a.source);
-    this.r.inlay.classList.remove('blank');
-    this.r.inlay.classList.toggle('printed', !a.made);
-    this.r.inlay.style.setProperty('--j', svc.colour[0]); this.r.inlay.style.setProperty('--t', svc.colour[1]);
+    const kids = this.children, t = a.tape, svc = t.svc, el = this.r.inlay;
+    el.classList.remove('blank');
+    el.className = `dk-inlay ${t.kind === 'home' ? 'home' : 'printed'} k-${t.kind} d-${t.design}${t.kind === 'home' && t.pen[0] === 'Permanent Marker' ? ' marker' : ''}`;
+    const vars = t.kind === 'home' ? { '--card': t.card, '--band': t.band, '--bink': t.bandInk, '--print': t.print, '--pen': t.pen[1], '--penf': `'${t.pen[0]}'` }
+      : { '--card': t.card, '--ink': t.ink, '--band': t.band, '--j': t.band };
+    for (const k of ['--card', '--ink', '--band', '--bink', '--print', '--pen', '--penf', '--j', '--art']) el.style.removeProperty(k);
+    for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+    const art = (t.kind === 'shop' && t.design === 'slice') || t.picture ? this.artURL(a, 256) : null;
+    el.classList.toggle('has-art', !!art);
+    if (art) el.style.setProperty('--art', `url("${art.replace(/"/g, '%22')}")`);
+    this.r.spec.textContent = t.kind === 'shop' ? `${t.spec} · ${t.cat}` : t.spec;
     this.r.h1.textContent = a.title;
     this.fitTitle();
-    const mins = Math.round(kids.reduce((s, t) => s + (t.dur || 0), 0) / 60);
+    const mins = Math.round(kids.reduce((s, x) => s + (x.dur || 0), 0) / 60);
     this.r.who.textContent = [a.made ? a.artist : svc.name || a.artist, kids.length ? kids.length + ' tracks' : '', mins ? mins + ' min' : ''].filter(Boolean).join(' · ');
     this.rowsSig = null; this.fillRows(a);
   }
@@ -236,14 +354,15 @@ export class DeckView {
     this.r.ol.scrollTop = 0;
     return view;
   }
-  // the inlay's title: one line if it fits, else two, set smaller as needed (from the card's own size down to 26px)
+  // the inlay's title: one line if it fits, else two (three beside a cover), set smaller as needed (from the card's own size down to 26px)
   fitTitle() {
     const h = this.r.h1, fit = () => {
       h.style.fontSize = '';
       let fs = parseFloat(getComputedStyle(h).fontSize);
       const lines = () => Math.round((h.scrollHeight - 4) / (fs * 1.15));
       if (lines() <= 1) return;
-      while (fs > 26 && (lines() > 2 || h.scrollHeight > h.clientHeight + 1)) { fs -= 1; h.style.fontSize = fs + 'px'; }
+      const most = this.r.inlay.classList.contains('has-art') ? 3 : 2;   // beside a cover there's less room across
+      while (fs > 26 && (lines() > most || h.scrollHeight > h.clientHeight + 1)) { fs -= 1; h.style.fontSize = fs + 'px'; }
     };
     fit();
     if (document.fonts) document.fonts.ready.then(fit);   // again once the card's fonts are in
@@ -254,7 +373,7 @@ export class DeckView {
     return 'No tracks on this tape.';
   }
   blankInlay() {
-    this.r.inlay.classList.add('blank'); this.r.inlay.classList.remove('printed');
+    this.r.inlay.className = 'dk-inlay blank'; this.r.inlay.removeAttribute('style'); this.r.spec.textContent = '';
     this.r.h1.textContent = 'Pick a tape from the rack';
     this.r.who.textContent = ''; this.r.ol.innerHTML = ''; this.r.hint.textContent = '';
   }
@@ -371,14 +490,6 @@ export class DeckView {
     };
     this.raf = requestAnimationFrame(step);
   }
-  // shuffle on a cassette deck: the tape spills out, then is wound back in
-  spill() {
-    const el = this.r.spill; if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    el.classList.remove('go'); void el.getBoundingClientRect(); el.classList.add('go');
-    clearTimeout(this.spillT);
-    this.spillT = setTimeout(() => { this.windUntil = performance.now() + 700; this.loop(); }, 750);
-    setTimeout(() => el.classList.remove('go'), 1600);
-  }
   // Music Assistant: the Level slider, and tapping "Level" mutes (it then says MUTED). An IR amp: the slider is a
   // spring-loaded lever that rests in the middle; push it left or right and the steps come quicker the further it goes
   renderVolume() {
@@ -470,7 +581,7 @@ export class DeckView {
         else if (a === 'mute') ctx.act(toggleMute);
         else if (a === 'shuffle') {
           if (player.shuffleLocked) ctx.toast('Music Assistant is choosing the tracks for this one');
-          else { const on = !player.shuffle; if (on && this.open >= 0) this.spill(); ctx.act(() => setShuffle(on)); }
+          else { const on = !player.shuffle; ctx.act(() => setShuffle(on)); }
         }
         return;
       }

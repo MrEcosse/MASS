@@ -29,15 +29,28 @@ async def main():
         RACK = f"[Math.round(document.querySelector('{D}.dk-rack').getBoundingClientRect().left), +getComputedStyle(document.querySelector('{D}.dk-inlay')).opacity]"
         r0 = await pg.evaluate(RACK)
         check('with nothing in the deck there is no inlay card, and the rack starts beside the deck', r0[0] < 1300 and r0[1] == 0, r0)
-        kinds = await pg.evaluate(f"Object.fromEntries([...document.querySelectorAll('{D}.tsp')].map(t=>[t.querySelector('span').textContent,[t.classList.contains('made')?'made':'shop',t.style.getPropertyValue('--j'),t.querySelector('small').textContent]]))")
-        check('playlists you made are handwritten, ones from a service are printed',
-              kinds['Sunday Drive'][0] == 'made' and kinds['Night Shift'][0] == 'made' and kinds['Kitchen Disco: Eighties and Nineties Floor Fillers'][0] == 'shop' and kinds['Rainy Day'][0] == 'shop' and kinds['Random tracks'][0] == 'shop', kinds)
-        check('the case colour says which service', kinds['Night Shift'][1] == kinds['Kitchen Disco: Eighties and Nineties Floor Fillers'][1] == '#1db954' and kinds['Sunday Drive'][1] == '#2db7ef' and kinds['Rainy Day'][2] == 'TIDAL', kinds)
+        kinds = await pg.evaluate(f"Object.fromEntries([...document.querySelectorAll('{D}.tsp')].map(t=>[t.querySelector('span').textContent,[['home','shop','ma'].find(k=>t.classList.contains(k)),t.style.getPropertyValue('--band'),t.style.getPropertyValue('--lc'),[...t.classList].find(c=>c.startsWith('d-'))]]))")
+        check('playlists you made are home-made tapes, ones from a service shop-bought, Music Assistant\'s own its house style',
+              kinds['Sunday Drive'][0] == 'home' and kinds['Night Shift'][0] == 'home' and kinds['Kitchen Disco: Eighties and Nineties Floor Fillers'][0] == 'shop'
+              and kinds['Rainy Day'][0] == 'shop' and kinds['Random tracks'][0] == 'ma', kinds)
+        check('the service shows: a home-made card printed in its colour, a shop-bought tape\'s round label',
+              kinds['Night Shift'][1] == '#1db954' and kinds['Sunday Drive'][1] == '#2db7ef' and kinds['Kitchen Disco: Eighties and Nineties Floor Fillers'][2] == '#1db954'
+              and kinds['Rainy Day'][2] == '#111214', kinds)
+        check('a shop-bought tape with a real cover has a slice of it on its spine', kinds['Rainy Day'][3] == 'd-slice', kinds)
+        await pg.wait_for_timeout(1500)
+        art = await pg.evaluate(f"[...document.querySelectorAll('{D}.tsp.d-slice, {D}.tsp.home')].filter(t=>t.style.getPropertyValue('--art').includes('imageproxy')).length")
+        check('  and the cover is on it (and on a home-made one\'s stuck-on picture)', art >= 3, art)
+        again = await pg.evaluate("(()=>{const v=MASS.views.get('playlists');return JSON.stringify(v.items.map(a=>a.tape.design))})()")
+        await pg.reload(); await pg.wait_for_timeout(2500)
+        await pg.click('[data-section=playlists]') if await pg.locator('[data-section=playlists]').count() else None
+        await pg.wait_for_timeout(1500)
+        again2 = await pg.evaluate("(()=>{const v=MASS.views.get('playlists');return JSON.stringify(v.items.map(a=>a.tape.design))})()")
+        check('a tape looks the same every time', again == again2, (again, again2))
         await pg.wait_for_timeout(500)
         cut = await pg.evaluate(f"[...document.querySelectorAll('{D}.tsp .j span')].filter(t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1).map(t=>t.textContent)")
         check('long playlist names fit their cases', not cut, cut)
-        font = await pg.evaluate(f"getComputedStyle(document.querySelector('{D}.tsp.made span')).fontFamily")
-        check('a handwritten spine is in marker pen', 'Permanent Marker' in font, font)
+        font = await pg.evaluate(f"getComputedStyle(document.querySelector('{D}.tsp.home span')).fontFamily")
+        check('a home-made spine is handwritten', 'Permanent Marker' in font or 'Caveat' in font, font)
         await pg.locator(D + '.tsp >> nth=4').click(); await pg.wait_for_timeout(1200)
         title = await pg.text_content(D + '.dk-inlay h1'); s = await pg.evaluate(P)
         check('tapping a case loads it into the deck without playing', title and s['kind'] is None and cnt('player_queues/play_media') == 0, (title, s))
@@ -45,15 +58,17 @@ async def main():
         r1 = await pg.evaluate(RACK)
         for name in ('Kitchen Disco: Eighties and Nineties Floor Fillers', 'Road Trip Mixtape for the Long Drive Home Again'):
             await pg.locator(D + '.tsp', has_text=name.split(':')[0][:12]).first.click(); await pg.wait_for_timeout(900)
-            t = await pg.evaluate(f"(()=>{{const h=document.querySelector('{D}.dk-inlay h1');return [h.textContent, h.scrollHeight<=h.clientHeight+1, Math.round(h.clientHeight/parseFloat(getComputedStyle(h).fontSize)/1.15), parseFloat(getComputedStyle(h).fontSize)]}})()")
-            check('a long playlist title fits on the inlay in full, on up to two lines', t[0] == name and t[1] and t[2] <= 2 and t[3] >= 26, t)
+            t = await pg.evaluate(f"(()=>{{const h=document.querySelector('{D}.dk-inlay h1');return [h.textContent, h.scrollHeight<=h.clientHeight+1, Math.round(h.clientHeight/parseFloat(getComputedStyle(h).fontSize)/1.15), parseFloat(getComputedStyle(h).fontSize), document.querySelector('{D}.dk-inlay').classList.contains('has-art')]}})()")
+            check('a long playlist title fits on the inlay in full, on up to two lines (three beside a cover)', t[0] == name and t[1] and t[2] <= (3 if t[4] else 2) and t[3] >= 26, t)
         await pg.locator(D + '.tsp >> nth=4').click(); await pg.wait_for_timeout(900)
         check('the rack moves over and the inlay card comes out', r1[0] >= 1790 and r1[1] == 1, r1)
         gap = await pg.evaluate(f"(()=>{{const s=document.querySelector('{D}.tsp.out').getBoundingClientRect();return [Math.round(s.left),Math.round(s.right)]}})()")
         check('the empty slot stays in sight', gap[0] >= 1790 and gap[1] <= 2560, gap)
         rows = await pg.evaluate(f"document.querySelectorAll('{D}.dk-inlay li').length"); check('the inlay lists its tracks', rows >= 8, rows)
         lbl = await pg.evaluate(f"[...document.querySelectorAll('{D}.dk-cass text')].map(t=>t.getAttribute('font-family'))")
-        check('a home-made tape has a handwritten label in the deck', 'Permanent Marker' in lbl, lbl)
+        check('a home-made tape has a handwritten label in the deck', 'Permanent Marker' in lbl or 'Caveat' in lbl, lbl)
+        same = await pg.evaluate(f"(()=>{{const s=document.querySelector('{D}.tsp.out'),i=document.querySelector('{D}.dk-inlay');const d=c=>[...c.classList].find(x=>x.startsWith('d-'));return [d(s),d(i)]}})()")
+        check('  and its inlay card is in the same design as its spine', same[0] and same[0] == same[1], same)
         check('the LED is off until it plays', not await pg.evaluate(f"document.querySelector('{D}.dk-led').classList.contains('on')"))
         await pg.locator(D + '[data-act=play]').click(); await pg.wait_for_timeout(1500)
         pm = last('player_queues/play_media'); s = await pg.evaluate(P)
@@ -90,13 +105,12 @@ async def main():
         check('pause stops the hubs', h2 == h3 and not (await pg.evaluate(P))['playing'], (h2, h3))
         await pg.locator(D + '[data-act=play]').click(); await pg.wait_for_timeout(800)
         check('Play carries on after a pause', (await pg.evaluate(P))['playing'])
-        # shuffle: the tape spills out, and Music Assistant is told
+        # shuffle: Music Assistant is told
         await pg.locator(D + '[data-act=shuffle]').click(); await pg.wait_for_timeout(300)
-        spilt = await pg.evaluate(f"document.querySelector('{D}.dk-spill').classList.contains('go')")
         await pg.wait_for_timeout(900)
         sh = last('player_queues/shuffle'); down = await pg.evaluate(f"document.querySelector('{D}[data-act=shuffle]').classList.contains('down')")
         check('Shuffle turns shuffle on in Music Assistant and stays down', sh and sh['shuffle_enabled'] is True and down, (sh, down))
-        check('the tape spills out of the deck', spilt)
+        check('no tape spills out any more', await pg.locator(D + '.dk-spill').count() == 0)
         LIST = f"[...document.querySelectorAll('{D}.dk-inlay li')].map(l=>l.textContent)"
         before = await pg.evaluate("MASS.views.get('playlists').children.map(t=>t.title)")
         shown = await pg.evaluate(LIST)
@@ -124,7 +138,7 @@ async def main():
         ol = await pg.text_content(D + '.dk-inlay ol')
         check('Music Assistant\'s own playlists show no track list', 'picks each track' in ol and await pg.evaluate("MASS.views.get('playlists').children.length") == 0, ol)
         lbl = await pg.evaluate(f"[...document.querySelectorAll('{D}.dk-cass text')].map(t=>t.getAttribute('font-family'))")
-        check('a shop-bought tape has a printed label', 'Permanent Marker' not in lbl and 'Oswald' in lbl, lbl)
+        check('Music Assistant\'s own tape has its printed house label', 'Permanent Marker' not in lbl and 'Caveat' not in lbl and 'DM Sans' in lbl, lbl)
         PACKS = "[...document.querySelectorAll('.dk-cass .packL, .dk-cass .packR')].map(c=>+c.getAttribute('r'))"
         await pg.locator(D + '[data-act=play]').click(); await pg.wait_for_timeout(1500)
         p0 = await pg.evaluate(PACKS)
