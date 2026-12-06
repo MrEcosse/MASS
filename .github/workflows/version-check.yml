@@ -1,10 +1,10 @@
-# Checks MASS's version number (tools/check_version.py): on changes to main and pull requests, that core/version.js
+# Checks MASS's version number (tools/check_version.py): on changes to main and dev, and pull requests, that core/version.js
 # matches the newest version in CHANGELOG.md; on a release, that it is the release's own version too. A failure shows
 # as a red cross on the change or release, and GitHub emails you.
 name: Version check
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   release:
     types: [published]

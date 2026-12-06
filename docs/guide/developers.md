@@ -53,6 +53,7 @@ python3 tests/e2e_drag.py 8097       # long lists dragged up and down, by touch 
 python3 tests/test_install.py         # pi/install.sh in a pretend Pi (stand-ins for sudo, raspi-config, udevadm...)
 python3 tests/test_system.py          # pi/mass-system (Raspberry Pi OS and player updates) with stand-ins for apt-get and systemctl
 python3 tests/test_update.py          # MASS's own updates with real git: update, go back, a broken release, going back by itself
+python3 tests/test_release.py         # tools/release.sh with real git: dev into main, the tag, the release notes
 # party mode (a mock with the Party plugin): python3 tests/mock_ma.py 8095 party &  then  python3 tests/e2e_party.py 8095
 python3 tests/test_serve.py           # serve.py: what the display and other devices on the network may do
 # the settings, first-run phone setup and PIN (a mock with more players):
@@ -72,27 +73,42 @@ Restart the mock between runs (it keeps its playback state).
 `playwright` and `ffmpeg`. The pictures of the settings in [the phone setup page](phone-setup.md) come from
 `python3 tools/shoot_settings.py`.
 
-## Releases and updates
-A release is a git tag `vX.Y.Z` with a GitHub release whose notes are the version's section of `CHANGELOG.md`. To make one:
-write the section (`## 1.0.0 (date)`), then on `main`, with everything committed, run `tools/release.sh 1.0.0`. It sets
-`core/version.js`, checks MASS starts (`serve.py --selftest`), commits, tags, pushes and creates the release with `gh`.
-Displays with *Check for updates* on see it within a day.
+## Branches, releases and updates
+
+**Two branches.** `main` only ever holds released code: it's what new installs (`git clone`), `git pull` and the GitHub
+page get. Work goes to **`dev`**: pull requests are made against `dev`, and a test display can follow it (below). A
+release brings `dev` into `main`.
+
+A release is a git tag `vX.Y.Z` on `main`, with a GitHub release whose notes are the version's section of `CHANGELOG.md`.
+Through the work, what changed goes under `## Next (not released yet)` at the top of `CHANGELOG.md`, on `dev`.
+
+**With one command**, on `dev`, with everything committed: `tools/release.sh 0.5.6`. It names the *Next* section
+`## 0.5.6 (today's date)`, sets `core/version.js`, checks both (`tools/check_version.py`) and that MASS starts
+(`serve.py --selftest`), commits on `dev`, merges `dev` into `main`, tags `v0.5.6`, creates the GitHub release (`gh`),
+and brings `dev` level with `main` again. (It needs the GitHub CLI, signed in, and the right to push to `main`.)
 
 **Or on the GitHub website**, by hand:
-1. In `CHANGELOG.md`, rename `## Next (not released yet)` to `## 0.5.5 (date)`.
-2. In `core/version.js`, set the same number: `export const VERSION = '0.5.5';` (three numbers, no `v`).
-3. *Releases* › *Draft a new release*: tag `v0.5.5` (the same number with a `v`), target `main`, title `MASS 0.5.5`, the
-   changelog section as the notes, label *None* (not a pre-release), and *Set as the latest release*.
+1. Switch to the **`dev`** branch (the branch menu above the files). In `CHANGELOG.md`, rename `## Next (not released
+   yet)` to `## 0.5.6 (date)`; in `core/version.js`, set the same number: `export const VERSION = '0.5.6';` (three
+   numbers, no `v`). Commit both to `dev`.
+2. *Pull requests* › *New pull request*: base **`main`**, compare **`dev`**. Merge it.
+3. *Releases* › *Draft a new release*: tag `v0.5.6` (the same number with a `v`), target **`main`**, title `MASS 0.5.6`,
+   the changelog section as the notes, label *None* (not a pre-release), and *Set as the latest release*.
 
-Step 2 is the easy one to miss: a release whose `core/version.js` still has the old number calls itself the old version.
-Three things catch it:
-- **GitHub checks** each change to `main`, each pull request and each release (`.github/workflows/version-check.yml`,
-  running `tools/check_version.py`): `core/version.js` has to match the newest version in `CHANGELOG.md`, and a
-  release's tag. A failure shows as a red cross, and GitHub emails you. `python3 tools/check_version.py v0.5.5` checks
-  the same before you make the release.
+The version number in step 1 is the easy one to miss: a release whose `core/version.js` still has the old number calls
+itself the old version. Three things catch it:
+- **GitHub checks** each change to `main` and `dev`, each pull request and each release
+  (`.github/workflows/version-check.yml`, running `tools/check_version.py`): `core/version.js` has to match the newest
+  version in `CHANGELOG.md` (a *Next* section above it is fine), and a release's tag. A failure shows as a red cross,
+  and GitHub emails you. `python3 tools/check_version.py v0.5.6` checks the same before you make the release.
 - **Displays refuse it**: before updating, MASS reads the release's own `core/version.js`, and if it isn't the
   release's number, it stays where it is and says why, rather than updating and then going back by itself.
 - If one slips out anyway, release the next number with it set, rather than moving the tag.
+
+**A test display on `dev`:** `cd ~/mass && git fetch origin && git switch dev && systemctl --user restart mass`, then
+`git pull` (and the restart) whenever there's something new. A display on any branch but `main` doesn't offer the
+releases' *Update* (or update itself overnight), which would take it back to the last release: *About* says *Following
+dev*. Back to the releases: `git switch main && git pull && systemctl --user restart mass`.
 
 How a display updates is in `updates.py`: it asks `https://api.github.com/repos/MrEcosse/MASS/releases/latest`, compares
 the tag with `core/version.js`, and on *Update* does `git fetch --tags` and moves its branch to the tag, runs the new

@@ -100,6 +100,7 @@ export class SettingsPanel {
       return d.toDateString() === now.toDateString() ? `today at ${hm}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} at ${hm}`; };
     let state, sub = '', btns = '', notes = '';
     if (u.busy) { state = 'Updating MASS…'; sub = 'The display starts again by itself.'; }
+    else if (u.branch) { state = `Following ${esc(u.branch)}`; sub = 'A test copy: it updates with git pull, not to the releases.'; }
     else if (u.available) {
       const L = u.latest;
       state = `MASS ${esc(L.version)} is available`;

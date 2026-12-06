@@ -207,7 +207,8 @@ changed version over a network, you must make your source code available to them
 MASS, and anything built from it, open.
 
 **Contributions are welcome**: ideas and problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
-pull requests. By sending a pull request you agree that your contribution is licensed under the same licence as MASS.
+pull requests against the **`dev`** branch (`main` holds only released versions;
+[more](docs/guide/developers.md#branches-releases-and-updates)). By sending a pull request you agree that your contribution is licensed under the same licence as MASS.
 
 **Not covered by the licence:** the MASS name and logo, and the Beyond the Veg name. A changed version you share should
 have a name and logo of its own, so people can tell it apart from MASS.
