@@ -5,7 +5,7 @@
 This page takes you from a new Raspberry Pi to MASS starting full screen on a bar display every time it is switched on.
 Apart from waiting for downloads, it is a few minutes' work: flash a card, type two lines, scan a QR code.
 
-**Contents:** [What you need](#what-you-need) · [1. Raspberry Pi OS](#1-put-raspberry-pi-os-on-the-card) ·
+**Contents:** [What you need](#what-you-need) · [The display we use](#the-display-we-use) · [1. Raspberry Pi OS](#1-put-raspberry-pi-os-on-the-card) ·
 [2. Connect it up](#2-connect-the-screen) · [3. First start](#3-first-start) · [4. Install MASS](#4-install-mass) ·
 [5. Set up from your phone](#5-set-it-up-from-your-phone) · [Music from the Pi itself](#music-from-the-pi-itself) · [Updating](#updating-mass) ·
 [What the installer does](#what-the-installer-does) · [If something goes wrong](#if-something-goes-wrong)
@@ -15,15 +15,16 @@ Apart from waiting for downloads, it is a few minutes' work: flash a card, type 
 ## What you need
 
 - **A Raspberry Pi 5** and its official **27 W USB-C power supply** (a weaker supply can make the Pi slow down or the
-  USB touch screen drop out).
+  USB touch screen drop out, more so when the screen draws its power from the Pi, as ours does).
 - **A microSD card**, 32 GB or more.
-- **A bar display**, 2560 x 720, with a touch screen. MASS is built and tested on a 2560 x 720 bar display with a USB
-  touch screen. Any screen works for trying it (MASS fits itself to the width), but touch makes it what it is.
+- **A bar display**, 2560 x 720, with a touch screen. MASS is built and tested on a 14.5-inch 2560 x 720 bar display
+  with a USB touch screen: see [The display we use](#the-display-we-use). Any screen works for trying it (MASS fits
+  itself to the width), but touch makes it what it is.
 - **Cables for the screen:**
   - **Picture:** the Pi 5 has **micro-HDMI** sockets, so you need a cable from micro-HDMI to whatever the screen has
     (often **mini-HDMI** on bar displays, or full-size HDMI).
   - **Touch:** a **USB data cable** from the screen's touch (or USB-C) socket to one of the Pi's USB sockets. Some
-    screens also take their power this way.
+    screens also take their power this way, as [ours](#the-display-we-use) does.
 
   > A screen that shows its picture over a single USB-C cable from a laptop won't do that from a Pi 5: the Pi's USB-C
   > socket only takes power. Use HDMI for the picture and USB for touch.
@@ -33,6 +34,38 @@ Apart from waiting for downloads, it is a few minutes' work: flash a card, type 
   [Setting up Music Assistant for the first time](first-sync.md).
 - **Optional: a sound card**, if the Pi should play the music itself (see [Music from the Pi itself](#music-from-the-pi-itself)).
   The Pi 5 has no headphone socket, so this means a DAC HAT on the Pi's pins, or a USB DAC.
+
+## The display we use
+
+MASS is built on a **14.5-inch, 2560 x 720 "stretched bar" touch monitor**, branded **LESOWN** on ours. Many sellers
+stock it, and the same panel turns up under other brand names too: search for *LESOWN 14.5 inch 2560x720* or *14.5 inch
+2560x720 bar touch monitor*, and compare the pictures with this description.
+
+- **Screen:** 14.5 inches, 2560 x 720, 60 Hz, about 400 cd/m², a capacitive **touch** screen, and about 37 cm across.
+- **Connectors on a block on the back**, not along the edge of the screen, which keeps the edges clean for a shelf or a
+  frame: **mini-HDMI**, a **full-featured USB-C** (picture, touch and power, from a laptop), and a **USB-C for power**.
+  On the side: an **audio output**, the **on-screen menu** buttons and **on/off**. It also has small speakers.
+- **In the box** (usually): a mini-HDMI to HDMI cable, a USB-C to USB-C cable, a USB-A to USB-C cable and a stand that
+  comes off. For the Pi you also need a **micro-HDMI to mini-HDMI** cable (see [Connect the screen](#2-connect-the-screen)).
+
+How ours is connected to the Pi 5 (three cables):
+1. The Pi's own **27 W power supply** into the Pi.
+2. The **USB-A to USB-C cable from the box**, from one of the Pi's USB sockets to the screen's **USB-C power** socket.
+   This one cable powers the screen *and* carries its touch.
+3. A **micro-HDMI to mini-HDMI** cable for the picture, from the Pi's HDMI 0 socket to the screen's mini-HDMI.
+
+What we found with it:
+- Touch works straight away on the Pi. (On a Windows laptop, the single full-featured USB-C cable gave the picture and
+  the speakers, but no touch.)
+- Its touch controller shows up as a touch screen *and* a mouse. The installer spots that and sets up real touch (smooth
+  scrolling, no cursor): see [what the installer does](#what-the-installer-does).
+- MASS can **dim** it over the HDMI cable (DDC/CI) when it sleeps, which is the default. Switching the screen right off
+  (*Off* on the phone page) isn't recommended for this one: its touch controller disappears in power-saving and only
+  comes back when the Pi is restarted.
+
+**Building your own frame?** The same panel is also sold bare, as the screen with its driver board (and a touch
+controller board), with no case: handy for a custom frame or shelf, perhaps with the Pi inside it too. We haven't tried
+one yet. Check that it's 2560 x 720 with a USB touch controller, and has an HDMI input.
 
 ## 1. Put Raspberry Pi OS on the card
 
@@ -52,7 +85,8 @@ On another computer:
 ## 2. Connect the screen
 
 1. The **picture cable** from the screen to the Pi's micro-HDMI socket next to the USB-C power socket (**HDMI 0**).
-2. The **touch cable** from the screen to one of the Pi's USB sockets.
+2. The **touch cable** from the screen to one of the Pi's USB sockets. (On [our screen](#the-display-we-use) that's the
+   USB cable from the box, into the screen's USB-C power socket: it powers the screen and carries the touch.)
 3. A keyboard, for now.
 4. Power last.
 
