@@ -46,7 +46,7 @@ class Updater:
         avail = bool(self.latest and parse(self.latest['version']) > parse(self.version))
         return {'version': self.version, 'check': bool(self.enabled()), 'checked': self.checked, 'error': self.error,
                 'available': avail, 'latest': self.latest if avail else None, 'busy': self.busy,
-                'canUpdate': self.is_git(), 'back': st.get('from_version') if st.get('status') in ('ok', 'pending') and st.get('to_version') == self.version else None,
+                'canUpdate': self.is_git() and not self.branch(), 'branch': self.branch(), 'back': st.get('from_version') if st.get('status') in ('ok', 'pending') and st.get('to_version') == self.version else None,
                 'last': {k: st.get(k) for k in ('status', 'from_version', 'to_version', 'reason') if st.get(k)} or None,
                 'auto': self.auto_settings(), 'system': self.system.status() if self.system else None}
 
@@ -97,7 +97,7 @@ class Updater:
     def overnight(self):
         """Updating MASS by itself (updates.auto.mass): once a night, between 3 and 5 in the morning, with a fresh look
         first. The music carries on (it plays on the player, not the display); the display reloads on the new version."""
-        if not self.auto_settings().get('mass') or self.busy or not self.is_git(): return
+        if not self.auto_settings().get('mass') or self.busy or not self.is_git() or self.branch(): return
         now = time.localtime(time.time() + int(os.environ.get('MASS_CLOCK_SHIFT', 0)))   # (the tests move the clock)
         night = time.strftime('%Y-%m-%d', now)
         try: tried = self.tried_path.read_text().strip()
@@ -111,6 +111,15 @@ class Updater:
             self.update(self.restart_fn)
 
     # ---- git ----
+    def branch(self):
+        """A copy following a branch other than main (dev, on a test display): updated with `git pull`, not to the
+        releases, which would take it back. None for main, a release, or no git. (Asked at most once a minute.)"""
+        now = time.time()
+        if not hasattr(self, '_branch') or now - self._branch[0] > int(os.environ.get('MASS_BRANCH_EVERY', 60)):
+            b = self.git('rev-parse', '--abbrev-ref', 'HEAD', check=False) if self.is_git() else None
+            self._branch = (now, b.strip() if b and b.strip() not in ('main', 'master', 'HEAD') else None)
+        return self._branch[1]
+
     def is_git(self):
         return (self.root / '.git').exists() and bool(self.git('rev-parse', 'HEAD', check=False))
 
@@ -139,6 +148,7 @@ class Updater:
             if self.busy: return 'Already updating'
             if not (self.latest and parse(self.latest['version']) > parse(self.version)): return 'There is no newer version'
             if not self.is_git(): return 'This copy of MASS was not installed with git, so it can\'t update itself: see the README'
+            if self.branch(): return f'This MASS follows the {self.branch()} branch: update it with git pull'
             self.busy = 'updating'
         try:
             frm, frm_v, to = self.git('rev-parse', 'HEAD'), self.version, self.latest

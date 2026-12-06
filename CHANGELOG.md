@@ -3,6 +3,11 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## Next (not released yet)
+
+- A display following the `dev` branch (for testing) says so under *About*, and doesn't offer the releases' *Update*
+  or update itself overnight. Releases are now made from `dev` into `main`, which holds only released versions.
+
 ## 0.5.5 (5 Dec 2026)
 
 - Playlists: every tape has its own look, the same on its spine, its cassette and its inlay card. Shop-bought tapes are

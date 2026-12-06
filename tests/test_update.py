@@ -34,7 +34,7 @@ release('v9.9.9', '- A new thing\n- A fixed thing')
 # the clock moved to 3 in the morning, the night window for updating by itself (only on once the setting is)
 lt = time.localtime(); shift = ((3 - lt.tm_hour) % 24) * 3600 - lt.tm_min * 60 + 600
 env = dict(os.environ, MASS_RELEASES_URL=latest.as_uri(), MASS_UPDATE_FIRST='1', MASS_UPDATE_CONFIRM='8', MASS_UPDATE_EVERY='2',
-           MASS_CLOCK_SHIFT=str(shift), MASS_HELPER=str(t / 'no-helper'))
+           MASS_CLOCK_SHIFT=str(shift), MASS_HELPER=str(t / 'no-helper'), MASS_BRANCH_EVERY='1')
 srv = subprocess.Popen([sys.executable, str(mass / 'serve.py'), str(PORT)], cwd=mass, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 def get(p):
     for _ in range(40):
@@ -106,6 +106,14 @@ try:
     try: urllib.request.urlopen(urllib.request.Request(URL + '/api/setup/update?k=wrong', data=b'{"action":"check"}', headers={'Content-Type': 'application/json'})); bad = False
     except urllib.error.HTTPError as e: bad = e.code == 401
     check('  updating from the phone needs the setup code', bad)
+
+    # a copy following another branch (dev, on a test display): not taken back to the releases
+    sh('git', 'checkout', '-q', '-b', 'dev', cwd=mass); time.sleep(1.5)
+    st = get('/api/update')
+    r = post('/api/update', {'action': 'update'})
+    check('following dev: no Update, says so, and refuses', st.get('branch') == 'dev' and st['canUpdate'] is False and 'follows the dev branch' in (r.get('error') or ''), (st.get('branch'), r))
+    sh('git', 'checkout', '-q', '-B', 'main', cwd=mass); sh('git', 'branch', '-q', '-D', 'dev', cwd=mass)
+    time.sleep(1.5)
 
     # updating by itself overnight (it is "3 in the morning" for this server)
     ph = get(f'/api/setup?k={code}')

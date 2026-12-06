@@ -222,6 +222,12 @@ Built and run on the real Pi (4 Dec 2026), as an option of `pi/install.sh` (`--p
 - Later: a choice of fixed level for an amp (the card's mixer at 0 dB, Sendspin's volume fixed), and asking the
   Sendspin player's id rather than matching by name.
 
+### Branches (6 Dec 2026)
+- `main` holds only released code (new installs, `git pull`); work and pull requests go to `dev`. `tools/release.sh
+  X.Y.Z` releases from `dev`: names the changelog's *Next* section, sets `core/version.js`, merges into `main`, tags,
+  creates the GitHub release, and brings `dev` level again (`tests/test_release.py`). A copy on any branch but `main`
+  (`Updater.branch()`) doesn't offer or do release updates (About: *Following dev*).
+
 ### Updates for the whole Pi (built 5 Dec 2026)
 - **MASS** (`updates.Updater`, as before) can also update itself overnight (`settings.updates.auto.mass`): once a night
   between 03:00 and 05:00, with a fresh check, by the same tried-first-and-goes-back path as a tap. The night it tried
