@@ -156,7 +156,7 @@ In Music Assistant, set the player's own volume to fixed, so there is only one v
 
 ## Setup on the Pi
 MASS is made for a Raspberry Pi 5 with a 2560x720 bar touch display, starting full screen whenever it is switched on
-([the display we use](docs/guide/pi-setup.md#the-display-we-use)).
+([the display we use](docs/guide/pi-setup.md#the-display-we-use): a 14.5-inch LESOWN, sold by many sellers).
 **[Setting up a Raspberry Pi display](docs/guide/pi-setup.md)** goes through it: what to buy (including the cables: the
 Pi 5 needs HDMI for the picture and USB for touch), Raspberry Pi OS, and then two lines on the Pi:
 
