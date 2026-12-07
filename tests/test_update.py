@@ -108,12 +108,39 @@ try:
     check('  updating from the phone needs the setup code', bad)
 
     # a copy following another branch (dev, on a test display): not taken back to the releases
+    base = sh('git', 'rev-parse', 'HEAD', cwd=mass).strip(); ver = get('/api/rev')['version']
+    # dev on the pretend GitHub: this commit plus one new change
+    git('branch', '-f', 'dev', base); git('checkout', '-q', 'dev')
+    (work / 'README.md').write_text((work / 'README.md').read_text() + '\nA dev change.\n'); git('commit', '-qam', 'A dev change')
+    git('push', '-q', str(origin), 'dev'); git('checkout', '-q', 'main')
     sh('git', 'checkout', '-q', '-b', 'dev', cwd=mass); time.sleep(1.5)
-    st = get('/api/update')
     r = post('/api/update', {'action': 'update'})
-    check('following dev: no Update, says so, and refuses', st.get('branch') == 'dev' and st['canUpdate'] is False and 'follows the dev branch' in (r.get('error') or ''), (st.get('branch'), r))
-    sh('git', 'checkout', '-q', '-B', 'main', cwd=mass); sh('git', 'branch', '-q', '-D', 'dev', cwd=mass)
+    check('following dev: no release Update (it would take it back), and says so', 'follows the dev branch' in (r.get('error') or ''), r)
+    st = post('/api/update', {'action': 'check'})
+    check('  Check now: the new change on dev, by its title', st.get('branch') == 'dev' and st['canUpdate'] is False
+          and st['pull'] == {'behind': 1, 'ahead': 0, 'changes': ['A dev change'], 'dirty': False} and not st['available'], st.get('pull'))
+    check('  and the gear\'s dot shows', get('/api/rev')['update'] == 'dev', get('/api/rev'))
+    (mass / 'README.md').write_text((mass / 'README.md').read_text() + 'edited on the Pi\n')
+    r = post('/api/update', {'action': 'pull'})
+    check('  a copy with changes made on the Pi is left alone', 'changes made on the Pi' in (r.get('error') or ''), r)
+    sh('git', 'checkout', '-q', '--', 'README.md', cwd=mass)
+    r = post('/api/update', {'action': 'pull'})
+    time.sleep(2); came = wait_version(ver, 20)
+    if came: post('/api/report', {'players': [], 'status': {}, 'version': ver})
+    time.sleep(1)
+    check('Update from dev: brought up to date (a git pull) and restarted', not r.get('error') and came
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'dev', cwd=work) and state().get('status') == 'ok', (r, state()))
+    st = post('/api/update', {'action': 'check'})
+    check('  up to date with dev now, and Go back offered', st['pull']['behind'] == 0 and st['back'] == 'before the update', (st['pull'], st['back']))
+    post('/api/update', {'action': 'back'}); time.sleep(2); wait_version(ver, 20)
+    check('  Go back: where it was before', sh('git', 'rev-parse', 'HEAD', cwd=mass).strip() == base)
+    git('checkout', '-q', 'dev'); (work / 'serve.py').write_text((work / 'serve.py').read_text() + '\nthis is not python\n')
+    git('commit', '-qam', 'A broken change'); git('push', '-q', str(origin), 'dev'); git('checkout', '-q', 'main')
+    r = post('/api/update', {'action': 'pull'})
+    check('a broken change on dev: it doesn\'t start, so MASS stays as it was', 'did not start' in (r.get('error') or '') and sh('git', 'rev-parse', 'HEAD', cwd=mass).strip() == base, r)
+    sh('git', 'checkout', '-q', '-B', 'main', base, cwd=mass); sh('git', 'branch', '-q', '-D', 'dev', cwd=mass)
     time.sleep(1.5)
+    code = post('/api/pair', {})['code']   # (a new setup code: MASS restarted)
 
     # updating by itself overnight (it is "3 in the morning" for this server)
     ph = get(f'/api/setup?k={code}')

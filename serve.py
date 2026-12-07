@@ -712,6 +712,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if UPDATER.system and UPDATER.system.status().get('installed'): UPDATER.system.start('check')   # the OS and player too
             elif act == 'update': err = UPDATER.update(restart_soon)
             elif act == 'back': err = UPDATER.back(restart_soon)
+            elif act == 'pull': err = UPDATER.pull(restart_soon)     # a copy following dev: bring it up to date
             elif act in ('os-upgrade', 'player-update', 'reboot', 'system-check'):   # Raspberry Pi OS and the player (pi/mass-system)
                 err = UPDATER.system.start({'os-upgrade': 'upgrade', 'player-update': 'sendspin', 'reboot': 'reboot', 'system-check': 'check'}[act])
             else: return self.send_json({'error': 'Unknown action'}, 400)
@@ -784,7 +785,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif path == '/api/settings': return self.send_json(s.for_display())
             elif path == '/api/rev':   # (and which version the server is on: after an update, the display reloads)
                 up = UPDATER.status()
-                return self.send_json({'rev': s.rev, 'version': up['version'], 'update': up['available'] and up['latest']['version'], 'busy': up['busy'],
+                news = (up.get('pull') or {}).get('behind')   # on dev: new changes there count as an update, for the gear's dot
+                return self.send_json({'rev': s.rev, 'version': up['version'], 'update': up['available'] and up['latest']['version'] or (news and up['branch']), 'busy': up['busy'],
                                        'restart': bool((up.get('system') or {}).get('reboot'))})
             elif path == '/api/update': return self.send_json(UPDATER.status())
             else: return self.send_json({'error': 'Not found'}, 404)

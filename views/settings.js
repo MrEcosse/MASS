@@ -100,7 +100,15 @@ export class SettingsPanel {
       return d.toDateString() === now.toDateString() ? `today at ${hm}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} at ${hm}`; };
     let state, sub = '', btns = '', notes = '';
     if (u.busy) { state = 'Updating MASS…'; sub = 'The display starts again by itself.'; }
-    else if (u.branch) { state = `Following ${esc(u.branch)}`; sub = 'A test copy: it updates with git pull, not to the releases.'; }
+    else if (u.branch) {   // a test copy following dev: Update brings it up to date with that branch
+      const p = u.pull || {}, b = esc(u.branch);
+      if (p.behind) {
+        state = `${p.behind} new change${p.behind === 1 ? '' : 's'} on ${b}`;
+        notes = p.changes && p.changes.length ? `<pre class="st-notes">${p.changes.map(c => '- ' + esc(c)).join('\n')}</pre>` : '';
+        if (p.dirty || p.ahead) sub = `This copy has changes of its own, so update it with git pull.`;
+        else { btns += `<button class="st-btn" data-up="pull">Update from ${b}</button>`; sub = 'A test copy: it tries the new code first, and you can go back.'; }
+      } else { state = `Following ${b}`; sub = u.checked ? `Up to date with ${b} (checked ${when(u.checked)}).` : 'A test copy, following the latest work, not the releases.'; }
+    }
     else if (u.available) {
       const L = u.latest;
       state = `MASS ${esc(L.version)} is available`;
@@ -113,7 +121,7 @@ export class SettingsPanel {
     else if (u.checked) { state = 'Up to date'; sub = `Checked ${when(u.checked)}.`; }
     else { state = 'Not checked yet'; }
     if (!u.busy) btns += `<button class="st-btn quiet" data-up="check">Check now</button>`;
-    if (u.back && !u.busy) btns += `<button class="st-btn quiet" data-up="back">Go back to ${esc(u.back)}</button>`;
+    if (u.back && !u.busy) btns += `<button class="st-btn quiet" data-up="back">Go back ${u.back === 'before the update' ? '' : 'to '}${esc(u.back)}</button>`;
     let warn = '';
     if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) warn += `<p class="st-note warn">${esc(u.last.reason)}</p>`;
     if (u.error && !u.busy) warn += `<p class="st-note warn">${esc(u.error)}</p>`;
@@ -240,7 +248,7 @@ export class SettingsPanel {
         return;
       }
       const box = this.root.querySelector('.st-upd');
-      if (box && ['update', 'back'].includes(t.dataset.up)) box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
+      if (box && ['update', 'back', 'pull'].includes(t.dataset.up)) box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
       let u; try { u = await updateAct(t.dataset.up); } catch (err) { app.toast(err.message); return this.loadUpdate(); }
       if (u.error) app.toast(u.error);
       return this.loadUpdate(u);

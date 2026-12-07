@@ -226,7 +226,10 @@ Built and run on the real Pi (4 Dec 2026), as an option of `pi/install.sh` (`--p
 - `main` holds only released code (new installs, `git pull`); work and pull requests go to `dev`. `tools/release.sh
   X.Y.Z` releases from `dev`: names the changelog's *Next* section, sets `core/version.js`, merges into `main`, tags,
   creates the GitHub release, and brings `dev` level again (`tests/test_release.py`). A copy on any branch but `main`
-  (`Updater.branch()`) doesn't offer or do release updates (About: *Following dev*).
+  (`Updater.branch()`) doesn't offer or do release updates (About: *Following dev*). Instead Check now fetches the branch
+  (`fetch_branch`: changes behind, their titles, whether the copy has its own changes or commits) and **Update from dev**
+  (`pull`, action `pull`) fast-forwards to it through the same path as an update: selftest, restart, the display must
+  come back (or it goes back by itself), and Go back. A dirty or diverged copy is left to `git pull`.
 
 ### Updates for the whole Pi (built 5 Dec 2026)
 - **MASS** (`updates.Updater`, as before) can also update itself overnight (`settings.updates.auto.mass`): once a night
