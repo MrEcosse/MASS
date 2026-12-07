@@ -5,8 +5,9 @@ setup page show them when it is available.
 
 ## Next (not released yet)
 
-- A display following the `dev` branch (for testing) says so under *About*, and doesn't offer the releases' *Update*
-  or update itself overnight. Releases are now made from `dev` into `main`, which holds only released versions.
+- A display following the `dev` branch (for testing) says so under *About*, shows what's new on `dev`, and updates from
+  it with a tap (**Update from dev**, with **Go back**), rather than to the releases. Releases are now made from `dev`
+  into `main`, which holds only released versions.
 
 ## 0.5.5 (5 Dec 2026)
 

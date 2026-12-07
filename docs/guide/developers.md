@@ -105,10 +105,14 @@ itself the old version. Three things catch it:
   release's number, it stays where it is and says why, rather than updating and then going back by itself.
 - If one slips out anyway, release the next number with it set, rather than moving the tag.
 
-**A test display on `dev`:** `cd ~/mass && git fetch origin && git switch dev && systemctl --user restart mass`, then
-`git pull` (and the restart) whenever there's something new. A display on any branch but `main` doesn't offer the
-releases' *Update* (or update itself overnight), which would take it back to the last release: *About* says *Following
-dev*. Back to the releases: `git switch main && git pull && systemctl --user restart mass`.
+**A test display on `dev`:** `cd ~/mass && git fetch origin && git switch dev && systemctl --user restart mass`. From
+then on, *About* (and the phone page's *Updates*) says *Following dev*, and **Check now** shows how many new changes
+there are on `dev`, by their titles, with a dot on the gear. **Update from dev** brings it up to date, as `git pull`
+would, with the same care as a release update: the new code has to start first, the display has to come back on it (or
+MASS goes back by itself), and **Go back to before the update** undoes it. A copy with changes made on the Pi itself, or
+commits of its own, is left alone (update it with `git pull`). It never updates itself overnight, and doesn't offer the
+releases, which would take it back to the last one. Back to the releases: `git switch main && git pull && systemctl
+--user restart mass`.
 
 How a display updates is in `updates.py`: it asks `https://api.github.com/repos/MrEcosse/MASS/releases/latest`, compares
 the tag with `core/version.js`, and on *Update* does `git fetch --tags` and moves its branch to the tag, runs the new
