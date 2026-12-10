@@ -47,7 +47,9 @@ async def main():
         check('the display starts by itself once the phone has saved the connection', n == 620, n)
         await ph.wait_for_timeout(3500)
         st = await ph.text_content('#status')
-        check('the phone hears that the display connected, and how many players there are', 'Connected · 3 players' in st, st)
+        check('the phone hears that the display connected, as which account, how many players, and Music Assistant\'s version',
+              'Connected as Lounge display · 3 players in Music Assistant 2.11.0' in st, st)
+        check('  with the hint on missing music (it shows what that account can see)', await ph.is_visible('#ma-account'))
         # pi/install.sh --player made this Pi a player called Kitchen: the phone points it out until it is This device
         (ROOT / 'pi-player.txt').write_text('Kitchen\n')
         try:

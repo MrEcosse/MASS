@@ -399,7 +399,8 @@ const app = {
 function report() {
   if (!backend || !config.hasServer) return;
   reportToServer({ players: (backend.players || []).map(p => ({ id: p.id, name: p.name, available: p.available, provider: p.provider })),
-    status: { connected: true, player: backend.queueId, online: player.online }, version: VERSION });
+    status: { connected: true, player: backend.queueId, online: player.online, user: backend.user || null,
+      server: (backend.info && backend.info.server_version) || null }, version: VERSION });
 }
 bus.on('players', () => { report(); if (panel) panel.refresh(); showStatus(); if (pick.classList.contains('on')) showPicker(); });
 bus.on('online', () => report());

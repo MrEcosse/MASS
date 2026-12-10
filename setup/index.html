@@ -72,10 +72,14 @@
     <p class="hint">The address you open Music Assistant at, with its port (8095 for the Home Assistant add-on).</p>
     <label for="token">Token</label>
     <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a long-lived token">
-    <p class="hint" id="token-hint">In Music Assistant open your profile and create a long-lived token, then paste it here. Consider a separate
-      Music Assistant user for the display, with the User role. You can revoke the token there at any time.</p>
+    <p class="hint" id="token-hint">In Music Assistant open your profile and create a long-lived token, then paste it here. You can revoke it
+      there at any time. <b>The display shows the music of the account the token belongs to:</b> from Music Assistant 2.11, a
+      member's own playlists and music accounts are theirs unless shared. So create the token as the person whose music the
+      display is for, or give the display a Music Assistant user of its own and share what it should show with that user.</p>
     <div class="row"><button id="save-ma">Save and connect</button><span class="saved" id="saved-ma">Saved</span></div>
     <div class="status" id="status">…</div>
+    <p class="hint" id="ma-account" hidden>A playlist or music account missing on the display? It shows what this account can see: share it
+      with this user in Music Assistant, or use a token of the account that has it.</p>
   </section>
   <section id="players">
     <h2>Players</h2>
@@ -395,7 +399,13 @@
     el.className = 'status';
     if (!state.configured) el.textContent = 'Not connected yet: enter the address and token.';
     else if (!st || age > 600) el.textContent = 'Waiting for the display to connect…';
-    else if (st.connected) { el.classList.add('good'); el.textContent = `Connected · ${(rep.players || []).length} players in Music Assistant`; }
+    else if (st.connected) {
+      el.classList.add('good');
+      const who = st.user && st.user.name ? ` as ${st.user.name}` : '';
+      el.textContent = `Connected${who} · ${(rep.players || []).length} players in Music Assistant${st.server ? ' ' + st.server : ''}`;
+      const acc = $('ma-account');
+      if (acc) acc.hidden = !who;
+    }
     else { el.classList.add('bad'); el.textContent = 'The display could not connect: ' + (st.error || 'unknown error'); }
     // the players (only redrawn when the list changes, so ticks in progress aren't lost)
     const players = rep.players || [], pi = state.piPlayer || '',

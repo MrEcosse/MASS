@@ -43,11 +43,19 @@ How the display reaches your Music Assistant.
 - **Token:** a long-lived token from Music Assistant: open your profile in Music Assistant and create one, then paste it
   here. Once saved, the box says *Saved (paste a new one to change it)*: the token is never shown again, on the phone or
   anywhere else. Leave the box empty to keep the saved one.
-- **Save and connect.** The line underneath says how it went, such as *Connected · 3 players in Music Assistant*.
+- **Save and connect.** The line underneath says how it went: which Music Assistant account MASS signed in as, how many
+  players there are, and Music Assistant's version, such as *Connected as Simon · 3 players in Music Assistant 2.11.0*.
 
-> **Tip:** if your Music Assistant has user roles, make a separate user for the display with the **User** role, and
-> create the token as that user. You can revoke the token in Music Assistant at any time; MASS then stops until you give
-> it a new one.
+> **Which account?** The display shows the music of the account its token belongs to. From **Music Assistant 2.11**, a
+> household member's own playlists, and music accounts added as theirs (their own Spotify, say), are **theirs unless
+> shared**: other accounts, administrators included, don't see them. So either:
+> - create the token **as the person whose music the display is for**; or
+> - give the display a Music Assistant user of its own (with the **User** role), create the token as that user, and in
+>   Music Assistant **share** the playlists and music accounts it should show with that user.
+>
+> Music that was there before upgrading to 2.11 stays shared with the whole home. If a playlist or a music account is
+> missing on the display, this is usually why. You can revoke the token in Music Assistant at any time; MASS then stops
+> until you give it a new one.
 
 ## Players
 
