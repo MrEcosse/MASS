@@ -5,6 +5,12 @@ setup page show them when it is available.
 
 ## Next (not released yet)
 
+- Ready for Music Assistant 2.11 (its changes checked against everything MASS asks of it), and still works with 2.10.
+- The phone page says which Music Assistant account MASS signed in as, and Music Assistant's version. From Music
+  Assistant 2.11 a member's own playlists and music accounts are theirs unless shared: the phone page and the guides say
+  what that means for the display's token.
+- Forms for reporting a problem or suggesting an idea on GitHub.
+
 - A display following the `dev` branch (for testing) says so under *About*, shows what's new on `dev`, and updates from
   it with a tap (**Update from dev**, with **Go back**), rather than to the releases. Releases are now made from `dev`
   into `main`, which holds only released versions.

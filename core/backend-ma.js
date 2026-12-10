@@ -41,7 +41,11 @@ export class MABackend {
           try {
             if ((m.schema_version || 0) >= 28) {
               if (!this.cfg.token) throw new Error('This server needs a token. Add one in config.js.');
-              await this.cmd('auth', { token: this.cfg.token });
+              // who the token belongs to: MASS sees that account's music (from Music Assistant 2.11, a member's own
+              // playlists and music accounts are theirs unless shared), so the phone page says which account it is
+              const a = await this.cmd('auth', { token: this.cfg.token });
+              const u = a && a.user;
+              this.user = u ? { name: u.display_name || u.username || '', username: u.username || '', role: u.role || '' } : null;
             }
             settled = true; resolve();
           } catch (e) { fail(e); ws.close(); }

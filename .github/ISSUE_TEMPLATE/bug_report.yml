@@ -1,0 +1,61 @@
+name: Something isn't working
+description: MASS does something wrong, or doesn't do something it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. A few details make it much quicker to find.
+        MASS is an independent project, not part of Music Assistant or Home Assistant: please report MASS problems here, not to them.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A photo of the screen helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: mass
+    attributes:
+      label: MASS version
+      description: On the display, hold the gear, then About (or the phone setup page, under Updates).
+      placeholder: "0.5.5"
+    validations:
+      required: true
+  - type: input
+    id: ma
+    attributes:
+      label: Music Assistant version
+      description: The phone setup page says it once the display has connected ("... players in Music Assistant 2.11.0").
+      placeholder: "2.11.0"
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where MASS runs
+      options:
+        - Raspberry Pi 5, set up with pi/install.sh
+        - Raspberry Pi, set up another way
+        - A PC (Windows, Mac or Linux)
+        - Something else (say below)
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: The screen
+      description: Its size and resolution, and whether touch works.
+      placeholder: "14.5in 2560x720 LESOWN bar display, touch"
+  - type: dropdown
+    id: section
+    attributes:
+      label: Which part
+      multiple: true
+      options: [Albums, Playlists, Podcasts, Audiobooks, Radio, Party mode, Room page, Settings or phone setup, Screen sleep, Updates, Installer, Something else]
+  - type: textarea
+    id: log
+    attributes:
+      label: What MASS noted (if you can)
+      description: |
+        On the Pi: `tail -n 60 ~/mass/diag.log`, and `journalctl --user-unit=mass -n 60 --no-pager`. Paste them here.
+        They contain no tokens or passwords, but have a quick look before posting.
+      render: text
