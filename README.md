@@ -48,7 +48,8 @@ episodes of a podcast you subscribe to.
 ## What it does
 > **The animations and pictures on these pages use MASS's demo library: made-up artists, albums, podcasts, books and
 > stations, with covers MASS draws itself. Connected to your Music Assistant, MASS shows your own library with the real
-> album, podcast and audiobook covers and station logos.** Footage of MASS on a finished bar display will follow.
+> album, podcast and audiobook covers and station logos.** For MASS on a real bar display, see
+> **[Party mode](docs/guide/party.md)**; more footage will follow.
 
 <p align="center"><img src="docs/media/albums.gif" alt="MASS: the CD shelf, an album taken out and played" width="960"></p>
 

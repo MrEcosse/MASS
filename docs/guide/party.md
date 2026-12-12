@@ -2,7 +2,9 @@
 
 # Party mode: the jukebox
 
-<p align="center"><img src="../media/party.gif" alt="Party mode: the jukebox on MASS: a short animation" width="960"></p>
+<p align="center"><img src="../media/party-real.gif" alt="Party mode on a real bar display: the jukebox, with guests' requests joining the queue" width="960"></p>
+<p align="center"><em>On a real display: guests' requests join the queue and the next song drops onto the 45.
+Full video: <a href="../media/party-real.mp4">party-real.mp4</a></em></p>
 
 When Music Assistant's **Party plugin** is running a party, MASS turns into a jukebox by itself: the guests' QR code on
 the coin plate, the song playing on a spinning 45, and what's coming next on title strips. There is no tab for it.
@@ -38,5 +40,7 @@ can't be reached to switch guest access off.
 `?demo&party` shows a pretend party with the demo library.
 
 ---
-*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+<p align="center"><img src="../media/party.gif" alt="Party mode with MASS's demo library: a short animation" width="960"></p>
+
+*The animation above is MASS's demo library (made-up albums, shows and stations). Full-size video:
 [party.mp4](../media/party.mp4) · still: [party.jpg](../media/party.jpg). They are made by `tools/record_docs.py`.*
