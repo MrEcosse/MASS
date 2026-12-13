@@ -21,7 +21,8 @@ wall of small ones, so each part has a limit:
 
 Leave a part empty and it isn't shown; the rest share the wall, heating on the left, windows on the right.
 
-**Setting it up (on the phone only).** On the phone setup page, under **Room page**:
+**Setting it up (on the phone only).** On the phone setup page, set up Home Assistant, then tap **Set up** beside
+**Room page**. It opens on a page of its own:
 - **Room name** (say "Living Room"): shown on the skirting board, and left off the front of names, so "Living Room
   Lamps" says "Lamps".
 - **Area** narrows the lists to what Home Assistant has in one area (an entity's own area, or its device's). It starts on
