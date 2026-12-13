@@ -117,6 +117,10 @@ Only needed for an **IR amp** or the **[Room page](room.md)**. Without them, MAS
 What goes on the [Room page](room.md): the heating, lights and switches, scenes and scripts, and curtains and blinds of
 the room the display is in. Leave everything unticked and there is no Room page.
 
+It is optional, so it has a page of its own. The main settings show one line about it, such as *Living Room: heating,
+2 lights or switches, 1 scene*, or *Off*. Tap **Set up** beside it, and **‹ All settings** (or the phone's Back)
+when you are done. Set up [Home Assistant](#home-assistant) first.
+
 - **Room name:** shown on the page, and taken off the front of names: with *Living Room*, "Living Room Lamps" shows as
   "Lamps".
 - **Area:** shows only what Home Assistant has in one of its areas. It starts on the area with the same name as the room.

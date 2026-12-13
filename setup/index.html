@@ -58,6 +58,13 @@
   .rl .rnw{border-bottom:1px solid var(--line)}
   .rl .rnw .sw{border-bottom:0}
   .rl .rv{margin:-2px 0 12px;font-weight:400;color:var(--mute)}
+  .back{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--acc);text-decoration:none;padding:4px 0}
+  .link{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .link h2{margin:0}
+  .link .sum{margin:4px 0 0}
+  .link button{flex:none}
+  #main[data-page] > :not([data-page]){display:none}
+  #main:not([data-page]) > [data-page]{display:none}
 </style>
 </head>
 <body>
@@ -100,9 +107,9 @@
   </section>
     <section id="ha-box" hidden>
       <h2>Home Assistant</h2>
-      <p class="hint" style="margin-top:0">For IR amps (above) and the Room page (below).</p>
+      <p class="hint" style="margin-top:0">For IR amps (above) and the Room page.</p>
       <p class="hint warn">MASS's server on the display keeps this token and uses it only to run the volume up, volume down and mute
-        scripts you choose for each player, and the room's heating, lights, scenes and windows you choose below (nothing else). But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
+        scripts you choose for each player, and the heating, lights, scenes and blinds you choose for the Room page (nothing else). But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
         Home Assistant user for the display (not an administrator), create the token as that user, and revoke it there if you stop using
         this. The token never goes to the display's browser or back to this phone.</p>
       <label for="ha-server">Address</label>
@@ -113,14 +120,19 @@
       <div class="row"><button id="save-ha">Save and check</button><button class="plain" id="clear-ha">Remove token</button><span class="saved" id="saved-ha">Saved</span></div>
       <div class="status" id="ha-status">…</div>
     </section>
-  <section id="room">
+  <section id="room-link" class="link">
+    <div><h2>Room page</h2><p class="hint sum" id="room-sum">Optional: heating, lights, scenes and blinds from Home Assistant.</p></div>
+    <button class="plain" id="open-room" data-go="room">Set up ›</button>
+  </section>
+  <div data-page="room"><a class="back" href="#" data-go="">‹ All settings</a></div>
+  <section id="room" data-page="room">
     <h2>Room page</h2>
     <p class="hint" style="margin-top:0">An optional page for the room the display is in: heating, lights and switches, scenes and scripts, and
       curtains and blinds, from Home Assistant. It opens from the switch icon beside the gear. Choose what goes on it; leave a part empty to
       leave it off. The display can only use what you tick here.</p>
     <p class="hint warn">Keep it to the essentials: the few things you reach for from where the display is (the main lights, the heating,
       a favourite scene), not everything in the room. Home Assistant's own app is the place for the rest. Each part has a limit.</p>
-    <div id="room-off" class="status">Set up Home Assistant above first.</div>
+    <div id="room-off" class="status">Set up Home Assistant first.</div>
     <div id="room-on" hidden>
       <label for="room-title">Room name</label>
       <input id="room-title" type="text" maxlength="40" placeholder="Living Room" autocomplete="off">
@@ -189,7 +201,7 @@
   const code = new URLSearchParams(location.search).get('k') || '';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [];
+  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', haErr = '', entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [];
 
   async function api(body) {
     const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
@@ -200,6 +212,7 @@
     return j;
   }
   function gone(msg) {
+    delete $('main').dataset.page;
     $('main').innerHTML = `<section class="gone"><h2>Scan the code again</h2><p>${esc(msg || 'This setup link has expired.')}</p>
       <p class="hint">On the display: hold the gear at the bottom right, choose Phone setup, and scan the new code.</p></section>`;
     clearInterval(timer); timer = 0;
@@ -377,6 +390,8 @@
         else roomPick[part] = list.filter(x => x !== c.value);
         renderRoom(true);   // a ticked one gets its name box
       });
+      $('main').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); go(a.dataset.go); } });
+      showPage();
       $('save-room').onclick = () => save('room', { room: { title: $('room-title').value.trim(), area: $('room-area').value, names: roomNames, inverted: roomInv.filter(x => roomPick.covers.includes(x)), ...roomPick } }).then(() => { roomSig = ''; });
       $('save-volume').onclick = () => {
         const volume = {};
@@ -390,6 +405,7 @@
         save('volume', { volume });
       };
     }
+    roomSummary();
     $('token').placeholder = state.ma.tokenSet ? 'Saved (paste a new one to change it)' : 'Paste a long-lived token';
     renderVolume();
     renderRoom();
@@ -449,7 +465,7 @@
     // check Home Assistant once it is set up (and again after it changes), and fill the script lists
     const haSig = state.ha.server + state.ha.tokenSet;
     if (state.ha.tokenSet && haChecked !== haSig) {
-      haChecked = haSig; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
+      haChecked = haSig; haErr = ''; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
       fetch('/api/setup/ha?room=1&k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
         const el = $('ha-status');
         if (j.ok) {
@@ -457,8 +473,8 @@
           $('ha-ents').innerHTML = entities.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
           roomEnts = j.room || null; roomSig = ''; renderRoom();
           el.className = 'status good'; el.textContent = `Connected · ${entities.length} scripts and buttons`;
-        } else { el.className = 'status bad'; el.textContent = j.error || 'Home Assistant did not answer'; }
-      }).catch(() => { $('ha-status').className = 'status bad'; $('ha-status').textContent = 'Could not check Home Assistant'; });
+        } else { el.className = 'status bad'; el.textContent = haErr = j.error || 'Home Assistant did not answer'; renderRoom(); }
+      }).catch(() => { $('ha-status').className = 'status bad'; $('ha-status').textContent = haErr = 'Could not check Home Assistant'; renderRoom(); });
     } else if (!state.ha.tokenSet) { haChecked = ''; $('ha-status').className = 'status'; $('ha-status').textContent = 'Not set up yet: enter the address and token.'; }
   }
   // the IR fields and the Home Assistant box show only when a player is set to IR
@@ -471,13 +487,41 @@
     $('ha-box').hidden = false;
   }
 
+  // Pages: the main settings, and a page of its own for each optional part (#room). They are all in the page at once,
+  // so choices not saved yet survive going back and forth. The phone's Back button goes back to the main settings.
+  let fromMain = false;   // opened from the main settings: going back is the phone's Back, not another step
+  function showPage() {
+    const page = location.hash.slice(1), main = $('main');
+    if (!main || !built) return;
+    if (page && main.querySelector(`[data-page="${CSS.escape(page)}"]`)) main.dataset.page = page;
+    else { delete main.dataset.page; fromMain = false; }
+    window.scrollTo(0, 0);
+  }
+  function go(page) {
+    if (page) { fromMain = !$('main').dataset.page; location.hash = page; return; }
+    if (fromMain) return history.back();
+    history.replaceState(null, '', location.pathname + location.search); showPage();
+  }
+  window.addEventListener('hashchange', showPage);
+  // the main settings' line about the Room page: what is on it, or that it is off
+  function roomSummary() {
+    const rm = state.room || {}, n = k => (rm[k] || []).length, el = $('room-sum');
+    if (!el) return;
+    const bits = [n('climate') && 'heating', n('switches') && `${n('switches')} ${n('switches') === 1 ? 'light or switch' : 'lights or switches'}`,
+      n('scenes') && `${n('scenes')} scene${n('scenes') === 1 ? '' : 's'}`, n('covers') && `${n('covers')} ${n('covers') === 1 ? 'curtain or blind' : 'curtains or blinds'}`].filter(Boolean);
+    el.textContent = bits.length ? `${rm.title ? rm.title + ': ' : 'On: '}${bits.join(', ')}.`
+      : 'Off. Optional: heating, lights, scenes and blinds from Home Assistant.';
+  }
+
   // the Room card: what Home Assistant has, by part; ticked ones first, in the order they were ticked
   const PARTS = ['climate', 'switches', 'scenes', 'covers'];
   const LIMIT = { switches: 10, scenes: 8, covers: 4 };   // as serve.py's ROOM_MAX: the essentials, not everything
   function renderRoom(filtering) {
     const ok = !!(state.ha.tokenSet && roomEnts);
     $('room-off').hidden = ok; $('room-on').hidden = !ok;
-    if (!ok) { $('room-off').textContent = state.ha.tokenSet ? 'Checking Home Assistant…' : 'Set up Home Assistant above first.'; return; }
+    const there = 'in <a href="#" data-go="">All settings</a>, under Home Assistant';
+    if (!ok) { $('room-off').innerHTML = !state.ha.tokenSet ? `Set up Home Assistant first: ${there}.`
+      : haErr ? `${esc(haErr)}. Check the address and token ${there}.` : 'Checking Home Assistant…'; return; }
     const sig = JSON.stringify(state.room) + JSON.stringify(roomEnts);
     if (sig !== roomSig) {
       roomSig = sig;
