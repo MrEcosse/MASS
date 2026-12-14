@@ -46,30 +46,31 @@ episodes of a podcast you subscribe to.
 - [Licence and contributing](#licence-and-contributing)
 
 ## What it does
-> **The animations and pictures on these pages use MASS's demo library: made-up artists, albums, podcasts, books and
-> stations, with covers MASS draws itself. Connected to your Music Assistant, MASS shows your own library with the real
-> album, podcast and audiobook covers and station logos.** Each section's guide opens with
-> footage of MASS on a real bar display, as does **[Party mode](docs/guide/party.md)**.
+<p align="center"><img src="docs/media/sections-real.gif" alt="MASS on a real bar display: albums, playlists, podcasts, audiobooks and radio, a few seconds of each" width="960"></p>
+<p align="center"><em>MASS on a real bar display, with a real library: albums, playlists, podcasts, audiobooks and radio.
+Full video: <a href="docs/media/sections-real.mp4">sections-real.mp4</a></em></p>
 
-<p align="center"><img src="docs/media/albums.gif" alt="MASS: the CD shelf, an album taken out and played" width="960"></p>
+> The pictures below, and each section's guide, start with footage of MASS on a real display. Further down each guide,
+> the animations use MASS's demo library: made-up artists, albums, podcasts, books and stations, with covers MASS draws
+> itself. Connected to your Music Assistant, MASS shows your own library with the real covers and station logos.
 
-Each part of your library has its own section, chosen from the tabs in the bottom strip. Each has a page with a short
-animation of how it works. To try them yourself, see **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**.
+Each part of your library has its own section, chosen from the tabs in the bottom strip. Each has a page with footage
+and a short animation of how it works. To try them yourself, see **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**.
 
 | | Section | |
 |---|---|---|
-| <img src="docs/media/albums.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
-| <img src="docs/media/playlists.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists (handwritten, on blank tapes in the service's colour), shop-bought for a service's (printed, with their covers). The tape goes in, the reels turn, the VU meters move. |
-| <img src="docs/media/podcasts.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
-| <img src="docs/media/audiobooks.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
-| <img src="docs/media/radio.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |
+| <img src="docs/media/albums-real.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
+| <img src="docs/media/playlists-real.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists (handwritten, on blank tapes in the service's colour), shop-bought for a service's (printed, with their covers). The tape goes in, the reels turn, the VU meters move. |
+| <img src="docs/media/podcasts-real.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
+| <img src="docs/media/audiobooks-real.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
+| <img src="docs/media/radio-real.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |
 
 Two more pages aren't tabs:
 
 | | | |
 |---|---|---|
-| <img src="docs/media/party.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
-| <img src="docs/media/room.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
+| <img src="docs/media/party-real.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
+| <img src="docs/media/room-real.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
 
 And everywhere:
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs doesn't stop

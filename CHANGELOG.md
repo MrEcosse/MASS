@@ -6,6 +6,7 @@ setup page show them when it is available.
 ## Next (not released yet)
 
 - Every section's guide (albums, playlists, podcasts, audiobooks, radio and the Room page) opens with footage of MASS on a real bar display.
+- The README's *What it does* opens with real footage of each music section, and its pictures are from a real display too.
 - Ready for Music Assistant 2.11 (its changes checked against everything MASS asks of it), and still works with 2.10.
 - The phone page says which Music Assistant account MASS signed in as, and Music Assistant's version. From Music
   Assistant 2.11 a member's own playlists and music accounts are theirs unless shared: the phone page and the guides say
