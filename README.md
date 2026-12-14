@@ -59,18 +59,18 @@ and a short animation of how it works. To try them yourself, see **[Try MASS on 
 
 | | Section | |
 |---|---|---|
-| <img src="docs/media/albums-real.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
-| <img src="docs/media/playlists-real.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists (handwritten, on blank tapes in the service's colour), shop-bought for a service's (printed, with their covers). The tape goes in, the reels turn, the VU meters move. |
-| <img src="docs/media/podcasts-real.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
-| <img src="docs/media/audiobooks-real.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
-| <img src="docs/media/radio-real.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |
+| <img src="docs/media/albums-photo.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
+| <img src="docs/media/playlists-photo.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists (handwritten, on blank tapes in the service's colour), shop-bought for a service's (printed, with their covers). The tape goes in, the reels turn, the VU meters move. |
+| <img src="docs/media/podcasts-photo.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
+| <img src="docs/media/audiobooks-photo.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
+| <img src="docs/media/radio-photo.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |
 
 Two more pages aren't tabs:
 
 | | | |
 |---|---|---|
 | <img src="docs/media/party-real.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
-| <img src="docs/media/room-real.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
+| <img src="docs/media/room-photo.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
 
 And everywhere:
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs doesn't stop
