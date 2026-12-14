@@ -45,7 +45,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   font-family:var(--mono);font-size:22px;letter-spacing:.05em;color:var(--mute);line-height:1.6;padding:0 420px;white-space:pre-line}
 #msg.on{display:grid}
 #msg b{display:block;font-family:var(--display);font-size:46px;color:var(--ink);letter-spacing:0;margin-bottom:14px}
-#toast{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:6;padding:12px 24px;border-radius:24px;
+#toast{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:9;padding:12px 24px;border-radius:24px;
   background:#2a241d;border:1px solid #3a342d;font-family:var(--mono);font-size:17px;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .3s}
 #toast.on{opacity:1}
 
@@ -94,7 +94,7 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 #playerPick p{padding:14px 18px;color:var(--mute)}
 
 /* the start-up animation */
-#splash{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:var(--bg);
+#splash{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:var(--bg);
   transition:opacity .6s ease,visibility 0s .6s;cursor:pointer}
 #splash .sp-art{display:grid;place-items:center}
 #splash .sp-art img{grid-area:1/1;display:block;height:auto;transition:opacity .7s ease}

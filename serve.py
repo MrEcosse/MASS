@@ -713,6 +713,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif act == 'update': err = UPDATER.update(restart_soon)
             elif act == 'back': err = UPDATER.back(restart_soon)
             elif act == 'pull': err = UPDATER.pull(restart_soon)     # a copy following dev: bring it up to date
+            elif act == 'follow': err = UPDATER.follow(data.get('branch'), restart_soon)   # the developer option: dev, or back to main
             elif act in ('os-upgrade', 'player-update', 'reboot', 'system-check'):   # Raspberry Pi OS and the player (pi/mass-system)
                 err = UPDATER.system.start({'os-upgrade': 'upgrade', 'player-update': 'sendspin', 'reboot': 'reboot', 'system-check': 'check'}[act])
             else: return self.send_json({'error': 'Unknown action'}, 400)

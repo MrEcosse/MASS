@@ -49,7 +49,8 @@ class Updater:
                 'available': avail, 'latest': self.latest if avail else None, 'busy': self.busy,
                 'canUpdate': self.is_git() and not self.branch(), 'branch': self.branch(), 'pull': self.pull_info if self.branch() else None,
                 'back': (('before the update' if st.get('kind') == 'pull' else st.get('from_version'))
-                         if st.get('status') in ('ok', 'pending') and st.get('to_version') == self.version and st.get('from') else None),
+                         if st.get('status') in ('ok', 'pending') and st.get('to_version') == self.version and st.get('from')
+                         and st.get('kind') != 'follow' else None),   # (after switching branch: Follow dev / Back to the releases instead)
                 'last': {k: st.get(k) for k in ('status', 'from_version', 'to_version', 'reason') if st.get(k)} or None,
                 'auto': self.auto_settings(), 'system': self.system.status() if self.system else None}
 
@@ -134,6 +135,47 @@ class Updater:
         restart()
         return None
 
+    def follow(self, target, restart):
+        """Switch this copy to follow dev (the developer option on the About tab), or back to the releases (main, which
+        holds only released code). The same care as an update: it has to start before MASS switches over, and the
+        display has to come back on it, or MASS goes back by itself."""
+        if target not in ('dev', 'main'): return 'Unknown branch'
+        with self.lock:
+            if self.busy: return 'Already updating'
+            if not self.is_git(): return "This copy of MASS wasn't installed with git, so it can't switch: see the README"
+            cur = self.branch()
+            if target == 'dev' and cur == 'dev': return 'Already following dev'
+            if target == 'main' and not cur: return 'Already following the releases'
+            if (self.git('status', '--porcelain', '--untracked-files=no', check=False) or '').strip():
+                return 'This copy has changes made on the Pi itself, so it is left alone: switch it with git'
+            self.busy = 'updating'
+        try:
+            frm, frm_v = self.git('rev-parse', 'HEAD'), self.version
+            frm_branch = self.git('rev-parse', '--abbrev-ref', 'HEAD', check=False) or 'HEAD'
+            self.diag([f'follow: {frm_branch} -> {target}: fetching'])
+            self.git('fetch', '--force', '--tags', 'origin', f'+refs/heads/{target}:refs/remotes/origin/{target}', timeout=300)
+            self.git('checkout', '--force', '-B', target, f'origin/{target}')
+            self.git('branch', f'--set-upstream-to=origin/{target}', target, check=False)
+            self.forget_branch()
+            to_v = version_of(self.root)
+            err = self.selftest()
+            if err:
+                self.restore(frm, frm_branch)
+                self.save({'status': 'failed', 'kind': 'follow', 'from_version': frm_v, 'to_version': to_v, 'reason': f'{target} did not start: {err}', 'at': time.time()})
+                self.busy = None
+                return f'{target} did not start, so MASS stays as it was: {err}'
+            self.save({'status': 'pending', 'kind': 'follow', 'from': frm, 'from_branch': frm_branch, 'to_branch': target,
+                       'from_version': frm_v, 'to_version': to_v, 'at': time.time()})
+            self.diag([f'follow: on {target} ({to_v}); restarting'])
+        except Exception as e:
+            self.busy = None
+            try: self.restore(frm, frm_branch)
+            except Exception: pass
+            return 'Could not switch: ' + str(e)[:300]
+        self.busy = 'restarting'
+        restart()
+        return None
+
     def run(self):
         """In the background: a first look a minute after starting, then about once a day (when the setting is on)."""
         def loop():
@@ -173,6 +215,16 @@ class Updater:
             b = self.git('rev-parse', '--abbrev-ref', 'HEAD', check=False) if self.is_git() else None
             self._branch = (now, b.strip() if b and b.strip() not in ('main', 'master', 'HEAD') else None)
         return self._branch[1]
+
+    def forget_branch(self):
+        if hasattr(self, '_branch'): del self._branch
+
+    def restore(self, frm, frm_branch=None):
+        """Back to commit `frm`, on the branch it was on (after switching branch), or on the current one."""
+        if frm_branch and frm_branch != 'HEAD': self.git('checkout', '--force', '-B', frm_branch, frm)
+        elif frm_branch == 'HEAD': self.git('checkout', '--force', '--detach', frm)
+        else: self.move_to(frm)
+        self.forget_branch()
 
     def is_git(self):
         return (self.root / '.git').exists() and bool(self.git('rev-parse', 'HEAD', check=False))
@@ -240,7 +292,7 @@ class Updater:
         """Go back to the version before the last update."""
         st = self.state()
         if not st.get('from') or st.get('to_version') != self.version: return 'There is no version to go back to'
-        try: self.move_to(st['from'])
+        try: self.restore(st['from'], st.get('from_branch'))
         except Exception as e: return 'Could not go back: ' + str(e)[:300]
         self.save({**st, 'status': 'went-back', 'reason': 'Went back on request', 'at': time.time()})
         self.diag([f'update: going back to {st["from_version"]}'])
@@ -258,7 +310,7 @@ class Updater:
             st2 = self.state()
             if st2.get('status') != 'pending': return
             self.diag([f'update: the display did not come back on {self.version}; going back to {st2.get("from_version")}'])
-            try: self.move_to(st2['from'])
+            try: self.restore(st2['from'], st2.get('from_branch'))
             except Exception as e: self.diag([f'update: could not go back: {e}']); return
             self.save({**st2, 'status': 'rolled-back', 'reason': f'The display did not come back on {self.version}, so MASS went back by itself'})
             self.restart_fn()

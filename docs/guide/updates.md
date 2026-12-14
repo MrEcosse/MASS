@@ -111,6 +111,25 @@ any of them on the phone page later).
   you choose when.
 - What happened shows under *Updates*, such as *"Sat 03:41: Overnight: Installed 3 updates."*
 
+## Trying the latest work (dev)
+
+New work goes to the **dev** branch before it is released. A display can follow dev instead of the releases, to try
+things early. **It is experimental:** things may break or not work, and dev can change several times a day. Best kept to
+a display you don't mind being out of action now and then.
+
+To follow dev, do what Android phones do for their developer options: on the display, hold the gear, open **About**, and
+**tap the big MASS logo seven times**. From the third tap, the display counts down the taps left. Then it asks
+**Follow the dev branch?**, with a warning: tap **Follow dev** twice to go ahead, or **Cancel**. (If a PIN locks the
+settings, it is needed first, as for anything else in them.)
+
+MASS then switches with the same care as an update: dev has to start first, and the display has to come back on it, or
+MASS goes back by itself. From then on, **About** says *Following dev*:
+
+- **Check now** shows how many new changes there are on dev, by their titles, and the gear gets a dot.
+- **Update from dev** brings it up to date, and **Go back to before the update** undoes that.
+- It doesn't update itself overnight, and isn't offered the releases.
+- **Back to the releases** (tap it twice) takes it back to the latest release, and normal updates again.
+
 ## If something goes wrong
 
 - **The display doesn't come back on the new version** within a couple of minutes: MASS goes back to the version before
