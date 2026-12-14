@@ -35,22 +35,31 @@ async def main():
         async def shot(sel, name):
             await ph.locator(sel).scroll_into_view_if_needed(); await ph.wait_for_timeout(300)
             await ph.locator(sel).screenshot(path=str(OUT / f'phone-{name}.jpg'), type='jpeg', quality=86)
+        async def go(sel):   # a Set up › or ‹ back link: another page of the phone setup
+            await ph.click(sel); await ph.wait_for_timeout(600)
+        # the top of the page: the menu, as it first opens
+        nav = await ph.locator('#jump').bounding_box()
+        await ph.screenshot(path=str(OUT / 'phone-menu.jpg'), type='jpeg', quality=86, clip={'x': 0, 'y': 0, 'width': 390, 'height': nav['y'] + nav['height'] + 6})
+        await ph.add_style_tag(content='.jump{position:static !important}')   # (so it doesn't sit over the parts in their pictures)
         # Music Assistant: as after connecting (an everyday address in the box, for the picture)
         await ph.evaluate("document.getElementById('server').value = 'http://homeassistant.local:8095'")
         await shot('#ma', 'ma')
         # players: Living Room is this display's own
         await ph.wait_for_selector('#player-list input'); await ph.wait_for_timeout(500)
         await ph.locator('#player-list input[name=me][value=player1]').check(); await ph.click('#save-players'); await ph.wait_for_timeout(1500)
-        await shot('#players', 'players')
-        # Home Assistant
+        # Home Assistant set up, on its own pages: the connection
+        await go('#ha-link button')
         await ph.fill('#ha-server', 'http://127.0.0.1:8832'); await ph.fill('#ha-token', 'hatoken'); await ph.click('#save-ha'); await ph.wait_for_timeout(2500)
-        # volume: IR amp for the first player
+        await shot('#ha-intro', 'ha-intro')
+        # amp volume: IR amp for the first player
+        await go('#vol-link button')
         vp = ph.locator('#vol-list .vp[data-player=player1]'); await vp.locator('select[data-mode]').select_option('ir'); await ph.wait_for_timeout(300)
         await vp.locator('[data-f=up]').fill('script.amp_volume_up'); await vp.locator('[data-f=down]').fill('script.amp_volume_down'); await vp.locator('[data-f=mute]').fill('script.amp_mute')
         await ph.click('#save-volume'); await ph.wait_for_timeout(1500)
         await shot('#volume', 'volume')
-        await ph.fill('#ha-token', ''); await ph.evaluate("document.getElementById('ha-server').value = 'http://homeassistant.local:8123'"); await shot('#ha-box', 'ha')
-        # room
+        await go('[data-page=volume] .back')
+        # the room
+        await go('#room-link button')
         await ph.wait_for_selector('#room-on:not([hidden])'); await ph.fill('#room-title', 'Living Room'); await ph.wait_for_timeout(300)
         await ph.select_option('#room-area', 'living_room'); await ph.wait_for_timeout(300)
         for e in ['climate.living_room']: await ph.check(f'#room-climate input[value="{e}"]')
@@ -60,12 +69,25 @@ async def main():
         await ph.click('#save-room'); await ph.wait_for_timeout(1000)
         await ph.evaluate("document.querySelectorAll('#room .rl').forEach(l => l.scrollTop = 0)")
         await shot('#room', 'room')
+        await go('[data-page=room] .back')
+        # the Home Assistant set up page: amp volume and the Room page, a line each (and the connection, with an
+        # everyday address in the box and no token showing)
+        await ph.wait_for_timeout(500)
+        a, b2 = await ph.locator('#vol-link').bounding_box(), await ph.locator('#room-link').bounding_box()
+        await ph.evaluate(f"window.scrollTo(0, {a['y']} + window.scrollY - 20)"); await ph.wait_for_timeout(300)
+        a, b2 = await ph.locator('#vol-link').bounding_box(), await ph.locator('#room-link').bounding_box()
+        await ph.screenshot(path=str(OUT / 'phone-ha-parts.jpg'), type='jpeg', quality=86, clip={'x': 0, 'y': a['y'] - 8, 'width': 390, 'height': b2['y'] + b2['height'] - a['y'] + 16})
+        await ph.fill('#ha-token', ''); await ph.evaluate("document.getElementById('ha-server').value = 'http://homeassistant.local:8123'"); await shot('#ha-box', 'ha')
+        await go('[data-page=ha] .back')
+        # back on the main settings: the players (with the volume line), Home Assistant set up as one line, and the rest
+        await shot('#players', 'players')
         await shot('#display', 'display')
         await shot('#library', 'library')
         await shot('#updates', 'updates')
         await shot('#sys-part', 'updates-system')
         await ph.fill('#pin', '2468'); await ph.click('#save-pin'); await ph.wait_for_timeout(1500); await ph.fill('#pin', '')
         await shot('#lock', 'pin')
+        await shot('#ha-link', 'ha-link')
         # an expired link
         ex = await b.new_page(viewport={'width': 390, 'height': 500}, device_scale_factor=2)
         await ex.goto(B + '/setup?k=expired'); await ex.wait_for_timeout(1500)
