@@ -2,7 +2,8 @@
 
 # Podcasts: the newsstand
 
-<p align="center"><img src="../media/podcasts.gif" alt="Podcasts: the newsstand on MASS: a short animation" width="960"></p>
+<p align="center"><img src="../media/podcasts-real.gif" alt="Podcasts on a real display: the newsstand, and opening a show" width="960"></p>
+<p align="center"><em>On a real display: the newsstand, and opening a show. Full video: <a href="../media/podcasts-real.mp4">podcasts-real.mp4</a></em></p>
 
 Podcasts are magazines on a newsstand rack. Tap one and it opens to its episodes, newest first.
 
@@ -14,5 +15,7 @@ Podcasts are magazines on a newsstand rack. Tap one and it opens to its episodes
   back by itself when only browsed.
 
 ---
-*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+<p align="center"><img src="../media/podcasts.gif" alt="Podcasts: the newsstand on MASS: a short animation" width="960"></p>
+
+*The animation above is MASS's demo library (made-up albums, shows and stations). Full-size video:
 [podcasts.mp4](../media/podcasts.mp4) · still: [podcasts.jpg](../media/podcasts.jpg). They are made by `tools/record_docs.py`.*

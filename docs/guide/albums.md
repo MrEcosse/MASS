@@ -2,7 +2,8 @@
 
 # Albums: the CD shelf
 
-<p align="center"><img src="../media/albums.gif" alt="Albums: the CD shelf on MASS: a short animation" width="960"></p>
+<p align="center"><img src="../media/albums-real.gif" alt="Albums on a real display: browsing the shelf, opening an album and playing it" width="960"></p>
+<p align="center"><em>On a real display: browsing the shelf, opening an album and playing it. Full video: <a href="../media/albums-real.mp4">albums-real.mp4</a></em></p>
 
 Your albums stand on a shelf as CD spines, in alphabetical order by artist. Tap one and it swings out to show its cover and track list.
 
@@ -25,5 +26,7 @@ Your albums stand on a shelf as CD spines, in alphabetical order by artist. Tap 
 - **Shuffle** (Music Assistant's) shows the tracks in the order they will actually play.
 
 ---
-*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+<p align="center"><img src="../media/albums.gif" alt="Albums: the CD shelf on MASS: a short animation" width="960"></p>
+
+*The animation above is MASS's demo library (made-up albums, shows and stations). Full-size video:
 [albums.mp4](../media/albums.mp4) · still: [albums.jpg](../media/albums.jpg). They are made by `tools/record_docs.py`.*

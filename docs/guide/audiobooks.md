@@ -2,7 +2,8 @@
 
 # Audiobooks: the paperback shelf
 
-<p align="center"><img src="../media/audiobooks.gif" alt="Audiobooks: the paperback shelf on MASS: a short animation" width="960"></p>
+<p align="center"><img src="../media/audiobooks-real.gif" alt="Audiobooks on a real display: taking a book from the shelf and playing it" width="960"></p>
+<p align="center"><em>On a real display: taking a book from the shelf and playing it. Full video: <a href="../media/audiobooks-real.mp4">audiobooks-real.mp4</a></em></p>
 
 Audiobooks are paperbacks on a shelf. Tap one and it opens to its chapters, and carries on from where you left it.
 
@@ -12,5 +13,7 @@ Audiobooks are paperbacks on a shelf. Tap one and it opens to its chapters, and 
 - Everything else works as on the [CD shelf](albums.md).
 
 ---
-*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+<p align="center"><img src="../media/audiobooks.gif" alt="Audiobooks: the paperback shelf on MASS: a short animation" width="960"></p>
+
+*The animation above is MASS's demo library (made-up albums, shows and stations). Full-size video:
 [audiobooks.mp4](../media/audiobooks.mp4) · still: [audiobooks.jpg](../media/audiobooks.jpg). They are made by `tools/record_docs.py`.*

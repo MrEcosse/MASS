@@ -2,7 +2,8 @@
 
 # Playlists: the cassette deck
 
-<p align="center"><img src="../media/playlists.gif" alt="Playlists: the cassette deck on MASS: a short animation" width="960"></p>
+<p align="center"><img src="../media/playlists-real.gif" alt="Playlists on a real display: choosing a tape, which drops into the deck and plays" width="960"></p>
+<p align="center"><em>On a real display: choosing a tape, which drops into the deck and plays. Full video: <a href="../media/playlists-real.mp4">playlists-real.mp4</a></em></p>
 
 Playlists are cassettes in a rack beside a silver 80s tape deck. Tap one and it goes into the deck; the inlay card beside it lists the tracks.
 
@@ -34,5 +35,7 @@ Playlists are cassettes in a rack beside a silver 80s tape deck. Tap one and it 
 - **Hold a track** on the inlay card for *Play next* or *Add to end of queue*. **Eject** stops the tape and puts it back.
 
 ---
-*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+<p align="center"><img src="../media/playlists.gif" alt="Playlists: the cassette deck on MASS: a short animation" width="960"></p>
+
+*The animation above is MASS's demo library (made-up albums, shows and stations). Full-size video:
 [playlists.mp4](../media/playlists.mp4) · still: [playlists.jpg](../media/playlists.jpg). They are made by `tools/record_docs.py`.*
