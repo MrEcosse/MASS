@@ -91,9 +91,13 @@ Built (30 Oct 2026), in two parts:
   "This device", sections on/off, the browse time, and an optional PIN for the display's settings. The page
   (`setup/index.html`) is served by `serve.py` to the network, and its API only answers with the one-time code from the
   QR code (30 minutes from last use; a new code replaces the old one). It is never sent the token back.
-  Optional parts get a page of their own inside the same file: a section with `data-page="room"` shows only at
-  `#room`, and the main settings carry a one-line summary card with a **Set up** button instead. Everything stays in
-  the one document, so choices not saved yet survive going back and forth. WHARP will be the next such page.
+  A menu across the top jumps to each card. Everything to do with Home Assistant is optional, so it has pages of its
+  own inside the same file: the main settings end with a one-line *Home Assistant set up* summary card; `#ha` holds the
+  connection and a summary card each for `#volume` (IR amp volume) and `#room` (the Room page). A section shows only on
+  the page named by its `data-page` (none: the main settings), and `UP` says which page each goes back up to; a page
+  opened from its parent records that on its history entry, so the back link and the phone's Back agree. Everything
+  stays in the one document, so choices not saved yet survive going back and forth. WHARP will be another page under
+  `#ha`; a room using WHARP won't need IR amp volume, as WHARP handles the amp.
 - **On the display (hold the gear), by touch:** which of the allowed players to control (switches live), sections
   on/off, browse time, clearing radio keys, the QR code again, and About. Locked by the PIN when one is set.
 - **First start:** with no Music Assistant connection, the display shows the QR code full screen and carries on by

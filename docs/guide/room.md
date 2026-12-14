@@ -4,7 +4,7 @@
 
 <p align="center"><img src="../media/room.gif" alt="The Room page on MASS: a short animation" width="960"></p>
 
-With Home Assistant set up (on the phone page, under **Home Assistant**), the display can also be a wall plate for the
+With Home Assistant set up (on the phone page, under **Home Assistant set up**), the display can also be a wall plate for the
 room it is in: the heating, a few lights, a scene or two and the curtains, in brass, on a painted wall.
 
 **Keep it to the essentials.** The Room page is for the handful of things you reach for from where the display is: the
@@ -21,8 +21,8 @@ wall of small ones, so each part has a limit:
 
 Leave a part empty and it isn't shown; the rest share the wall, heating on the left, windows on the right.
 
-**Setting it up (on the phone only).** On the phone setup page, set up Home Assistant, then tap **Set up** beside
-**Room page**. It opens on a page of its own:
+**Setting it up (on the phone only).** On the phone setup page, tap **Set up** beside **Home Assistant set up**, connect
+Home Assistant, then tap **Set up** beside **Room page**:
 - **Room name** (say "Living Room"): shown on the skirting board, and left off the front of names, so "Living Room
   Lamps" says "Lamps".
 - **Area** narrows the lists to what Home Assistant has in one area (an entity's own area, or its device's). It starts on

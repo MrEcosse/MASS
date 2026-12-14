@@ -11,7 +11,8 @@ setup page show them when it is available.
   what that means for the display's token.
 - Forms for reporting a problem or suggesting an idea on GitHub.
 - The Party mode guide opens with footage of the jukebox on a real bar display.
-- The phone page: the Room page's settings have a page of their own, opened from a one-line summary in the main settings, so the main settings are much shorter. If Home Assistant refuses the token, the Room page now says so instead of "Checking Home Assistant…".
+- The phone page has a menu across the top to jump to each part. Everything to do with Home Assistant (the connection, IR amp volume and the Room page) is optional, so it has moved to its own **Home Assistant set up** pages; the main settings show one line about it, and the Players part says how volume is done. The jukebox tick box has a **Party mode** heading of its own.
+- If Home Assistant refuses the token, the phone page's Room page settings now say so instead of "Checking Home Assistant…".
 
 - A display following the `dev` branch (for testing) says so under *About*, shows what's new on `dev`, and updates from
   it with a tap (**Update from dev**, with **Go back**), rather than to the releases. Releases are now made from `dev`
