@@ -64,11 +64,10 @@
   .link .sum{margin:4px 0 0}
   .link button{flex:none}
   .offpage{display:none !important}
-  .jump{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 0;margin:-4px 0 0;background:var(--bg);scrollbar-width:none}
-  .jump::-webkit-scrollbar{display:none}
-  .jump a{flex:none;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+  .jump{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;margin:-4px 0 0;background:var(--bg)}
+  .jump a{flex:none;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
   .jump a.on{border-color:var(--acc);color:var(--acc)}
-  #main > section, #main h3[id]{scroll-margin-top:64px}
+  #main > section, #main h3[id]{scroll-margin-top:var(--jump-h,64px)}
   .link.off{opacity:.55}
   #party-h{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
 </style>
@@ -541,8 +540,12 @@
   function jump(id) { const el = $(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function markJump() {
     const nav = $('jump'); if (!nav || here()) return;
+    document.documentElement.style.setProperty('--jump-h', nav.offsetHeight + 8 + 'px');
     let cur = '';
-    for (const a of nav.querySelectorAll('[data-jump]')) { const el = $(a.dataset.jump); if (el && el.getBoundingClientRect().top < 90) cur = a.dataset.jump; }
+    for (const a of nav.querySelectorAll('[data-jump]')) { const el = $(a.dataset.jump); if (el && el.getBoundingClientRect().top < nav.offsetHeight + 26) cur = a.dataset.jump; }
+    // at the very bottom the last cards can't scroll up to the menu: mark the last one on screen
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4)
+      for (const a of nav.querySelectorAll('[data-jump]')) { const el = $(a.dataset.jump); if (el && el.getBoundingClientRect().top < innerHeight - 40) cur = a.dataset.jump; }
     for (const a of nav.querySelectorAll('[data-jump]')) a.classList.toggle('on', a.dataset.jump === cur);
   }
   window.addEventListener('scroll', () => requestAnimationFrame(markJump), { passive: true });

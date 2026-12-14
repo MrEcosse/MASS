@@ -165,7 +165,11 @@ async def main():
         check('  the Party mode heading', await vis('#party-h'))
         await ph.click('#jump [data-jump=updates]'); await ph.wait_for_timeout(900)
         check('  the menu jumps to a card and marks it', await ph.get_attribute('#jump [data-jump=updates]', 'class') == 'on'
-              and abs(await ph.evaluate("document.getElementById('updates').getBoundingClientRect().top") - 64) < 30)
+              and abs(await ph.evaluate("document.getElementById('updates').getBoundingClientRect().top") - await ph.evaluate("document.getElementById('jump').offsetHeight + 8")) < 30)
+        check('  every item of the menu is in view, with nothing to scroll',
+              await ph.evaluate("[...document.querySelectorAll('#jump a')].every(a => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"))
+        await ph.click('#jump [data-jump=ha-link]'); await ph.wait_for_timeout(900)
+        check('  at the bottom, the last part is the one marked', await ph.get_attribute('#jump [data-jump=ha-link]', 'class') == 'on')
         await ph.click('#ha-link button'); await ph.wait_for_timeout(400)
         check('  Set up opens Home Assistant set up: the intro, the connection, and a line each for amp volume and the Room page',
               await vis('#ha-intro') and await vis('#ha-box') and await vis('#vol-link') and await vis('#room-link') and not await vis('#ma')
