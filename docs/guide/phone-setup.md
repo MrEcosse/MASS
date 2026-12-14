@@ -29,6 +29,8 @@ it only works on your own network. If it has run out, the page says so: show the
 
 <p align="center"><img src="../media/phone-expired.jpg" alt="The phone page when the link has run out: Scan the code again" width="360"></p>
 
+<p align="center"><img src="../media/phone-menu.jpg" alt="The top of the phone page: the MASS logo, Setup, and the menu: Music Assistant, Players, Display, Party, Library, Updates, PIN, Home Assistant" width="360"></p>
+
 **Finding your way.** A menu across the top of the page jumps to each part: *Music Assistant*, *Players*, *Display*,
 *Party*, *Library*, *Updates*, *PIN* and *Home Assistant*, on two rows on a phone. It stays in view as you scroll. Everything to do with Home
 Assistant is optional, so it has pages of its own: tap **Set up** beside **Home Assistant set up** at the bottom. On
@@ -65,7 +67,7 @@ How the display reaches your Music Assistant.
 
 ## Players
 
-<p align="center"><img src="../media/phone-players.jpg" alt="The Players part: Garden, Kitchen and Living Room ticked, Living Room is This device" width="360"></p>
+<p align="center"><img src="../media/phone-players.jpg" alt="The Players part: Garden, Kitchen and Living Room ticked, Living Room is This device, and how volume is done" width="360"></p>
 
 Which of Music Assistant's players (speakers) this display may control.
 
@@ -83,7 +85,7 @@ Under the list, a line says how **volume** is done: through Music Assistant, unl
 
 ## Display
 
-<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, screen sleep, the jukebox" width="360"></p>
+<p align="center"><img src="../media/phone-display.jpg" alt="The Display part: sections, browse time, screen sleep, and Party mode with the jukebox" width="360"></p>
 
 - **Sections:** untick a section to hide its tab, say Audiobooks if you have none. (A section with nothing in it is
   hidden by itself anyway.)
@@ -154,13 +156,18 @@ With a PIN set, holding the gear on the display asks for it first:
 This set up is **optional**. You only need it for a [Room page](room.md) (heating, lights, scenes and blinds on the
 display) or to control an **IR amp's** volume. Without it, MASS never talks to Home Assistant.
 
+<p align="center"><img src="../media/phone-ha-link.jpg" alt="Home Assistant set up on the main settings: Connected · IR amp for Living Room · Room page: Living Room, and Set up" width="360"></p>
+
 On the main settings it is one line, at the bottom, saying what is set up, such as *Connected · IR amp for Living Room ·
-Room page: Living Room*. Tap **Set up** beside it. Its page has the connection, then a line each for amp volume and the
-Room page, each with a **Set up** of its own.
+Room page: Living Room*. Tap **Set up** beside it. Its page starts by saying it is optional, then has the connection,
+then a line each for amp volume and the Room page, each with a **Set up** of its own:
+
+<p align="center"><img src="../media/phone-ha-intro.jpg" alt="The Home Assistant set up page: this set up is optional" width="360"><br>
+<img src="../media/phone-ha-parts.jpg" alt="Further down: Amp volume (Living Room: IR amp) and Room page (Living Room: heating, 2 lights or switches, 1 scene, 1 curtain or blind), each with Set up" width="360"></p>
 
 ### Connection
 
-<p align="center"><img src="../media/phone-ha.jpg" alt="The Home Assistant part: address, token, Save and check, Remove token" width="360"></p>
+<p align="center"><img src="../media/phone-ha.jpg" alt="Connection: address, token, Save and check, Remove token" width="360"></p>
 
 The address and token. The other two parts need it.
 
@@ -177,7 +184,7 @@ The address and token. The other two parts need it.
 
 ### Amp volume
 
-<p align="center"><img src="../media/phone-volume.jpg" alt="The Volume part: Living Room set to IR amp with its three scripts" width="360"></p>
+<p align="center"><img src="../media/phone-volume.jpg" alt="The Amp volume page: Living Room set to IR amp with its three scripts" width="360"></p>
 
 How each player's volume and mute are done. There is a line for each ticked player. The Home Assistant set up page shows
 one line about it, such as *Living Room: IR amp. Other players through Music Assistant*; tap **Set up** beside it.
@@ -199,7 +206,7 @@ one line about it, such as *Living Room: IR amp. Other players through Music Ass
 
 ### Room page
 
-<p align="center"><img src="../media/phone-room.jpg" alt="The Room page part: Living Room, with the heating, two lights, a scene and the bay curtains ticked" width="360"></p>
+<p align="center"><img src="../media/phone-room.jpg" alt="The Room page settings: Living Room, with the heating, two lights, a scene and the bay curtains ticked" width="360"></p>
 
 What goes on the [Room page](room.md): the heating, lights and switches, scenes and scripts, and curtains and blinds of
 the room the display is in. Leave everything unticked and there is no Room page.
