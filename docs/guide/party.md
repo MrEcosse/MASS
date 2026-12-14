@@ -34,7 +34,7 @@ or an external address, the link only works on your own network, and the coin pl
 Assistant's rule, not MASS's.
 
 ## Turning it off for this display
-Untick **Show the jukebox during a party** on the phone setup page (Display). This is also the way out if Music Assistant
+Untick **Show the jukebox during a party** on the phone setup page (Display, under Party mode). This is also the way out if Music Assistant
 can't be reached to switch guest access off.
 
 `?demo&party` shows a pretend party with the demo library.

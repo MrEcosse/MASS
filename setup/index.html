@@ -63,8 +63,14 @@
   .link h2{margin:0}
   .link .sum{margin:4px 0 0}
   .link button{flex:none}
-  #main[data-page] > :not([data-page]){display:none}
-  #main:not([data-page]) > [data-page]{display:none}
+  .offpage{display:none !important}
+  .jump{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 0;margin:-4px 0 0;background:var(--bg);scrollbar-width:none}
+  .jump::-webkit-scrollbar{display:none}
+  .jump a{flex:none;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+  .jump a.on{border-color:var(--acc);color:var(--acc)}
+  #main > section, #main h3[id]{scroll-margin-top:64px}
+  .link.off{opacity:.55}
+  #party-h{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
 </style>
 </head>
 <body>
@@ -72,6 +78,9 @@
 <main id="main"><section><p>Loading…</p></section></main>
 <footer>MASS is digital produce from Beyond the Veg.<br>Free software under the <a href="https://github.com/MrEcosse/MASS/blob/main/LICENSE" target="_blank" rel="noopener">GNU AGPL 3.0</a>: <a href="https://github.com/MrEcosse/MASS" target="_blank" rel="noopener">the source code</a>.</footer>
 <template id="t-main">
+  <nav class="jump" id="jump" aria-label="Settings">
+    <a href="#ma" data-jump="ma">Music Assistant</a><a href="#players" data-jump="players">Players</a><a href="#display" data-jump="display">Display</a><a href="#party-h" data-jump="party-h">Party</a><a href="#library" data-jump="library">Library</a><a href="#updates" data-jump="updates">Updates</a><a href="#lock" data-jump="lock">PIN</a><a href="#ha-link" data-jump="ha-link">Home Assistant</a>
+  </nav>
   <section id="ma">
     <h2>Music Assistant</h2>
     <label for="server">Address</label>
@@ -94,37 +103,96 @@
       (it is then listed first, under that name).</p>
     <p class="hint" id="player-hint"></p>
     <div id="player-list"></div>
+    <p class="hint" id="vol-line"></p>
     <div class="row"><button id="save-players">Save players</button><span class="saved" id="saved-players">Saved</span></div>
   </section>
-  <section id="volume">
-    <h2>Volume</h2>
+  <section id="display">
+    <h2>Display</h2>
+    <div id="sections"></div>
+    <label for="browse">A browsed item goes back after</label>
+    <select id="browse"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+    <label for="sleep">The screen sleeps after</label>
+    <select id="sleep"><option value="0">Never</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select>
+    <p class="hint">Without a touch for that long, the screen goes black. A touch wakes it (that touch only wakes it). It never sleeps during a party.</p>
+    <label class="chk"><input type="checkbox" id="sleep-playing"><span>Stay awake while music is playing (and wake when music starts)</span></label>
+    <label for="sleep-mode">While it sleeps</label>
+    <select id="sleep-mode">
+      <option value="dim">Black, backlight turned down</option>
+      <option value="black">Black</option>
+      <option value="off">Switched off</option>
+    </select>
+    <p class="hint">Turning the backlight down needs <code>ddcutil</code> on the Pi (<code>pi/install.sh</code> puts it there); without it, or on a screen that doesn't allow it, it is just black. <b>Switched off</b> saves the most power, but some screens switch their touch off with it, and then only a key or a mouse click wakes them: try it before relying on it.</p>
+    <h3 id="party-h">Party mode</h3>
+    <label class="chk"><input type="checkbox" id="party"><span>Show the jukebox during a party (Music Assistant's Party plugin, while guest access is on). While it shows, the display can't be used for anything else: switch guest access off in Music Assistant to end the party, or untick this.</span></label>
+    <div class="row"><button id="save-display">Save</button><span class="saved" id="saved-display">Saved</span></div>
+  </section>
+  <section id="library">
+    <h2>New in your library</h2>
+    <p class="hint">The display finds new albums, playlists, shows, books and stations by itself, whenever Music Assistant finishes a sync and once an hour. Added something just now? Ask it to look straight away.</p>
+    <div class="row"><button id="scan">Scan for new items now</button><span class="saved" id="saved-scan">Asked</span></div>
+  </section>
+  <section id="updates">
+    <h2>Updates</h2>
+    <label class="chk"><input type="checkbox" id="up-check"><span>Check for updates once a day</span></label>
+    <p class="hint">MASS asks GitHub for its latest release (and on a Pi set up by MASS's installer, Raspberry Pi OS's servers and PyPI, for the system and the player). Nothing about you or your music is sent. A newer MASS, or a restart that's needed, shows as a dot on the display's gear. Nothing changes until you tap Update, or turn on updating by itself.</p>
+    <h3>MASS</h3>
+    <div id="up-status"></div>
+    <div class="row"><button id="up-now" hidden>Update</button><button id="up-back" hidden>Go back</button><button id="up-ask">Check now</button><span class="saved" id="saved-up">Done</span></div>
+    <label class="chk"><input type="checkbox" data-auto="mass"><span>Update MASS by itself, overnight</span></label>
+    <div id="sys-part"></div>
+  </section>
+  <section id="lock">
+    <h2>PIN for the settings</h2>
+    <p class="hint" style="margin-top:0" id="pin-state"></p>
+    <label for="pin">New PIN (4 to 8 digits)</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8">
+    <div class="row"><button id="save-pin">Set PIN</button><button class="plain" id="clear-pin">Remove PIN</button><span class="saved" id="saved-pin">Saved</span></div>
+    <p class="hint">Forgotten it? Run <code>python3 serve.py --reset-pin</code> on the display.</p>
+  </section>
+  <section id="ha-link" class="link">
+    <div><h2>Home Assistant set up</h2><p class="hint sum" id="ha-sum">Optional.</p></div>
+    <button class="plain" data-go="ha" aria-label="Home Assistant set up">Set up ›</button>
+  </section>
+  <div data-page="ha"><a class="back" href="#" data-go="">‹ All settings</a></div>
+  <section id="ha-intro" data-page="ha">
+    <h2>Home Assistant set up</h2>
+    <p class="hint" style="margin-top:0">This set up is optional. You only need it for a Room page (heating, lights, scenes and blinds on the
+      display) or to control an IR amp's volume. Without it, MASS never talks to Home Assistant.</p>
+  </section>
+  <section id="ha-box" data-page="ha">
+    <h2>Connection</h2>
+    <p class="hint warn">MASS's server on the display keeps this token and uses it only to run the volume scripts you choose for an
+      IR amp and the heating, lights, scenes and blinds you choose for the Room page (nothing else). But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
+      Home Assistant user for the display (not an administrator), create the token as that user, and revoke it there if you stop using
+      this. The token never goes to the display's browser or back to this phone.</p>
+    <label for="ha-server">Address</label>
+    <input id="ha-server" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://homeassistant.local:8123">
+    <label for="ha-token">Long-lived access token</label>
+    <input id="ha-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a long-lived token">
+    <p class="hint">In Home Assistant, signed in as that user: your profile, Security, Long-lived access tokens, Create token.</p>
+    <div class="row"><button id="save-ha">Save and check</button><button class="plain" id="clear-ha">Remove token</button><span class="saved" id="saved-ha">Saved</span></div>
+    <div class="status" id="ha-status">…</div>
+  </section>
+  <section id="vol-link" class="link" data-page="ha">
+    <div><h2>Amp volume</h2><p class="hint sum" id="vol-sum">Every player through Music Assistant.</p></div>
+    <button class="plain" data-go="volume" aria-label="Set up amp volume">Set up ›</button>
+  </section>
+  <section id="room-link" class="link" data-page="ha">
+    <div><h2>Room page</h2><p class="hint sum" id="room-sum">Optional: heating, lights, scenes and blinds from Home Assistant.</p></div>
+    <button class="plain" id="open-room" data-go="room" aria-label="Set up the Room page">Set up ›</button>
+  </section>
+  <div data-page="volume"><a class="back" href="#" data-go="ha">‹ Home Assistant set up</a></div>
+  <section id="volume" data-page="volume">
+    <h2>Amp volume</h2>
     <p class="hint" style="margin-top:0">Music Assistant does each player's volume and mute, including an amp you have linked to the player in
       Music Assistant (its Home Assistant plugin can link an amp's volume, mute and power). For an amp that only answers to infrared,
       MASS can press your Home Assistant scripts instead: choose "IR amp" for its player.</p>
+    <div class="status" id="vol-off" hidden>Connect Home Assistant first: <a href="#" data-go="ha">Home Assistant set up</a>, under Connection.</div>
     <div id="vol-list"></div>
     <datalist id="ha-ents"></datalist>
     <div class="row"><button id="save-volume">Save volume</button><span class="saved" id="saved-volume">Saved</span></div>
   </section>
-    <section id="ha-box" hidden>
-      <h2>Home Assistant</h2>
-      <p class="hint" style="margin-top:0">For IR amps (above) and the Room page.</p>
-      <p class="hint warn">MASS's server on the display keeps this token and uses it only to run the volume up, volume down and mute
-        scripts you choose for each player, and the heating, lights, scenes and blinds you choose for the Room page (nothing else). But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
-        Home Assistant user for the display (not an administrator), create the token as that user, and revoke it there if you stop using
-        this. The token never goes to the display's browser or back to this phone.</p>
-      <label for="ha-server">Address</label>
-      <input id="ha-server" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://homeassistant.local:8123">
-      <label for="ha-token">Long-lived access token</label>
-      <input id="ha-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a long-lived token">
-      <p class="hint">In Home Assistant, signed in as that user: your profile, Security, Long-lived access tokens, Create token.</p>
-      <div class="row"><button id="save-ha">Save and check</button><button class="plain" id="clear-ha">Remove token</button><span class="saved" id="saved-ha">Saved</span></div>
-      <div class="status" id="ha-status">…</div>
-    </section>
-  <section id="room-link" class="link">
-    <div><h2>Room page</h2><p class="hint sum" id="room-sum">Optional: heating, lights, scenes and blinds from Home Assistant.</p></div>
-    <button class="plain" id="open-room" data-go="room">Set up ›</button>
-  </section>
-  <div data-page="room"><a class="back" href="#" data-go="">‹ All settings</a></div>
+  <div data-page="room"><a class="back" href="#" data-go="ha">‹ Home Assistant set up</a></div>
   <section id="room" data-page="room">
     <h2>Room page</h2>
     <p class="hint" style="margin-top:0">An optional page for the room the display is in: heating, lights and switches, scenes and scripts, and
@@ -152,48 +220,6 @@
       <div class="row"><button id="save-room">Save room</button><span class="saved" id="saved-room">Saved</span></div>
     </div>
   </section>
-  <section id="display">
-    <h2>Display</h2>
-    <div id="sections"></div>
-    <label for="browse">A browsed item goes back after</label>
-    <select id="browse"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
-    <label for="sleep">The screen sleeps after</label>
-    <select id="sleep"><option value="0">Never</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select>
-    <p class="hint">Without a touch for that long, the screen goes black. A touch wakes it (that touch only wakes it). It never sleeps during a party.</p>
-    <label class="chk"><input type="checkbox" id="sleep-playing"><span>Stay awake while music is playing (and wake when music starts)</span></label>
-    <label for="sleep-mode">While it sleeps</label>
-    <select id="sleep-mode">
-      <option value="dim">Black, backlight turned down</option>
-      <option value="black">Black</option>
-      <option value="off">Switched off</option>
-    </select>
-    <p class="hint">Turning the backlight down needs <code>ddcutil</code> on the Pi (<code>pi/install.sh</code> puts it there); without it, or on a screen that doesn't allow it, it is just black. <b>Switched off</b> saves the most power, but some screens switch their touch off with it, and then only a key or a mouse click wakes them: try it before relying on it.</p>
-    <label class="chk"><input type="checkbox" id="party"><span>Show the jukebox during a party (Music Assistant's Party plugin, while guest access is on). While it shows, the display can't be used for anything else: switch guest access off in Music Assistant to end the party, or untick this.</span></label>
-    <div class="row"><button id="save-display">Save</button><span class="saved" id="saved-display">Saved</span></div>
-  </section>
-  <section id="library">
-    <h2>New in your library</h2>
-    <p class="hint">The display finds new albums, playlists, shows, books and stations by itself, whenever Music Assistant finishes a sync and once an hour. Added something just now? Ask it to look straight away.</p>
-    <div class="row"><button id="scan">Scan for new items now</button><span class="saved" id="saved-scan">Asked</span></div>
-  </section>
-  <section id="updates">
-    <h2>Updates</h2>
-    <label class="chk"><input type="checkbox" id="up-check"><span>Check for updates once a day</span></label>
-    <p class="hint">MASS asks GitHub for its latest release (and on a Pi set up by MASS's installer, Raspberry Pi OS's servers and PyPI, for the system and the player). Nothing about you or your music is sent. A newer MASS, or a restart that's needed, shows as a dot on the display's gear. Nothing changes until you tap Update, or turn on updating by itself.</p>
-    <h3>MASS</h3>
-    <div id="up-status"></div>
-    <div class="row"><button id="up-now" hidden>Update</button><button id="up-back" hidden>Go back</button><button id="up-ask">Check now</button><span class="saved" id="saved-up">Done</span></div>
-    <label class="chk"><input type="checkbox" data-auto="mass"><span>Update MASS by itself, overnight</span></label>
-    <div id="sys-part"></div>
-  </section>
-  <section id="lock">
-    <h2>PIN for the settings</h2>
-    <p class="hint" style="margin-top:0" id="pin-state"></p>
-    <label for="pin">New PIN (4 to 8 digits)</label>
-    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8">
-    <div class="row"><button id="save-pin">Set PIN</button><button class="plain" id="clear-pin">Remove PIN</button><span class="saved" id="saved-pin">Saved</span></div>
-    <p class="hint">Forgotten it? Run <code>python3 serve.py --reset-pin</code> on the display.</p>
-  </section>
 </template>
 <script>
 (() => {
@@ -201,7 +227,7 @@
   const code = new URLSearchParams(location.search).get('k') || '';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', haErr = '', entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [];
+  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', haErr = '', haOk = false, entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [];
 
   async function api(body) {
     const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
@@ -390,7 +416,10 @@
         else roomPick[part] = list.filter(x => x !== c.value);
         renderRoom(true);   // a ticked one gets its name box
       });
-      $('main').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); go(a.dataset.go); } });
+      $('main').addEventListener('click', e => {
+        const a = e.target.closest('[data-go]'), j = e.target.closest('[data-jump]');
+        if (a) { e.preventDefault(); go(a.dataset.go); } else if (j) { e.preventDefault(); jump(j.dataset.jump); }
+      });
       showPage();
       $('save-room').onclick = () => save('room', { room: { title: $('room-title').value.trim(), area: $('room-area').value, names: roomNames, inverted: roomInv.filter(x => roomPick.covers.includes(x)), ...roomPick } }).then(() => { roomSig = ''; });
       $('save-volume').onclick = () => {
@@ -405,7 +434,7 @@
         save('volume', { volume });
       };
     }
-    roomSummary();
+    roomSummary(); haSummary();
     $('token').placeholder = state.ma.tokenSet ? 'Saved (paste a new one to change it)' : 'Paste a long-lived token';
     renderVolume();
     renderRoom();
@@ -465,52 +494,91 @@
     // check Home Assistant once it is set up (and again after it changes), and fill the script lists
     const haSig = state.ha.server + state.ha.tokenSet;
     if (state.ha.tokenSet && haChecked !== haSig) {
-      haChecked = haSig; haErr = ''; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
+      haChecked = haSig; haErr = ''; haOk = false; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
       fetch('/api/setup/ha?room=1&k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
         const el = $('ha-status');
         if (j.ok) {
           entities = j.entities || [];
           $('ha-ents').innerHTML = entities.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
           roomEnts = j.room || null; roomSig = ''; renderRoom();
+          haOk = true; haSummary();
           el.className = 'status good'; el.textContent = `Connected · ${entities.length} scripts and buttons`;
-        } else { el.className = 'status bad'; el.textContent = haErr = j.error || 'Home Assistant did not answer'; renderRoom(); }
-      }).catch(() => { $('ha-status').className = 'status bad'; $('ha-status').textContent = haErr = 'Could not check Home Assistant'; renderRoom(); });
-    } else if (!state.ha.tokenSet) { haChecked = ''; $('ha-status').className = 'status'; $('ha-status').textContent = 'Not set up yet: enter the address and token.'; }
+        } else { el.className = 'status bad'; el.textContent = haErr = j.error || 'Home Assistant did not answer'; renderRoom(); haSummary(); }
+      }).catch(() => { $('ha-status').className = 'status bad'; $('ha-status').textContent = haErr = 'Could not check Home Assistant'; renderRoom(); haSummary(); });
+    } else if (!state.ha.tokenSet) { haChecked = ''; haOk = false; haErr = ''; $('ha-status').className = 'status'; $('ha-status').textContent = 'Not set up yet: enter the address and token.'; }
   }
-  // the IR fields and the Home Assistant box show only when a player is set to IR
+  // the IR fields show only for a player set to IR
   function showVolume() {
     let any = false;
     for (const row of document.querySelectorAll('.vp')) {
       const ir = row.querySelector('[data-mode]').value === 'ir'; any ||= ir;
       row.querySelector('.ir').hidden = !ir;
     }
-    $('ha-box').hidden = false;
+    $('vol-off').hidden = !!state.ha.tokenSet;
   }
 
-  // Pages: the main settings, and a page of its own for each optional part (#room). They are all in the page at once,
-  // so choices not saved yet survive going back and forth. The phone's Back button goes back to the main settings.
-  let fromMain = false;   // opened from the main settings: going back is the phone's Back, not another step
+  // Pages: the main settings (no #), Home Assistant set up (#ha), and its pages (#volume, #room). They are all in the
+  // page at once, so choices not saved yet survive going back and forth. "‹ …" goes up a level: the phone's Back when
+  // that is where it came from, so Back and the link never disagree.
+  const UP = { ha: '', volume: 'ha', room: 'ha' };
+  const here = () => { const h = location.hash.slice(1); return h in UP ? h : ''; };
   function showPage() {
-    const page = location.hash.slice(1), main = $('main');
+    const main = $('main');
     if (!main || !built) return;
-    if (page && main.querySelector(`[data-page="${CSS.escape(page)}"]`)) main.dataset.page = page;
-    else { delete main.dataset.page; fromMain = false; }
-    window.scrollTo(0, 0);
+    const page = here();
+    for (const el of main.children) el.classList.toggle('offpage', (el.dataset.page || '') !== page);
+    window.scrollTo(0, 0); markJump();
   }
   function go(page) {
-    if (page) { fromMain = !$('main').dataset.page; location.hash = page; return; }
-    if (fromMain) return history.back();
-    history.replaceState(null, '', location.pathname + location.search); showPage();
+    const from = here();
+    if (UP[from] === page) {   // up a level
+      if ((history.state || {}).from === page) return history.back();   // this entry was opened from there
+      history.replaceState(null, '', location.pathname + location.search + (page ? '#' + page : '')); return showPage();
+    }
+    location.hash = page; history.replaceState({ from }, '');
   }
+  // the menu at the top of the main settings: jump to a card, and show which one is on screen
+  function jump(id) { const el = $(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function markJump() {
+    const nav = $('jump'); if (!nav || here()) return;
+    let cur = '';
+    for (const a of nav.querySelectorAll('[data-jump]')) { const el = $(a.dataset.jump); if (el && el.getBoundingClientRect().top < 90) cur = a.dataset.jump; }
+    for (const a of nav.querySelectorAll('[data-jump]')) a.classList.toggle('on', a.dataset.jump === cur);
+  }
+  window.addEventListener('scroll', () => requestAnimationFrame(markJump), { passive: true });
   window.addEventListener('hashchange', showPage);
-  // the main settings' line about the Room page: what is on it, or that it is off
+  // the lines that say what is set up: Home Assistant on the main settings, amp volume on its card, and the
+  // volume line under the players
+  function irPlayers() {
+    const names = Object.fromEntries(((state.report || {}).players || []).map(p => [p.id, p.name]));
+    return Object.entries(state.volume || {}).filter(([, a]) => a && a.mode === 'ir').map(([id]) => names[id] || id);
+  }
+  const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  function haSummary() {
+    const ir = irPlayers(), rm = state.room || {}, n = ['climate', 'switches', 'scenes', 'covers'].reduce((t, k) => t + (rm[k] || []).length, 0);
+    const link = '<a href="#" data-go="ha">Home Assistant set up</a>';
+    $('vol-line').innerHTML = ir.length
+      ? `Volume and mute go through Music Assistant, except for ${esc(and(ir))}: ${ir.length === 1 ? 'its IR amp' : 'their IR amps'}, through ${link}.`
+      : `Volume and mute go through Music Assistant, including an amp linked to a player there. For an amp that only answers to infrared, see ${link}.`;
+    $('vol-sum').textContent = ir.length ? `${and(ir)}: IR amp${ir.length === 1 ? '' : 's'}. Other players through Music Assistant.` : 'Every player through Music Assistant.';
+    const bits = [];
+    if (!state.ha.tokenSet) bits.push('Optional, not set up. Only for a Room page or an IR amp.');
+    else {
+      bits.push(haErr ? 'Not connected: ' + haErr : haOk ? 'Connected' : 'Checking…');
+      if (ir.length) bits.push(`IR amp for ${and(ir)}`);
+      if (n) bits.push('Room page' + (rm.title ? ': ' + rm.title : ''));
+    }
+    $('ha-sum').textContent = bits.join(' · ');
+    for (const id of ['vol-link', 'room-link']) $(id).classList.toggle('off', !state.ha.tokenSet);
+  }
+  // the Room page's card: what is on it, or that it is off
   function roomSummary() {
     const rm = state.room || {}, n = k => (rm[k] || []).length, el = $('room-sum');
     if (!el) return;
     const bits = [n('climate') && 'heating', n('switches') && `${n('switches')} ${n('switches') === 1 ? 'light or switch' : 'lights or switches'}`,
       n('scenes') && `${n('scenes')} scene${n('scenes') === 1 ? '' : 's'}`, n('covers') && `${n('covers')} ${n('covers') === 1 ? 'curtain or blind' : 'curtains or blinds'}`].filter(Boolean);
     el.textContent = bits.length ? `${rm.title ? rm.title + ': ' : 'On: '}${bits.join(', ')}.`
-      : 'Off. Optional: heating, lights, scenes and blinds from Home Assistant.';
+      : 'Off. Heating, lights, scenes and blinds on the display.';
   }
 
   // the Room card: what Home Assistant has, by part; ticked ones first, in the order they were ticked
@@ -519,7 +587,7 @@
   function renderRoom(filtering) {
     const ok = !!(state.ha.tokenSet && roomEnts);
     $('room-off').hidden = ok; $('room-on').hidden = !ok;
-    const there = 'in <a href="#" data-go="">All settings</a>, under Home Assistant';
+    const there = 'in <a href="#" data-go="ha">Home Assistant set up</a>, under Connection';
     if (!ok) { $('room-off').innerHTML = !state.ha.tokenSet ? `Set up Home Assistant first: ${there}.`
       : haErr ? `${esc(haErr)}. Check the address and token ${there}.` : 'Checking Home Assistant…'; return; }
     const sig = JSON.stringify(state.room) + JSON.stringify(roomEnts);

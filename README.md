@@ -145,8 +145,8 @@ Home Assistant entities, in the player's settings in Music Assistant. MASS's con
 everything else that uses Music Assistant.
 
 **An amp that only answers to infrared** (volume up, volume down and a mute toggle, usually as Home Assistant scripts):
-MASS can press those itself. On the phone setup page, under **Volume**, choose **IR amp** for the player, add a Home
-Assistant address and token, and choose the up, down and mute scripts (or buttons). Then:
+MASS can press those itself. On the phone setup page, open **Home Assistant set up**, add a Home Assistant address and
+token, then under **Amp volume** choose **IR amp** for the player and the up, down and mute scripts (or buttons). Then:
 - the CD shelf shows **−** and **+** (press and hold to keep going, quicker the longer you hold) and a mute toggle;
 - the deck's Level slider becomes a lever that springs back to the middle: push it left or right, further for quicker;
 - the radio's knob turns endlessly, a step for every notch (15°); a tap is mute; the dial flickers with each step.
