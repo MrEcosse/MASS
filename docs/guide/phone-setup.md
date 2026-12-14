@@ -30,7 +30,7 @@ it only works on your own network. If it has run out, the page says so: show the
 <p align="center"><img src="../media/phone-expired.jpg" alt="The phone page when the link has run out: Scan the code again" width="360"></p>
 
 **Finding your way.** A menu across the top of the page jumps to each part: *Music Assistant*, *Players*, *Display*,
-*Party*, *Library*, *Updates*, *PIN* and *Home Assistant*. It stays in view as you scroll. Everything to do with Home
+*Party*, *Library*, *Updates*, *PIN* and *Home Assistant*, on two rows on a phone. It stays in view as you scroll. Everything to do with Home
 Assistant is optional, so it has pages of its own: tap **Set up** beside **Home Assistant set up** at the bottom. On
 those pages, the link at the top (or the phone's Back) goes back up a level.
 
