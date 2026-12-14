@@ -132,6 +132,37 @@ async def main():
         await pg.click('[data-tab=about]'); await pg.wait_for_timeout(300)
         about = await pg.text_content('.st-about')
         check('About says where the settings are kept', 'On this Pi' in about and MA in about, about[:120])
+
+        # the developer option: seven taps on the big logo, then a warning before following dev. (The update status is
+        # pretended, so the test doesn't depend on which branch this copy of MASS is on, and nothing is switched.)
+        fake = {'version': '1.0.0', 'check': False, 'checked': 0, 'error': None, 'available': False, 'latest': None, 'busy': None,
+                'canUpdate': True, 'branch': None, 'pull': None, 'back': None, 'last': None, 'auto': {}, 'system': None}
+        sent = []
+        async def upd(route):
+            if route.request.method == 'POST': sent.append(json.loads(route.request.post_data)); return await route.fulfill(json={**fake, 'busy': 'restarting', 'ok': True})
+            await route.fulfill(json=fake)
+        await pg.route('**/api/update', upd)
+        await pg.click('[data-tab=player]'); await pg.wait_for_timeout(200); await pg.click('[data-tab=about]'); await pg.wait_for_timeout(500)
+        for i in range(3): await pg.click('.st-aboutbox .st-biglogo'); await pg.wait_for_timeout(120)
+        check('developer option: from the third tap on the logo, the taps still to go', '4 more taps' in await pg.text_content('#toast'), await pg.text_content('#toast'))
+        for i in range(4): await pg.click('.st-aboutbox .st-biglogo'); await pg.wait_for_timeout(120)
+        box = await pg.text_content('.st-upd')
+        check('  the seventh asks about following dev, with the warning', 'Follow the dev branch?' in box and 'Experimental' in box and 'may break' in box, box[:200])
+        await pg.click('[data-up=cancel]'); await pg.wait_for_timeout(300)
+        check('  Cancel: back to the updates, nothing sent', 'Follow the dev branch?' not in await pg.text_content('.st-upd') and not sent)
+        for i in range(7): await pg.click('.st-aboutbox .st-biglogo'); await pg.wait_for_timeout(120)
+        await pg.click('[data-up=follow][data-branch=dev]'); await pg.wait_for_timeout(200)
+        check('  Follow dev needs a second tap', not sent and 'Tap again' in await pg.text_content('[data-up=follow][data-branch=dev]'))
+        await pg.click('[data-up=follow][data-branch=dev]'); await pg.wait_for_timeout(500)
+        check('  and then asks MASS\'s server to follow dev', sent == [{'action': 'follow', 'branch': 'dev'}], sent)
+        fake.update(branch='dev', canUpdate=False, pull={'behind': 0, 'ahead': 0, 'changes': [], 'dirty': False}); sent.clear()
+        await pg.click('[data-tab=player]'); await pg.wait_for_timeout(200); await pg.click('[data-tab=about]'); await pg.wait_for_timeout(500)
+        check('following dev: says so, with Back to the releases', 'Following dev' in await pg.text_content('.st-upd') and await pg.locator('[data-up=follow][data-branch=main]').count() == 1)
+        for i in range(7): await pg.click('.st-aboutbox .st-biglogo'); await pg.wait_for_timeout(120)
+        check('  the logo taps say it already follows dev', 'already follows dev' in await pg.text_content('#toast'))
+        await pg.click('[data-up=follow][data-branch=main]'); await pg.click('[data-up=follow][data-branch=main]'); await pg.wait_for_timeout(500)
+        check('  Back to the releases (two taps) asks for main', sent == [{'action': 'follow', 'branch': 'main'}], sent)
+        await pg.unroute('**/api/update')
         print('console problems:', errs)
         print('ALL OK' if ok else 'SOME FAILED')
         await b.close()

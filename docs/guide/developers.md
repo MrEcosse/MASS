@@ -105,14 +105,17 @@ itself the old version. Three things catch it:
   release's number, it stays where it is and says why, rather than updating and then going back by itself.
 - If one slips out anyway, release the next number with it set, rather than moving the tag.
 
-**A test display on `dev`:** `cd ~/mass && git fetch origin && git switch dev && systemctl --user restart mass`. From
-then on, *About* (and the phone page's *Updates*) says *Following dev*, and **Check now** shows how many new changes
+**A test display on `dev`:** on the display, *About*, tap the big logo seven times and choose **Follow dev** (see
+[Updating MASS](updates.md#trying-the-latest-work-dev)); or by hand, `cd ~/mass && git fetch origin && git switch dev &&
+systemctl --user restart mass`. Either way, from then on, *About* (and the phone page's *Updates*) says *Following dev*, and **Check now** shows how many new changes
 there are on `dev`, by their titles, with a dot on the gear. **Update from dev** brings it up to date, as `git pull`
 would, with the same care as a release update: the new code has to start first, the display has to come back on it (or
 MASS goes back by itself), and **Go back to before the update** undoes it. A copy with changes made on the Pi itself, or
 commits of its own, is left alone (update it with `git pull`). It never updates itself overnight, and doesn't offer the
-releases, which would take it back to the last one. Back to the releases: `git switch main && git pull && systemctl
---user restart mass`.
+releases, which would take it back to the last one. Back to the releases: **Back to the releases** on *About*, or
+`git switch main && git pull && systemctl --user restart mass`. (Switching from *About* is `Updater.follow` in
+`updates.py`: it fetches the branch, checks it out as a local branch tracking GitHub's, and goes back to the branch it
+was on if the display doesn't come back.)
 
 How a display updates is in `updates.py`: it asks `https://api.github.com/repos/MrEcosse/MASS/releases/latest`, compares
 the tag with `core/version.js`, and on *Update* does `git fetch --tags` and moves its branch to the tag, runs the new

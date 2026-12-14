@@ -95,6 +95,7 @@ export class SettingsPanel {
   async loadUpdate(u) {
     const box = this.root.querySelector('.st-upd'); if (!box || !config.hasServer) { if (box) box.remove(); return; }
     try { u = u || await updateStatus(); } catch (e) { box.innerHTML = `<h3>Updates</h3><p class="st-upd-state warn">${esc(e.message)}</p>`; return; }
+    this.upd = u;
     const when = t => { const d = new Date(t * 1000), now = new Date();
       const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       return d.toDateString() === now.toDateString() ? `today at ${hm}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} at ${hm}`; };
@@ -108,6 +109,7 @@ export class SettingsPanel {
         if (p.dirty || p.ahead) sub = `This copy has changes of its own, so update it with git pull.`;
         else { btns += `<button class="st-btn" data-up="pull">Update from ${b}</button>`; sub = 'A test copy: it tries the new code first, and you can go back.'; }
       } else { state = `Following ${b}`; sub = u.checked ? `Up to date with ${b} (checked ${when(u.checked)}).` : 'A test copy, following the latest work, not the releases.'; }
+      if (!u.busy) btns += `<button class="st-btn quiet" data-up="follow" data-branch="main" data-confirm="Tap again to go back">Back to the releases</button>`;
     }
     else if (u.available) {
       const L = u.latest;
@@ -229,7 +231,29 @@ export class SettingsPanel {
   }
 
   /* ---------- touches ---------- */
+  // The developer option, as on an Android phone: tap the big logo on About seven times to be asked about following dev
+  logoTap() {
+    if (this.tab !== 'about' || !config.hasServer) return;
+    const now = Date.now(), NEED = 7;
+    this.devTaps = now - (this.devAt || 0) < 1500 ? (this.devTaps || 0) + 1 : 1; this.devAt = now;
+    const u = this.upd || {}, left = NEED - this.devTaps;
+    if (left > 0) { if (this.devTaps >= 3) this.app.toast(`${left} more tap${left === 1 ? '' : 's'} for the developer option`); return; }
+    this.devTaps = 0;
+    if (u.branch) return this.app.toast(`This display already follows ${u.branch}`);
+    if (u.busy) return this.app.toast('MASS is updating');
+    if (!u.canUpdate) return this.app.toast("This copy of MASS wasn't installed with git, so it can't follow dev");
+    const box = this.root.querySelector('.st-upd'); if (!box) return;
+    box.innerHTML = `<h3>Follow the dev branch?</h3>
+      <p class="st-note warn"><b>Experimental.</b> dev is where new work is tried out before it is released. Things may break or
+        not work, and it can change several times a day.</p>
+      <p class="st-note">This display then follows dev instead of the releases, and doesn't update overnight: you update it here, with
+        Update from dev. MASS tries it first, and goes back by itself if it doesn't start. Come back with Back to the releases, here, at any time.</p>
+      <div class="st-upd-btns"><button class="st-btn" data-up="follow" data-branch="dev" data-confirm="Tap again to follow dev">Follow dev</button>
+        <button class="st-btn quiet" data-up="cancel">Cancel</button></div>`;
+  }
+
   async click(e) {
+    if (e.target.closest('.st-aboutbox .st-biglogo')) return this.logoTap();
     const t = e.target.closest('button'); if (!t) return;
     const app = this.app; this.lastTouch = Date.now();
     if (t.dataset.d) {
@@ -248,8 +272,9 @@ export class SettingsPanel {
         return;
       }
       const box = this.root.querySelector('.st-upd');
-      if (box && ['update', 'back', 'pull'].includes(t.dataset.up)) box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
-      let u; try { u = await updateAct(t.dataset.up); } catch (err) { app.toast(err.message); return this.loadUpdate(); }
+      if (t.dataset.up === 'cancel') return this.loadUpdate(this.upd);
+      if (box && ['update', 'back', 'pull', 'follow'].includes(t.dataset.up)) box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
+      let u; try { u = await updateAct(t.dataset.up, t.dataset.branch ? { branch: t.dataset.branch } : undefined); } catch (err) { app.toast(err.message); return this.loadUpdate(); }
       if (u.error) app.toast(u.error);
       return this.loadUpdate(u);
     }

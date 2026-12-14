@@ -138,8 +138,47 @@ try:
     git('commit', '-qam', 'A broken change'); git('push', '-q', str(origin), 'dev'); git('checkout', '-q', 'main')
     r = post('/api/update', {'action': 'pull'})
     check('a broken change on dev: it doesn\'t start, so MASS stays as it was', 'did not start' in (r.get('error') or '') and sh('git', 'rev-parse', 'HEAD', cwd=mass).strip() == base, r)
+    # the developer option: following dev, and back to the releases (main), from the display's About tab
+    br = lambda: sh('git', 'rev-parse', '--abbrev-ref', 'HEAD', cwd=mass)
+    r = post('/api/update', {'action': 'follow', 'branch': 'main'})
+    check('back to the releases while main on GitHub is broken: it doesn\'t start, so MASS stays on dev',
+          'did not start' in (r.get('error') or '') and br() == 'dev' and sh('git', 'rev-parse', 'HEAD', cwd=mass) == base, (r, br()))
+    git('checkout', '-q', 'dev'); git('revert', '--no-edit', 'HEAD'); git('push', '-q', str(origin), 'dev')   # dev mended
+    git('checkout', '-q', 'main'); git('revert', '--no-edit', 'HEAD'); git('push', '-q', str(origin), 'main')  # and main
+    sh('git', 'checkout', '-q', '-B', 'main', base, cwd=mass); sh('git', 'branch', '-q', '-D', 'dev', cwd=mass); time.sleep(1.5)
+    r = post('/api/update', {'action': 'follow', 'branch': 'main'})
+    check('  on the releases already: says so', 'Already following the releases' in (r.get('error') or ''), r)
+    (mass / 'README.md').write_text((mass / 'README.md').read_text() + 'edited on the Pi\n')
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    check('  a copy with changes made on the Pi is left alone', 'changes made on the Pi' in (r.get('error') or '') and br() == 'main', r)
+    sh('git', 'checkout', '-q', '--', 'README.md', cwd=mass)
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    time.sleep(2); wait_version(ver, 20); time.sleep(1)
+    check('Follow dev: the latest dev, on a dev branch that tracks GitHub\'s, and restarted', not r.get('error') and br() == 'dev'
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'dev', cwd=work)
+          and sh('git', 'rev-parse', '--abbrev-ref', 'dev@{upstream}', cwd=mass) == 'origin/dev' and state().get('status') == 'pending', (r, br(), state()))
+    time.sleep(9)   # the display doesn't come back on it: MASS goes back by itself, to the releases' branch too
+    wait_version(ver, 20); time.sleep(1)
+    check('  the display didn\'t come back on it: back by itself, on main where it was', br() == 'main'
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == base and state().get('status') == 'rolled-back', (br(), state()))
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    time.sleep(2); wait_version(ver, 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': ver}); time.sleep(1)
+    st = get('/api/update')
+    check('  and again, with the display coming back: done, following dev, no "Go back" (Back to the releases instead)',
+          br() == 'dev' and state().get('status') == 'ok' and st['branch'] == 'dev' and st['back'] is None, (br(), state(), st.get('back')))
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    check('  following dev already: says so', 'Already following dev' in (r.get('error') or ''), r)
+    r = post('/api/update', {'action': 'follow', 'branch': 'main'})
+    time.sleep(2); wait_version('9.9.9', 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': '9.9.9'}); time.sleep(1)
+    check('Back to the releases: on main as GitHub has it, and done', not r.get('error') and br() == 'main'
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'main', cwd=work) and state().get('status') == 'ok'
+          and get('/api/update')['branch'] is None, (r, br(), state()))
+    r = post('/api/update', {'action': 'follow', 'branch': 'nonsense'})
+    check('  only dev or main', 'Unknown branch' in (r.get('error') or ''), r)
     sh('git', 'checkout', '-q', '-B', 'main', base, cwd=mass); sh('git', 'branch', '-q', '-D', 'dev', cwd=mass)
     time.sleep(1.5)
+    srv.terminate(); srv.wait(); srv = subprocess.Popen([sys.executable, str(mass / 'serve.py'), str(PORT)], cwd=mass, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    wait_version(ver, 20)   # (started again on the base it was moved back to)
     code = post('/api/pair', {})['code']   # (a new setup code: MASS restarted)
 
     # updating by itself overnight (it is "3 in the morning" for this server)

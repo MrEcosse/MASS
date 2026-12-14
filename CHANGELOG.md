@@ -13,6 +13,8 @@ setup page show them when it is available.
 - The Party mode guide opens with footage of the jukebox on a real bar display.
 - The phone page has a menu across the top to jump to each part. Everything to do with Home Assistant (the connection, IR amp volume and the Room page) is optional, so it has moved to its own **Home Assistant set up** pages; the main settings show one line about it, and the Players part says how volume is done. The jukebox tick box has a **Party mode** heading of its own.
 - If Home Assistant refuses the token, the phone page's Room page settings now say so instead of "Checking Home Assistant…".
+- A developer option to follow the dev branch: on the display's About, tap the big MASS logo seven times, then confirm past a warning that dev is experimental. **Back to the releases** returns to the latest release. Switching has the same care as an update, and goes back by itself if the display doesn't come back.
+- Messages shown while the display's settings are open (such as an update error) are no longer hidden behind them.
 
 - A display following the `dev` branch (for testing) says so under *About*, shows what's new on `dev`, and updates from
   it with a tap (**Update from dev**, with **Go back**), rather than to the releases. Releases are now made from `dev`
