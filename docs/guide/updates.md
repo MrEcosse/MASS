@@ -15,8 +15,8 @@ MASS's installer, it does the same for **Raspberry Pi OS** and the Pi's own **mu
 
 ## Which version am I on?
 
-On the display, hold the gear (top right) and open **About**: the first line says *MASS 0.5.1*, say. The phone setup
-page says it too, under *Updates*: "This display runs MASS 0.5.1".
+On the display, hold the gear (top right) and open **About**: the first line says *MASS 1.0.0*, say. The phone setup
+page says it too, under *Updates*: "This display runs MASS 1.0.0".
 
 ## Turning on Check for updates
 
@@ -156,8 +156,8 @@ code, which can be a little ahead of the latest release.
 
 ## About the version numbers
 
-MASS versions have three parts, such as **0.5.1**: the last number goes up for small fixes, the middle one for new
-features, and the first for big changes. The 0.x versions are a **preview** ahead of MASS 1.0: in daily use, but still
-changing. What's in each version is in the [CHANGELOG](../../CHANGELOG.md).
+MASS versions have three parts, such as **1.0.0**: the last number goes up for small fixes (1.0.1), the middle one for
+new features (1.1.0), and the first for big changes (2.0.0). MASS 1.0 is the first full release; the 0.5 versions before
+it were previews. What's in each version is in the [CHANGELOG](../../CHANGELOG.md).
 
 For developers: releases are made with `tools/release.sh X.Y.Z` (see [For developers](developers.md)).

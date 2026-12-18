@@ -82,17 +82,17 @@ release brings `dev` into `main`.
 A release is a git tag `vX.Y.Z` on `main`, with a GitHub release whose notes are the version's section of `CHANGELOG.md`.
 Through the work, what changed goes under `## Next (not released yet)` at the top of `CHANGELOG.md`, on `dev`.
 
-**With one command**, on `dev`, with everything committed: `tools/release.sh 0.5.6`. It names the *Next* section
-`## 0.5.6 (today's date)`, sets `core/version.js`, checks both (`tools/check_version.py`) and that MASS starts
-(`serve.py --selftest`), commits on `dev`, merges `dev` into `main`, tags `v0.5.6`, creates the GitHub release (`gh`),
+**With one command**, on `dev`, with everything committed: `tools/release.sh 1.0.1`. It names the *Next* section
+`## 1.0.1 (today's date)`, sets `core/version.js`, checks both (`tools/check_version.py`) and that MASS starts
+(`serve.py --selftest`), commits on `dev`, merges `dev` into `main`, tags `v1.0.1`, creates the GitHub release (`gh`),
 and brings `dev` level with `main` again. (It needs the GitHub CLI, signed in, and the right to push to `main`.)
 
 **Or on the GitHub website**, by hand:
 1. Switch to the **`dev`** branch (the branch menu above the files). In `CHANGELOG.md`, rename `## Next (not released
-   yet)` to `## 0.5.6 (date)`; in `core/version.js`, set the same number: `export const VERSION = '0.5.6';` (three
+   yet)` to `## 1.0.1 (date)`; in `core/version.js`, set the same number: `export const VERSION = '1.0.1';` (three
    numbers, no `v`). Commit both to `dev`.
 2. *Pull requests* › *New pull request*: base **`main`**, compare **`dev`**. Merge it.
-3. *Releases* › *Draft a new release*: tag `v0.5.6` (the same number with a `v`), target **`main`**, title `MASS 0.5.6`,
+3. *Releases* › *Draft a new release*: tag `v1.0.1` (the same number with a `v`), target **`main`**, title `MASS 1.0.1`,
    the changelog section as the notes, label *None* (not a pre-release), and *Set as the latest release*.
 
 The version number in step 1 is the easy one to miss: a release whose `core/version.js` still has the old number calls
@@ -100,7 +100,7 @@ itself the old version. Three things catch it:
 - **GitHub checks** each change to `main` and `dev`, each pull request and each release
   (`.github/workflows/version-check.yml`, running `tools/check_version.py`): `core/version.js` has to match the newest
   version in `CHANGELOG.md` (a *Next* section above it is fine), and a release's tag. A failure shows as a red cross,
-  and GitHub emails you. `python3 tools/check_version.py v0.5.6` checks the same before you make the release.
+  and GitHub emails you. `python3 tools/check_version.py v1.0.1` checks the same before you make the release.
 - **Displays refuse it**: before updating, MASS reads the release's own `core/version.js`, and if it isn't the
   release's number, it stays where it is and says why, rather than updating and then going back by itself.
 - If one slips out anyway, release the next number with it set, rather than moving the tag.

@@ -19,7 +19,7 @@ body:
     attributes:
       label: MASS version
       description: On the display, hold the gear, then About (or the phone setup page, under Updates).
-      placeholder: "0.5.5"
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: input
