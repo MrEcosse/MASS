@@ -15,7 +15,7 @@ a tool for searching, discovering or saving music. Your music service's own app,
 better. Add something to your library there and it appears on the shelf. Some things arrive by themselves, such as new
 episodes of a podcast you subscribe to.
 
-> **Status (Dec 2026): MASS 1.0.** In daily use on a Raspberry Pi 5 with a 14.5-inch 2560x720 bar touch display.
+> **MASS 1.0, released 18 December 2026.** In daily use on a Raspberry Pi 5 with a 14.5-inch 2560x720 bar touch display.
 > Albums, playlists (the cassette deck), podcasts, audiobooks, radio, party mode and the Room page all work with a real
 > Music Assistant (and Home Assistant) server, and with **Music Assistant 2.10 and 2.11**. `pi/install.sh` sets up a
 > fresh Pi in two lines: full screen at boot, real touch, screen sleep, and optionally the Pi as a music player. Settings
