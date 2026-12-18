@@ -249,7 +249,7 @@ async def handle_cmd(c, a):
     LOG.append((c, a))
     if c == "auth":
         if a.get("token") != "testtoken": raise ValueError("bad token")
-        return {"ok": True}
+        return {"authenticated": True, "user": {"user_id": "u1", "username": "display", "display_name": "Lounge display", "role": "user"}}   # as Music Assistant answers
     if c == "music/albums/library_items": return page(genre_filter(ALB, a, ALBUM_GENRE), a)
     if c == "music/genres/library_items":
         mt = a.get("media_type")
@@ -352,7 +352,7 @@ async def handle_cmd(c, a):
 
 async def ws_handler(req):
     ws = web.WebSocketResponse(); await ws.prepare(req); clients.add(ws)
-    await ws.send_str(json.dumps({"server_id": "mock", "server_version": "2.x", "schema_version": 30, "min_supported_schema_version": 24, "sdk_version": "1", "base_url": "http://x"}))
+    await ws.send_str(json.dumps({"server_id": "mock", "server_version": "2.11.0", "schema_version": 30, "min_supported_schema_version": 24, "sdk_version": "1", "base_url": "http://x"}))
     async def answer(msg):
         try:
             res = await handle_cmd(msg["command"], msg.get("args") or {})

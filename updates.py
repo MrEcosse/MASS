@@ -39,14 +39,18 @@ class Updater:
         self.tried_path = self.state_path.with_name('update.night')   # the night MASS last updated itself (or tried to):
                                                     # kept in a file, as updating (and going back) restarts the server
         self.lock = threading.Lock()
+        self.pull_info = None                       # on a branch (dev): what's new on GitHub, from fetch_branch()
 
     # ---- what the display and the phone are told ----
     def status(self):
         st = self.state()
-        avail = bool(self.latest and parse(self.latest['version']) > parse(self.version))
+        avail = bool(self.latest and parse(self.latest['version']) > parse(self.version)) and not self.branch()
         return {'version': self.version, 'check': bool(self.enabled()), 'checked': self.checked, 'error': self.error,
                 'available': avail, 'latest': self.latest if avail else None, 'busy': self.busy,
-                'canUpdate': self.is_git(), 'back': st.get('from_version') if st.get('status') in ('ok', 'pending') and st.get('to_version') == self.version else None,
+                'canUpdate': self.is_git() and not self.branch(), 'branch': self.branch(), 'pull': self.pull_info if self.branch() else None,
+                'back': (('before the update' if st.get('kind') == 'pull' else st.get('from_version'))
+                         if st.get('status') in ('ok', 'pending') and st.get('to_version') == self.version and st.get('from')
+                         and st.get('kind') != 'follow' else None),   # (after switching branch: Follow dev / Back to the releases instead)
                 'last': {k: st.get(k) for k in ('status', 'from_version', 'to_version', 'reason') if st.get(k)} or None,
                 'auto': self.auto_settings(), 'system': self.system.status() if self.system else None}
 
@@ -63,7 +67,8 @@ class Updater:
 
     # ---- checking ----
     def check(self):
-        """Ask GitHub for the latest release. Returns an error, or None."""
+        """Ask GitHub for the latest release (or, on a branch such as dev, what's new on it). Returns an error, or None."""
+        if self.branch(): return self.fetch_branch()
         try:
             req = urllib.request.Request(RELEASES, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'MASS-update-check'})
             with urllib.request.urlopen(req, timeout=15) as r: j = json.loads(r.read().decode())
@@ -79,6 +84,97 @@ class Updater:
             self.error = "Couldn't reach GitHub (" + (str(e) or e.__class__.__name__)[:160] + "). MASS tries again later."
         self.checked = time.time()
         return self.error
+
+    def fetch_branch(self):
+        """On a branch (dev): fetch it, and see how many changes on GitHub this copy hasn't got, with their titles."""
+        b = self.branch()
+        try:
+            self.git('fetch', '--force', 'origin', f'+refs/heads/{b}:refs/remotes/origin/{b}', timeout=300)
+            behind = int(self.git('rev-list', '--count', f'HEAD..origin/{b}'))
+            ahead = int(self.git('rev-list', '--count', f'origin/{b}..HEAD'))
+            changes = [l for l in (self.git('log', '--no-merges', '--format=%s', '-n', '15', f'HEAD..origin/{b}', check=False) or '').splitlines() if l.strip()]
+            dirty = bool((self.git('status', '--porcelain', '--untracked-files=no', check=False) or '').strip())
+            self.pull_info = {'behind': behind, 'ahead': ahead, 'changes': changes, 'dirty': dirty}
+            self.error = None
+        except Exception as e:
+            self.error = f"Couldn't look at {b} on GitHub (" + (str(e) or e.__class__.__name__)[:160] + ')'
+        self.checked = time.time()
+        return self.error
+
+    def pull(self, restart):
+        """On a branch (dev): bring this copy up to date with it, as `git pull` would, then restart. The same care as
+        an update: it has to start before MASS switches over, the display has to come back on it, and Go back undoes it."""
+        with self.lock:
+            b = self.branch()
+            if self.busy: return 'Already updating'
+            if not b: return 'This MASS follows the releases: use Update'
+            err = self.fetch_branch()
+            if err: return err
+            p = self.pull_info
+            if not p['behind']: return f'Already up to date with {b}'
+            if p['dirty']: return 'This copy has changes made on the Pi itself, so it is left alone: update it with git pull'
+            if p['ahead']: return f'This copy has changes of its own that {b} on GitHub hasn\'t got, so it is left alone: update it with git pull'
+            self.busy = 'updating'
+        try:
+            frm, frm_v = self.git('rev-parse', 'HEAD'), self.version
+            self.diag([f'pull: {b}: {p["behind"]} new change(s)'])
+            self.move_to(f'origin/{b}')     # (a fast-forward: this copy has nothing of its own)
+            to_v = version_of(self.root)
+            err = self.selftest()
+            if err:
+                self.move_to(frm)
+                self.save({'status': 'failed', 'kind': 'pull', 'from_version': frm_v, 'to_version': to_v, 'reason': f'The latest {b} did not start: {err}', 'at': time.time()})
+                self.busy = None
+                return f'The latest {b} did not start, so MASS stays as it was: {err}'
+            self.save({'status': 'pending', 'kind': 'pull', 'from': frm, 'from_version': frm_v, 'to_version': to_v, 'at': time.time()})
+            self.diag([f'pull: on the latest {b}; restarting'])
+        except Exception as e:
+            self.busy = None
+            return 'Could not update: ' + str(e)[:300]
+        self.busy = 'restarting'
+        restart()
+        return None
+
+    def follow(self, target, restart):
+        """Switch this copy to follow dev (the developer option on the About tab), or back to the releases (main, which
+        holds only released code). The same care as an update: it has to start before MASS switches over, and the
+        display has to come back on it, or MASS goes back by itself."""
+        if target not in ('dev', 'main'): return 'Unknown branch'
+        with self.lock:
+            if self.busy: return 'Already updating'
+            if not self.is_git(): return "This copy of MASS wasn't installed with git, so it can't switch: see the README"
+            cur = self.branch()
+            if target == 'dev' and cur == 'dev': return 'Already following dev'
+            if target == 'main' and not cur: return 'Already following the releases'
+            if (self.git('status', '--porcelain', '--untracked-files=no', check=False) or '').strip():
+                return 'This copy has changes made on the Pi itself, so it is left alone: switch it with git'
+            self.busy = 'updating'
+        try:
+            frm, frm_v = self.git('rev-parse', 'HEAD'), self.version
+            frm_branch = self.git('rev-parse', '--abbrev-ref', 'HEAD', check=False) or 'HEAD'
+            self.diag([f'follow: {frm_branch} -> {target}: fetching'])
+            self.git('fetch', '--force', '--tags', 'origin', f'+refs/heads/{target}:refs/remotes/origin/{target}', timeout=300)
+            self.git('checkout', '--force', '-B', target, f'origin/{target}')
+            self.git('branch', f'--set-upstream-to=origin/{target}', target, check=False)
+            self.forget_branch()
+            to_v = version_of(self.root)
+            err = self.selftest()
+            if err:
+                self.restore(frm, frm_branch)
+                self.save({'status': 'failed', 'kind': 'follow', 'from_version': frm_v, 'to_version': to_v, 'reason': f'{target} did not start: {err}', 'at': time.time()})
+                self.busy = None
+                return f'{target} did not start, so MASS stays as it was: {err}'
+            self.save({'status': 'pending', 'kind': 'follow', 'from': frm, 'from_branch': frm_branch, 'to_branch': target,
+                       'from_version': frm_v, 'to_version': to_v, 'at': time.time()})
+            self.diag([f'follow: on {target} ({to_v}); restarting'])
+        except Exception as e:
+            self.busy = None
+            try: self.restore(frm, frm_branch)
+            except Exception: pass
+            return 'Could not switch: ' + str(e)[:300]
+        self.busy = 'restarting'
+        restart()
+        return None
 
     def run(self):
         """In the background: a first look a minute after starting, then about once a day (when the setting is on)."""
@@ -97,7 +193,7 @@ class Updater:
     def overnight(self):
         """Updating MASS by itself (updates.auto.mass): once a night, between 3 and 5 in the morning, with a fresh look
         first. The music carries on (it plays on the player, not the display); the display reloads on the new version."""
-        if not self.auto_settings().get('mass') or self.busy or not self.is_git(): return
+        if not self.auto_settings().get('mass') or self.busy or not self.is_git() or self.branch(): return
         now = time.localtime(time.time() + int(os.environ.get('MASS_CLOCK_SHIFT', 0)))   # (the tests move the clock)
         night = time.strftime('%Y-%m-%d', now)
         try: tried = self.tried_path.read_text().strip()
@@ -111,6 +207,25 @@ class Updater:
             self.update(self.restart_fn)
 
     # ---- git ----
+    def branch(self):
+        """A copy following a branch other than main (dev, on a test display): updated with `git pull`, not to the
+        releases, which would take it back. None for main, a release, or no git. (Asked at most once a minute.)"""
+        now = time.time()
+        if not hasattr(self, '_branch') or now - self._branch[0] > int(os.environ.get('MASS_BRANCH_EVERY', 60)):
+            b = self.git('rev-parse', '--abbrev-ref', 'HEAD', check=False) if self.is_git() else None
+            self._branch = (now, b.strip() if b and b.strip() not in ('main', 'master', 'HEAD') else None)
+        return self._branch[1]
+
+    def forget_branch(self):
+        if hasattr(self, '_branch'): del self._branch
+
+    def restore(self, frm, frm_branch=None):
+        """Back to commit `frm`, on the branch it was on (after switching branch), or on the current one."""
+        if frm_branch and frm_branch != 'HEAD': self.git('checkout', '--force', '-B', frm_branch, frm)
+        elif frm_branch == 'HEAD': self.git('checkout', '--force', '--detach', frm)
+        else: self.move_to(frm)
+        self.forget_branch()
+
     def is_git(self):
         return (self.root / '.git').exists() and bool(self.git('rev-parse', 'HEAD', check=False))
 
@@ -139,6 +254,7 @@ class Updater:
             if self.busy: return 'Already updating'
             if not (self.latest and parse(self.latest['version']) > parse(self.version)): return 'There is no newer version'
             if not self.is_git(): return 'This copy of MASS was not installed with git, so it can\'t update itself: see the README'
+            if self.branch(): return f'This MASS follows the {self.branch()} branch: update it with git pull'
             self.busy = 'updating'
         try:
             frm, frm_v, to = self.git('rev-parse', 'HEAD'), self.version, self.latest
@@ -176,7 +292,7 @@ class Updater:
         """Go back to the version before the last update."""
         st = self.state()
         if not st.get('from') or st.get('to_version') != self.version: return 'There is no version to go back to'
-        try: self.move_to(st['from'])
+        try: self.restore(st['from'], st.get('from_branch'))
         except Exception as e: return 'Could not go back: ' + str(e)[:300]
         self.save({**st, 'status': 'went-back', 'reason': 'Went back on request', 'at': time.time()})
         self.diag([f'update: going back to {st["from_version"]}'])
@@ -194,7 +310,7 @@ class Updater:
             st2 = self.state()
             if st2.get('status') != 'pending': return
             self.diag([f'update: the display did not come back on {self.version}; going back to {st2.get("from_version")}'])
-            try: self.move_to(st2['from'])
+            try: self.restore(st2['from'], st2.get('from_branch'))
             except Exception as e: self.diag([f'update: could not go back: {e}']); return
             self.save({**st2, 'status': 'rolled-back', 'reason': f'The display did not come back on {self.version}, so MASS went back by itself'})
             self.restart_fn()

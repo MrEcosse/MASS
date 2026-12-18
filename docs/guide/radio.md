@@ -2,7 +2,8 @@
 
 # Radio: the valve radio
 
-<p align="center"><img src="../media/radio.gif" alt="Radio: the valve radio on MASS: a short animation" width="960"></p>
+<p align="center"><img src="../media/radio-real.gif" alt="Radio on a real display: tuning across the dial and pressing the preset keys" width="960"></p>
+<p align="center"><em>On a real display: tuning across the dial and pressing the preset keys. Full video: <a href="../media/radio-real.mp4">radio-real.mp4</a></em></p>
 
 Radio stations are printed along the glowing scale of a valve radio. Tune by turning the knob, dragging the dial or tapping a station, or press a preset key.
 
@@ -15,5 +16,7 @@ Radio stations are printed along the glowing scale of a valve radio. Tune by tur
   and the dial flickers with each step.
 
 ---
-*The animation is MASS's demo library (made-up albums, shows and stations). Full-size video:
+<p align="center"><img src="../media/radio.gif" alt="Radio: the valve radio on MASS: a short animation" width="960"></p>
+
+*The animation above is MASS's demo library (made-up albums, shows and stations). Full-size video:
 [radio.mp4](../media/radio.mp4) · still: [radio.jpg](../media/radio.jpg). They are made by `tools/record_docs.py`.*

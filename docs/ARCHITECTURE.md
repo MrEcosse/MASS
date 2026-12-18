@@ -91,6 +91,13 @@ Built (30 Oct 2026), in two parts:
   "This device", sections on/off, the browse time, and an optional PIN for the display's settings. The page
   (`setup/index.html`) is served by `serve.py` to the network, and its API only answers with the one-time code from the
   QR code (30 minutes from last use; a new code replaces the old one). It is never sent the token back.
+  A menu across the top jumps to each card. Everything to do with Home Assistant is optional, so it has pages of its
+  own inside the same file: the main settings end with a one-line *Home Assistant set up* summary card; `#ha` holds the
+  connection and a summary card each for `#volume` (IR amp volume) and `#room` (the Room page). A section shows only on
+  the page named by its `data-page` (none: the main settings), and `UP` says which page each goes back up to; a page
+  opened from its parent records that on its history entry, so the back link and the phone's Back agree. Everything
+  stays in the one document, so choices not saved yet survive going back and forth. WHARP will be another page under
+  `#ha`; a room using WHARP won't need IR amp volume, as WHARP handles the amp.
 - **On the display (hold the gear), by touch:** which of the allowed players to control (switches live), sections
   on/off, browse time, clearing radio keys, the QR code again, and About. Locked by the PIN when one is set.
 - **First start:** with no Music Assistant connection, the display shows the QR code full screen and carries on by
@@ -221,6 +228,15 @@ Built and run on the real Pi (4 Dec 2026), as an option of `pi/install.sh` (`--p
   are a light load, but the docs say how to check (`vcgencmd measure_temp`, `get_throttled`).
 - Later: a choice of fixed level for an amp (the card's mixer at 0 dB, Sendspin's volume fixed), and asking the
   Sendspin player's id rather than matching by name.
+
+### Branches (6 Dec 2026)
+- `main` holds only released code (new installs, `git pull`); work and pull requests go to `dev`. `tools/release.sh
+  X.Y.Z` releases from `dev`: names the changelog's *Next* section, sets `core/version.js`, merges into `main`, tags,
+  creates the GitHub release, and brings `dev` level again (`tests/test_release.py`). A copy on any branch but `main`
+  (`Updater.branch()`) doesn't offer or do release updates (About: *Following dev*). Instead Check now fetches the branch
+  (`fetch_branch`: changes behind, their titles, whether the copy has its own changes or commits) and **Update from dev**
+  (`pull`, action `pull`) fast-forwards to it through the same path as an update: selftest, restart, the display must
+  come back (or it goes back by itself), and Go back. A dirty or diverged copy is left to `git pull`.
 
 ### Updates for the whole Pi (built 5 Dec 2026)
 - **MASS** (`updates.Updater`, as before) can also update itself overnight (`settings.updates.auto.mass`): once a night

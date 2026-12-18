@@ -1,0 +1,16 @@
+name: An idea
+description: Something MASS could do, or do better.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like, and what it would let you do. A sketch or a photo of something similar is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your set-up (if it matters)
+      description: Your screen, music services and players, if the idea depends on them.

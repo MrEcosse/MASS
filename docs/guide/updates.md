@@ -15,8 +15,8 @@ MASS's installer, it does the same for **Raspberry Pi OS** and the Pi's own **mu
 
 ## Which version am I on?
 
-On the display, hold the gear (top right) and open **About**: the first line says *MASS 0.5.1*, say. The phone setup
-page says it too, under *Updates*: "This display runs MASS 0.5.1".
+On the display, hold the gear (top right) and open **About**: the first line says *MASS 1.0.0*, say. The phone setup
+page says it too, under *Updates*: "This display runs MASS 1.0.0".
 
 ## Turning on Check for updates
 
@@ -111,6 +111,25 @@ any of them on the phone page later).
   you choose when.
 - What happened shows under *Updates*, such as *"Sat 03:41: Overnight: Installed 3 updates."*
 
+## Trying the latest work (dev)
+
+New work goes to the **dev** branch before it is released. A display can follow dev instead of the releases, to try
+things early. **It is experimental:** things may break or not work, and dev can change several times a day. Best kept to
+a display you don't mind being out of action now and then.
+
+To follow dev, do what Android phones do for their developer options: on the display, hold the gear, open **About**, and
+**tap the big MASS logo seven times**. From the third tap, the display counts down the taps left. Then it asks
+**Follow the dev branch?**, with a warning: tap **Follow dev** twice to go ahead, or **Cancel**. (If a PIN locks the
+settings, it is needed first, as for anything else in them.)
+
+MASS then switches with the same care as an update: dev has to start first, and the display has to come back on it, or
+MASS goes back by itself. From then on, **About** says *Following dev*:
+
+- **Check now** shows how many new changes there are on dev, by their titles, and the gear gets a dot.
+- **Update from dev** brings it up to date, and **Go back to before the update** undoes that.
+- It doesn't update itself overnight, and isn't offered the releases.
+- **Back to the releases** (tap it twice) takes it back to the latest release, and normal updates again.
+
 ## If something goes wrong
 
 - **The display doesn't come back on the new version** within a couple of minutes: MASS goes back to the version before
@@ -137,8 +156,8 @@ code, which can be a little ahead of the latest release.
 
 ## About the version numbers
 
-MASS versions have three parts, such as **0.5.1**: the last number goes up for small fixes, the middle one for new
-features, and the first for big changes. The 0.x versions are a **preview** ahead of MASS 1.0: in daily use, but still
-changing. What's in each version is in the [CHANGELOG](../../CHANGELOG.md).
+MASS versions have three parts, such as **1.0.0**: the last number goes up for small fixes (1.0.1), the middle one for
+new features (1.1.0), and the first for big changes (2.0.0). MASS 1.0 is the first full release; the 0.5 versions before
+it were previews. What's in each version is in the [CHANGELOG](../../CHANGELOG.md).
 
 For developers: releases are made with `tools/release.sh X.Y.Z` (see [For developers](developers.md)).

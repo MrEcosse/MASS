@@ -2,9 +2,10 @@
 
 # The Room page: heating, lights and windows
 
-<p align="center"><img src="../media/room.gif" alt="The Room page on MASS: a short animation" width="960"></p>
+<p align="center"><img src="../media/room-real.gif" alt="The Room page on a real display: heating, lights, scenes and blinds from Home Assistant" width="960"></p>
+<p align="center"><em>On a real display: heating, lights, scenes and blinds from Home Assistant. Full video: <a href="../media/room-real.mp4">room-real.mp4</a></em></p>
 
-With Home Assistant set up (on the phone page, under **Home Assistant**), the display can also be a wall plate for the
+With Home Assistant set up (on the phone page, under **Home Assistant set up**), the display can also be a wall plate for the
 room it is in: the heating, a few lights, a scene or two and the curtains, in brass, on a painted wall.
 
 **Keep it to the essentials.** The Room page is for the handful of things you reach for from where the display is: the
@@ -21,7 +22,8 @@ wall of small ones, so each part has a limit:
 
 Leave a part empty and it isn't shown; the rest share the wall, heating on the left, windows on the right.
 
-**Setting it up (on the phone only).** On the phone setup page, under **Room page**:
+**Setting it up (on the phone only).** On the phone setup page, tap **Set up** beside **Home Assistant set up**, connect
+Home Assistant, then tap **Set up** beside **Room page**:
 - **Room name** (say "Living Room"): shown on the skirting board, and left off the front of names, so "Living Room
   Lamps" says "Lamps".
 - **Area** narrows the lists to what Home Assistant has in one area (an entity's own area, or its device's). It starts on
@@ -42,5 +44,7 @@ app) every couple of seconds. It isn't shown during a party.
 actions that suit them.
 
 ---
-*The animation uses a pretend Home Assistant (a living room). Full-size video: [room.mp4](../media/room.mp4) · still:
+<p align="center"><img src="../media/room.gif" alt="The Room page on MASS: a short animation" width="960"></p>
+
+*The animation above uses a pretend Home Assistant (a living room). Full-size video: [room.mp4](../media/room.mp4) · still:
 [room.jpg](../media/room.jpg). They are made by `tools/record_docs.py`.*

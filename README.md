@@ -15,12 +15,13 @@ a tool for searching, discovering or saving music. Your music service's own app,
 better. Add something to your library there and it appears on the shelf. Some things arrive by themselves, such as new
 episodes of a podcast you subscribe to.
 
-> **Status (Dec 2026): MASS 0.5, a public preview ahead of 1.0.** In daily use on a Raspberry Pi 5 with the 2560x720
-> bar touch display. Albums, playlists (the cassette deck), podcasts, audiobooks, radio, party mode and the Room page all
-> work with a real Music Assistant (and Home Assistant) server. `pi/install.sh` sets up a fresh Pi in two lines: full
-> screen at boot, real touch, screen sleep. Settings are made from a phone (scan the QR code), and MASS can
-> [update itself](docs/guide/updates.md) from its GitHub releases, with a way back. Still to come: a ready-made Pi image,
-> and photos and video of the real thing ([what's new in each version](CHANGELOG.md)).
+> **MASS 1.0, released 18 December 2026.** In daily use on a Raspberry Pi 5 with a 14.5-inch 2560x720 bar touch display.
+> Albums, playlists (the cassette deck), podcasts, audiobooks, radio, party mode and the Room page all work with a real
+> Music Assistant (and Home Assistant) server, and with **Music Assistant 2.10 and 2.11**. `pi/install.sh` sets up a
+> fresh Pi in two lines: full screen at boot, real touch, screen sleep, and optionally the Pi as a music player. Settings
+> are made from a phone (scan the QR code), and MASS keeps itself, Raspberry Pi OS and the player
+> [up to date](docs/guide/updates.md), by a tap or overnight. Still to come: a ready-made Pi image
+> ([what's new in each version](CHANGELOG.md)).
 
 ## Contents
 **Using MASS**
@@ -45,29 +46,31 @@ episodes of a podcast you subscribe to.
 - [Licence and contributing](#licence-and-contributing)
 
 ## What it does
-> **The animations and pictures on these pages use MASS's demo library: made-up artists, albums, podcasts, books and
-> stations, with covers MASS draws itself. Connected to your Music Assistant, MASS shows your own library with the real
-> album, podcast and audiobook covers and station logos.** Footage of MASS on a finished bar display will follow.
+<p align="center"><img src="docs/media/sections-real.gif" alt="MASS on a real bar display: albums, playlists, podcasts, audiobooks and radio, a few seconds of each" width="960"></p>
+<p align="center"><em>MASS on a real bar display, with a real library: albums, playlists, podcasts, audiobooks and radio.
+Full video: <a href="docs/media/sections-real.mp4">sections-real.mp4</a></em></p>
 
-<p align="center"><img src="docs/media/albums.gif" alt="MASS: the CD shelf, an album taken out and played" width="960"></p>
+> The pictures below, and each section's guide, start with footage of MASS on a real display. Further down each guide,
+> the animations use MASS's demo library: made-up artists, albums, podcasts, books and stations, with covers MASS draws
+> itself. Connected to your Music Assistant, MASS shows your own library with the real covers and station logos.
 
-Each part of your library has its own section, chosen from the tabs in the bottom strip. Each has a page with a short
-animation of how it works. To try them yourself, see **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**.
+Each part of your library has its own section, chosen from the tabs in the bottom strip. Each has a page with footage
+and a short animation of how it works. To try them yourself, see **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**.
 
 | | Section | |
 |---|---|---|
-| <img src="docs/media/albums.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
-| <img src="docs/media/playlists.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists (handwritten, on blank tapes in the service's colour), shop-bought for a service's (printed, with their covers). The tape goes in, the reels turn, the VU meters move. |
-| <img src="docs/media/podcasts.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
-| <img src="docs/media/audiobooks.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
-| <img src="docs/media/radio.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |
+| <img src="docs/media/albums-photo.jpg" width="240" alt=""> | **[Albums](docs/guide/albums.md)** | CD spines on a shelf. Tap one and it swings out to its cover and tracks; the spine's colour bar says which services it is on and the audio quality. |
+| <img src="docs/media/playlists-photo.jpg" width="240" alt=""> | **[Playlists](docs/guide/playlists.md)** | Cassettes in a rack beside a silver 80s tape deck: home-made tapes for your own playlists (handwritten, on blank tapes in the service's colour), shop-bought for a service's (printed, with their covers). The tape goes in, the reels turn, the VU meters move. |
+| <img src="docs/media/podcasts-photo.jpg" width="240" alt=""> | **[Podcasts](docs/guide/podcasts.md)** | Magazines on a newsstand rack, episodes newest first; back 15 s, forward 30 s. |
+| <img src="docs/media/audiobooks-photo.jpg" width="240" alt=""> | **[Audiobooks](docs/guide/audiobooks.md)** | Paperbacks that open to their chapters and carry on where you left off. |
+| <img src="docs/media/radio-photo.jpg" width="240" alt=""> | **[Radio](docs/guide/radio.md)** | A valve radio: turn the dial to a station on the glowing scale, or press a preset key. |
 
 Two more pages aren't tabs:
 
 | | | |
 |---|---|---|
-| <img src="docs/media/party.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
-| <img src="docs/media/room.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
+| <img src="docs/media/party-real.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
+| <img src="docs/media/room-photo.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
 
 And everywhere:
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs doesn't stop
@@ -143,8 +146,8 @@ Home Assistant entities, in the player's settings in Music Assistant. MASS's con
 everything else that uses Music Assistant.
 
 **An amp that only answers to infrared** (volume up, volume down and a mute toggle, usually as Home Assistant scripts):
-MASS can press those itself. On the phone setup page, under **Volume**, choose **IR amp** for the player, add a Home
-Assistant address and token, and choose the up, down and mute scripts (or buttons). Then:
+MASS can press those itself. On the phone setup page, open **Home Assistant set up**, add a Home Assistant address and
+token, then under **Amp volume** choose **IR amp** for the player and the up, down and mute scripts (or buttons). Then:
 - the CD shelf shows **−** and **+** (press and hold to keep going, quicker the longer you hold) and a mute toggle;
 - the deck's Level slider becomes a lever that springs back to the middle: push it left or right, further for quicker;
 - the radio's knob turns endlessly, a step for every notch (15°); a tap is mute; the dial flickers with each step.
@@ -155,7 +158,8 @@ repeat themselves, tick **send them a `steps` count**, and MASS sends `steps: n`
 In Music Assistant, set the player's own volume to fixed, so there is only one volume control.
 
 ## Setup on the Pi
-MASS is made for a Raspberry Pi 5 with a 2560x720 bar touch display, starting full screen whenever it is switched on.
+MASS is made for a Raspberry Pi 5 with a 2560x720 bar touch display, starting full screen whenever it is switched on
+([the display we use](docs/guide/pi-setup.md#the-display-we-use): a 14.5-inch LESOWN, sold by many sellers).
 **[Setting up a Raspberry Pi display](docs/guide/pi-setup.md)** goes through it: what to buy (including the cables: the
 Pi 5 needs HDMI for the picture and USB for touch), Raspberry Pi OS, and then two lines on the Pi:
 
@@ -207,7 +211,8 @@ changed version over a network, you must make your source code available to them
 MASS, and anything built from it, open.
 
 **Contributions are welcome**: ideas and problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
-pull requests. By sending a pull request you agree that your contribution is licensed under the same licence as MASS.
+pull requests against the **`dev`** branch (`main` holds only released versions;
+[more](docs/guide/developers.md#branches-releases-and-updates)). By sending a pull request you agree that your contribution is licensed under the same licence as MASS.
 
 **Not covered by the licence:** the MASS name and logo, and the Beyond the Veg name. A changed version you share should
 have a name and logo of its own, so people can tell it apart from MASS.

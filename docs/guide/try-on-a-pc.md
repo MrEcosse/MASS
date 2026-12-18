@@ -162,8 +162,9 @@ MASS signs in to Music Assistant with a **long-lived token**, a long password-li
 2. Open **your profile** and create a **long-lived token**. Give it a name you will recognise, such as *MASS display*.
 3. **Copy** the token.
 
-> Tip: if your Music Assistant has user roles, make a separate user for the display with the **User** role (not
-> Administrator), and create the token as that user. See [Privacy and security](privacy.md).
+> Tip: create the token as the person whose music MASS should show. From Music Assistant 2.11 a member's own playlists
+> and music accounts are theirs unless shared ([more](phone-setup.md#music-assistant)). See also
+> [Privacy and security](privacy.md).
 
 ### Step 4: Fill in the setup page
 

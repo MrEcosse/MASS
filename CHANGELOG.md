@@ -3,6 +3,41 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## 1.0.0 (18 Dec 2026)
+
+MASS 1.0, the first full release: everything in the 0.5 previews, and the changes below.
+
+**Music Assistant 2.11**
+- Ready for Music Assistant 2.11 (its changes checked against everything MASS asks of it), and still works with 2.10.
+- The phone page says which Music Assistant account MASS signed in as, and Music Assistant's version. From Music
+  Assistant 2.11 a member's own playlists and music accounts are theirs unless shared: the phone page and the guides say
+  what that means for the display's token.
+
+**The phone setup page**
+- A menu across the top jumps to each part.
+- Everything to do with Home Assistant (the connection, IR amp volume and the Room page) is optional, so it has moved to
+  its own **Home Assistant set up** pages. The main settings show one line about it, and the Players part says how volume
+  is done.
+- The jukebox tick box has a **Party mode** heading of its own.
+
+**Updates and the dev branch**
+- Releases are made from `dev` into `main`, which holds only released versions.
+- A developer option to follow `dev`, for trying new work early: on the display's About, tap the big MASS logo seven
+  times, then confirm past a warning that dev is experimental. **Back to the releases** returns to the latest release.
+  Switching takes the same care as an update, and goes back by itself if the display doesn't come back.
+- A display following `dev` says so under *About*, shows what's new there, and updates from it with a tap (**Update from
+  dev**, with **Go back**).
+
+**Fixes**
+- If Home Assistant refuses the token, the Room page settings on the phone now say so instead of "Checking Home Assistant…".
+- Messages shown while the display's settings are open (such as an update error) are no longer hidden behind them.
+
+**Docs**
+- The README opens *What it does* with real footage of each music section, and its pictures are photos of a real display.
+- Every section's guide, and Party mode's, opens with footage of MASS on a real bar display.
+- The pictures in the phone setup guide show the new layout.
+- Forms for reporting a problem or suggesting an idea on GitHub.
+
 ## 0.5.5 (5 Dec 2026)
 
 - Playlists: every tape has its own look, the same on its spine, its cassette and its inlay card. Shop-bought tapes are

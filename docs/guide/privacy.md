@@ -44,8 +44,10 @@ add, edit or delete anything in your library, and it doesn't change any Music As
 **Your token**
 - MASS signs in with a long-lived Music Assistant token that you create in your Music Assistant profile. You can
   revoke it there at any time, and MASS stops working until you give it a new one.
-- The token can do whatever the user it belongs to can do. If your Music Assistant has user roles, consider making a
-  separate user for the display with the **User** role (not Administrator) and creating the token as that user.
+- The token can do whatever the user it belongs to can do, and MASS sees the music that user can see. If your Music
+  Assistant has user roles, consider a user for the display with the **User** role (not Administrator), and share with
+  it what it should show; from Music Assistant 2.11 members' own playlists and music accounts are theirs unless shared
+  ([more](phone-setup.md#music-assistant)).
 - You paste the token on your phone, into the setup page; it goes to the display and is kept there in `settings.json`,
   readable only by the user MASS runs as (and listed in `.gitignore`, so it isn't committed). The phone page is never
   sent the token back, only whether one is saved. Anyone who can read the display's files can read it.

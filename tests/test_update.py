@@ -34,7 +34,7 @@ release('v9.9.9', '- A new thing\n- A fixed thing')
 # the clock moved to 3 in the morning, the night window for updating by itself (only on once the setting is)
 lt = time.localtime(); shift = ((3 - lt.tm_hour) % 24) * 3600 - lt.tm_min * 60 + 600
 env = dict(os.environ, MASS_RELEASES_URL=latest.as_uri(), MASS_UPDATE_FIRST='1', MASS_UPDATE_CONFIRM='8', MASS_UPDATE_EVERY='2',
-           MASS_CLOCK_SHIFT=str(shift), MASS_HELPER=str(t / 'no-helper'))
+           MASS_CLOCK_SHIFT=str(shift), MASS_HELPER=str(t / 'no-helper'), MASS_BRANCH_EVERY='1')
 srv = subprocess.Popen([sys.executable, str(mass / 'serve.py'), str(PORT)], cwd=mass, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 def get(p):
     for _ in range(40):
@@ -106,6 +106,80 @@ try:
     try: urllib.request.urlopen(urllib.request.Request(URL + '/api/setup/update?k=wrong', data=b'{"action":"check"}', headers={'Content-Type': 'application/json'})); bad = False
     except urllib.error.HTTPError as e: bad = e.code == 401
     check('  updating from the phone needs the setup code', bad)
+
+    # a copy following another branch (dev, on a test display): not taken back to the releases
+    base = sh('git', 'rev-parse', 'HEAD', cwd=mass).strip(); ver = get('/api/rev')['version']
+    # dev on the pretend GitHub: this commit plus one new change
+    git('branch', '-f', 'dev', base); git('checkout', '-q', 'dev')
+    (work / 'README.md').write_text((work / 'README.md').read_text() + '\nA dev change.\n'); git('commit', '-qam', 'A dev change')
+    git('push', '-q', str(origin), 'dev'); git('checkout', '-q', 'main')
+    sh('git', 'checkout', '-q', '-b', 'dev', cwd=mass); time.sleep(1.5)
+    r = post('/api/update', {'action': 'update'})
+    check('following dev: no release Update (it would take it back), and says so', 'follows the dev branch' in (r.get('error') or ''), r)
+    st = post('/api/update', {'action': 'check'})
+    check('  Check now: the new change on dev, by its title', st.get('branch') == 'dev' and st['canUpdate'] is False
+          and st['pull'] == {'behind': 1, 'ahead': 0, 'changes': ['A dev change'], 'dirty': False} and not st['available'], st.get('pull'))
+    check('  and the gear\'s dot shows', get('/api/rev')['update'] == 'dev', get('/api/rev'))
+    (mass / 'README.md').write_text((mass / 'README.md').read_text() + 'edited on the Pi\n')
+    r = post('/api/update', {'action': 'pull'})
+    check('  a copy with changes made on the Pi is left alone', 'changes made on the Pi' in (r.get('error') or ''), r)
+    sh('git', 'checkout', '-q', '--', 'README.md', cwd=mass)
+    r = post('/api/update', {'action': 'pull'})
+    time.sleep(2); came = wait_version(ver, 20)
+    if came: post('/api/report', {'players': [], 'status': {}, 'version': ver})
+    time.sleep(1)
+    check('Update from dev: brought up to date (a git pull) and restarted', not r.get('error') and came
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'dev', cwd=work) and state().get('status') == 'ok', (r, state()))
+    st = post('/api/update', {'action': 'check'})
+    check('  up to date with dev now, and Go back offered', st['pull']['behind'] == 0 and st['back'] == 'before the update', (st['pull'], st['back']))
+    post('/api/update', {'action': 'back'}); time.sleep(2); wait_version(ver, 20)
+    check('  Go back: where it was before', sh('git', 'rev-parse', 'HEAD', cwd=mass).strip() == base)
+    git('checkout', '-q', 'dev'); (work / 'serve.py').write_text((work / 'serve.py').read_text() + '\nthis is not python\n')
+    git('commit', '-qam', 'A broken change'); git('push', '-q', str(origin), 'dev'); git('checkout', '-q', 'main')
+    r = post('/api/update', {'action': 'pull'})
+    check('a broken change on dev: it doesn\'t start, so MASS stays as it was', 'did not start' in (r.get('error') or '') and sh('git', 'rev-parse', 'HEAD', cwd=mass).strip() == base, r)
+    # the developer option: following dev, and back to the releases (main), from the display's About tab
+    br = lambda: sh('git', 'rev-parse', '--abbrev-ref', 'HEAD', cwd=mass)
+    r = post('/api/update', {'action': 'follow', 'branch': 'main'})
+    check('back to the releases while main on GitHub is broken: it doesn\'t start, so MASS stays on dev',
+          'did not start' in (r.get('error') or '') and br() == 'dev' and sh('git', 'rev-parse', 'HEAD', cwd=mass) == base, (r, br()))
+    git('checkout', '-q', 'dev'); git('revert', '--no-edit', 'HEAD'); git('push', '-q', str(origin), 'dev')   # dev mended
+    git('checkout', '-q', 'main'); git('revert', '--no-edit', 'HEAD'); git('push', '-q', str(origin), 'main')  # and main
+    sh('git', 'checkout', '-q', '-B', 'main', base, cwd=mass); sh('git', 'branch', '-q', '-D', 'dev', cwd=mass); time.sleep(1.5)
+    r = post('/api/update', {'action': 'follow', 'branch': 'main'})
+    check('  on the releases already: says so', 'Already following the releases' in (r.get('error') or ''), r)
+    (mass / 'README.md').write_text((mass / 'README.md').read_text() + 'edited on the Pi\n')
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    check('  a copy with changes made on the Pi is left alone', 'changes made on the Pi' in (r.get('error') or '') and br() == 'main', r)
+    sh('git', 'checkout', '-q', '--', 'README.md', cwd=mass)
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    time.sleep(2); wait_version(ver, 20); time.sleep(1)
+    check('Follow dev: the latest dev, on a dev branch that tracks GitHub\'s, and restarted', not r.get('error') and br() == 'dev'
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'dev', cwd=work)
+          and sh('git', 'rev-parse', '--abbrev-ref', 'dev@{upstream}', cwd=mass) == 'origin/dev' and state().get('status') == 'pending', (r, br(), state()))
+    time.sleep(9)   # the display doesn't come back on it: MASS goes back by itself, to the releases' branch too
+    wait_version(ver, 20); time.sleep(1)
+    check('  the display didn\'t come back on it: back by itself, on main where it was', br() == 'main'
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == base and state().get('status') == 'rolled-back', (br(), state()))
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    time.sleep(2); wait_version(ver, 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': ver}); time.sleep(1)
+    st = get('/api/update')
+    check('  and again, with the display coming back: done, following dev, no "Go back" (Back to the releases instead)',
+          br() == 'dev' and state().get('status') == 'ok' and st['branch'] == 'dev' and st['back'] is None, (br(), state(), st.get('back')))
+    r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
+    check('  following dev already: says so', 'Already following dev' in (r.get('error') or ''), r)
+    r = post('/api/update', {'action': 'follow', 'branch': 'main'})
+    time.sleep(2); wait_version('9.9.9', 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': '9.9.9'}); time.sleep(1)
+    check('Back to the releases: on main as GitHub has it, and done', not r.get('error') and br() == 'main'
+          and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'main', cwd=work) and state().get('status') == 'ok'
+          and get('/api/update')['branch'] is None, (r, br(), state()))
+    r = post('/api/update', {'action': 'follow', 'branch': 'nonsense'})
+    check('  only dev or main', 'Unknown branch' in (r.get('error') or ''), r)
+    sh('git', 'checkout', '-q', '-B', 'main', base, cwd=mass); sh('git', 'branch', '-q', '-D', 'dev', cwd=mass)
+    time.sleep(1.5)
+    srv.terminate(); srv.wait(); srv = subprocess.Popen([sys.executable, str(mass / 'serve.py'), str(PORT)], cwd=mass, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    wait_version(ver, 20)   # (started again on the base it was moved back to)
+    code = post('/api/pair', {})['code']   # (a new setup code: MASS restarted)
 
     # updating by itself overnight (it is "3 in the morning" for this server)
     ph = get(f'/api/setup?k={code}')
