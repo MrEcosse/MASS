@@ -27,7 +27,8 @@ episodes of a podcast you subscribe to.
 **Using MASS**
 - [What it does](#what-it-does), with a page for each section: [Albums](docs/guide/albums.md) ·
   [Playlists](docs/guide/playlists.md) · [Podcasts](docs/guide/podcasts.md) · [Audiobooks](docs/guide/audiobooks.md) ·
-  [Radio](docs/guide/radio.md) · [Party mode](docs/guide/party.md) · [The Room page](docs/guide/room.md)
+  [Radio](docs/guide/radio.md) · [Party mode](docs/guide/party.md) · [The Room page](docs/guide/room.md) ·
+  [The Sources page](docs/guide/sources.md)
 - [How MASS works with Music Assistant](#how-mass-works-with-music-assistant)
 - [Volume, mute and amplifiers](#volume-mute-and-amplifiers)
 
@@ -71,6 +72,7 @@ Two more pages aren't tabs:
 |---|---|---|
 | <img src="docs/media/party-real.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
 | <img src="docs/media/room-photo.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
+| <img src="docs/media/sources-tv.jpg" width="240" alt=""> | **[The Sources page](docs/guide/sources.md)** | Optional, with [WHARP](https://github.com/MrEcosse/wharp): a remote for the room's TV and AV, in the same brass. Choose a source on a spinning roller, then volume, mute and the source's controls. Every key goes through WHARP. |
 
 And everywhere:
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs doesn't stop

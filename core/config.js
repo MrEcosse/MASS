@@ -83,6 +83,10 @@ export const newSetupCode = () => call('pair', {});
 // the Room page: Home Assistant, through MASS's server (which keeps the token and says what may be touched)
 export const roomState = () => call('room/state');
 export const roomAct = body => call('room/act', body);
+// the Sources page: a WHARP remote, through MASS's server (the room's Activity Selector, and keys through its Send Key script)
+export const wharpState = () => call('wharp/state');
+export const wharpKey = key => call('wharp/key', { key });
+export const wharpSource = option => call('wharp/source', { option });
 // the screen's power, for sleep (serve.py switches it with wlopm where it can)
 export const screenPower = (on, mode) => call('screen', { on, mode });
 export const screenWait = () => call('screen/wait');   // asleep: answers when a touch has woken the screen (or after 25 s)

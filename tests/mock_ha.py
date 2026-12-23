@@ -22,6 +22,10 @@ STATES += [
     ent('scene.reading', 'scening', friendly_name='Reading'), ent('scene.all_off', 'scening', friendly_name='All off'),
     ent('cover.bay_curtains', 'open', friendly_name='Bay curtains', device_class='curtain', current_position=60, supported_features=15),
     ent('cover.side_blind', 'open', friendly_name='Side blind', device_class='blind', supported_features=11),
+    # WHARP: the room's Activity Selector and its Send Key script (POST /_set changes the activity, as a remote would)
+    ent('input_select.wharp_activity', 'Off', friendly_name='WHARP Activity Selector',
+        options=['Off', 'TV', 'Fire TV', 'Play a CD', 'Vinyl', 'Music']),
+    ent('script.wharp_send_key_lounge', 'off', friendly_name='WHARP Send Key - Lounge'),
 ]
 BY = {x['entity_id']: x for x in STATES}
 # areas, over the websocket API: the lamps are in the living room through their device, the rest directly
@@ -48,6 +52,7 @@ def apply(domain, service, data):
     elif service == 'open_cover': x['state'] = 'open'
     elif service == 'close_cover': x['state'] = 'closed'
     elif domain == 'script' and service == 'turn_on': pass
+    elif domain == 'input_select' and service == 'select_option': x['state'] = data['option']
 
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -86,6 +91,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path == '/_calls': return self.reply(CALLS)
         if not self.authed(): return
         if self.path == '/api/states': return self.reply(STATES)
+        if self.path.startswith('/api/states/') and self.path[12:] in BY: return self.reply(BY[self.path[12:]])
         self.reply({}, 404)
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0); data = json.loads(self.rfile.read(n) or b'{}') if n else {}

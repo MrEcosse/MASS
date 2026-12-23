@@ -3,6 +3,18 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## Unreleased (on dev)
+
+**The Sources page: a WHARP remote** ([guide](docs/guide/sources.md))
+- With [WHARP](https://github.com/MrEcosse/wharp) running the room's AV system, the display can be another remote for it,
+  in the Room page's wall-plate look: a clock (or the thermostat), a roller window over a button per activity, one brass
+  plate of controls (volume and mute first, then a Smart TV, streaming box, disc player or volume-only layout, then the
+  activity's extra buttons), and the Room page's scenes. Choosing a source spins the roller.
+- MASS is purely a WHARP remote: it sets the Activity Selector and presses WHARP keys through the room's Send Key script.
+- Set up on the phone, under Home Assistant set up → WHARP remote. Each activity's layout is guessed from its name;
+  extra buttons get spare keys (`f12` downwards) to map in the activity's Device Mapper.
+- A player's volume on the shelves can go through WHARP too (Amp volume → WHARP remote).
+
 ## 1.0.0 (18 Dec 2026)
 
 MASS 1.0, the first full release: everything in the 0.5 previews, and the changes below.

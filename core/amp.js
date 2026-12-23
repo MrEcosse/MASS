@@ -1,7 +1,7 @@
 // Volume and mute, whichever way the player's amp is controlled.
 //
 // Most players: through Music Assistant (its volume and mute, with the level and mute state it reports).
-// A player whose amp only answers to infrared: MASS's server (serve.py) calls the volume up, volume down and mute
+// A player whose amp only answers to infrared (or that goes through a WHARP remote): MASS's server (serve.py) calls the volume up, volume down and mute
 // scripts chosen on the phone setup page, in Home Assistant. Then there is no level and no mute state to show,
 // only presses to send.
 //
@@ -20,10 +20,13 @@ const MAX_PENDING = 3;
 let currentId = () => null;
 export function attachAmp(getId) { currentId = getId; }
 
-// the IR amp set up for a player, or null (Music Assistant does its volume)
+// the IR amp set up for a player, or null (Music Assistant does its volume). A player whose volume goes through the
+// room's WHARP remote counts as one too: the server presses WHARP's volume_up, volume_down and mute keys for it.
 export function ampOf(id = currentId()) {
   const s = config.settings, a = s && s.volume && id ? s.volume[id] : null;
-  return config.hasServer && a && a.mode === 'ir' && s.ha && s.ha.tokenSet ? a : null;
+  if (!config.hasServer || !a || !s.ha || !s.ha.tokenSet) return null;
+  if (a.mode === 'wharp') return s.wharp && s.wharp.selector && s.wharp.script ? { mode: 'wharp', mute: true, steps: false } : null;
+  return a.mode === 'ir' ? a : null;
 }
 export const irMode = () => !!ampOf();
 export const hasIrMute = () => { const a = ampOf(); return !!(a && a.mute); };
