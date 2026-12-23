@@ -69,6 +69,22 @@
   .jump a.on{border-color:var(--acc);color:var(--acc)}
   #main > section, #main h3[id]{scroll-margin-top:var(--jump-h,64px)}
   .link.off{opacity:.55}
+  .wa{padding:14px 0;border-bottom:1px solid var(--line)}
+  .wa:last-child{border-bottom:0}
+  .wa .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .wa .top b{font-size:17px}
+  .wa .top select{width:auto;max-width:60%}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+  .chip code{font-weight:400;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted}
+  .chip button{padding:2px 8px;background:none;color:var(--mute);font-size:16px}
+  .add{display:flex;gap:8px;margin-top:10px}
+  .add input{flex:1}
+  .add button{padding:8px 16px}
+  .seg2{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
+  .seg2 label{flex:1;margin:0;text-align:center;padding:10px;font-weight:600;cursor:pointer}
+  .seg2 input{display:none}
+  .seg2 label:has(input:checked){background:var(--acc);color:var(--acc-ink)}
   #party-h{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
 </style>
 </head>
@@ -156,12 +172,12 @@
   <section id="ha-intro" data-page="ha">
     <h2>Home Assistant set up</h2>
     <p class="hint" style="margin-top:0">This set up is optional. You only need it for a Room page (heating, lights, scenes and blinds on the
-      display) or to control an IR amp's volume. Without it, MASS never talks to Home Assistant.</p>
+      display), a WHARP remote, or to control an IR amp's volume. Without it, MASS never talks to Home Assistant.</p>
   </section>
   <section id="ha-box" data-page="ha">
     <h2>Connection</h2>
     <p class="hint warn">MASS's server on the display keeps this token and uses it only to run the volume scripts you choose for an
-      IR amp and the heating, lights, scenes and blinds you choose for the Room page (nothing else). But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
+      IR amp, the heating, lights, scenes and blinds you choose for the Room page, and the WHARP remote's Activity Selector and Send Key script (nothing else). But a Home Assistant token can't be limited: it can do anything its user can. So make a separate
       Home Assistant user for the display (not an administrator), create the token as that user, and revoke it there if you stop using
       this. The token never goes to the display's browser or back to this phone.</p>
     <label for="ha-server">Address</label>
@@ -172,6 +188,10 @@
     <div class="row"><button id="save-ha">Save and check</button><button class="plain" id="clear-ha">Remove token</button><span class="saved" id="saved-ha">Saved</span></div>
     <div class="status" id="ha-status">…</div>
   </section>
+  <section id="wharp-link" class="link" data-page="ha">
+    <div><h2>WHARP remote</h2><p class="hint sum" id="wharp-sum">Optional: use the display as a remote for the room's TV and AV.</p></div>
+    <button class="plain" data-go="wharp" aria-label="Set up the WHARP remote">Set up ›</button>
+  </section>
   <section id="vol-link" class="link" data-page="ha">
     <div><h2>Amp volume</h2><p class="hint sum" id="vol-sum">Every player through Music Assistant.</p></div>
     <button class="plain" data-go="volume" aria-label="Set up amp volume">Set up ›</button>
@@ -180,12 +200,39 @@
     <div><h2>Room page</h2><p class="hint sum" id="room-sum">Optional: heating, lights, scenes and blinds from Home Assistant.</p></div>
     <button class="plain" id="open-room" data-go="room" aria-label="Set up the Room page">Set up ›</button>
   </section>
+  <div data-page="wharp"><a class="back" href="#" data-go="ha">‹ Home Assistant set up</a></div>
+  <section id="wharp" data-page="wharp">
+    <h2>WHARP remote</h2>
+    <p class="hint" style="margin-top:0">Use this display as a remote for the room's AV system with
+      <a href="https://github.com/MrEcosse/wharp">WHARP</a>: choose a source, then control it and its volume on the Sources page
+      (the remote icon beside the gear). Every key goes through WHARP, the same as your physical remote, and choosing a source sets the
+      room's Activity Selector. MASS never talks to the equipment itself.</p>
+    <div id="wharp-off" class="status">Set up Home Assistant first.</div>
+    <div id="wharp-on" hidden>
+      <label for="wharp-sel">Activity Selector</label>
+      <select id="wharp-sel"></select>
+      <label for="wharp-script">Send Key script</label>
+      <select id="wharp-script"></select>
+      <p class="hint">A script from the WHARP - Send Key blueprint, with this room's Router's Software remote name as its Default remote name.</p>
+      <div class="status" id="wharp-found"></div>
+      <label>On the left of the Sources page</label>
+      <div class="seg2"><label><input type="radio" name="wharp-left" value="clock">Clock</label><label><input type="radio" name="wharp-left" value="stat">Thermostat</label></div>
+      <p class="hint">The thermostat is the Room page's heating.</p>
+      <h3 style="margin-top:22px">The activities</h3>
+      <p class="hint" style="margin-top:0">Choose the controls for each; MASS has guessed from the names. An extra button sends a spare WHARP key
+        (MASS picks one; tap it to choose another, such as <code>red</code> to match your remote): map it to what the button should do
+        in that activity's Device Mapper.</p>
+      <div id="wharp-acts"></div>
+      <div class="row"><button id="save-wharp">Save WHARP remote</button><button class="plain" id="clear-wharp">Turn off</button><span class="saved" id="saved-wharp">Saved</span></div>
+    </div>
+  </section>
   <div data-page="volume"><a class="back" href="#" data-go="ha">‹ Home Assistant set up</a></div>
   <section id="volume" data-page="volume">
     <h2>Amp volume</h2>
     <p class="hint" style="margin-top:0">Music Assistant does each player's volume and mute, including an amp you have linked to the player in
       Music Assistant (its Home Assistant plugin can link an amp's volume, mute and power). For an amp that only answers to infrared,
-      MASS can press your Home Assistant scripts instead: choose "IR amp" for its player.</p>
+      MASS can press your Home Assistant scripts instead: choose "IR amp" for its player. With a WHARP remote set up, WHARP
+      looks after the room's amp: choose "WHARP remote" for the room's player, and MASS presses WHARP's volume and mute keys.</p>
     <div class="status" id="vol-off" hidden>Connect Home Assistant first: <a href="#" data-go="ha">Home Assistant set up</a>, under Connection.</div>
     <div id="vol-list"></div>
     <datalist id="ha-ents"></datalist>
@@ -226,7 +273,7 @@
   const code = new URLSearchParams(location.search).get('k') || '';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', haErr = '', haOk = false, entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [];
+  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', haErr = '', haOk = false, entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [], wharpEnts = null, wharpPick = null, wharpSig = '';
 
   async function api(body) {
     const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
@@ -420,11 +467,14 @@
         if (a) { e.preventDefault(); go(a.dataset.go); } else if (j) { e.preventDefault(); jump(j.dataset.jump); }
       });
       showPage();
+      wharpEvents();
       $('save-room').onclick = () => save('room', { room: { title: $('room-title').value.trim(), area: $('room-area').value, names: roomNames, inverted: roomInv.filter(x => roomPick.covers.includes(x)), ...roomPick } }).then(() => { roomSig = ''; });
       $('save-volume').onclick = () => {
         const volume = {};
         for (const row of document.querySelectorAll('.vp')) {
-          if (row.querySelector('[data-mode]').value !== 'ir') continue;
+          const mode = row.querySelector('[data-mode]').value;
+          if (mode === 'wharp') { volume[row.dataset.player] = { mode }; continue; }
+          if (mode !== 'ir') continue;
           const v = k => row.querySelector(`[data-f=${k}]`).value.trim();
           if (!v('up') || !v('down')) return alert('Choose the volume up and volume down scripts for ' + row.dataset.name);
           volume[row.dataset.player] = { mode: 'ir', up: v('up'), down: v('down'), mute: v('mute'), steps: row.querySelector('[data-f=steps]').checked };
@@ -433,10 +483,11 @@
         save('volume', { volume });
       };
     }
-    roomSummary(); haSummary();
+    roomSummary(); wharpSummary(); haSummary();
     $('token').placeholder = state.ma.tokenSet ? 'Saved (paste a new one to change it)' : 'Paste a long-lived token';
     renderVolume();
     renderRoom();
+    renderWharp();
     $('pin-state').textContent = state.pinSet ? 'The settings on the display are locked with a PIN.' : 'No PIN: anyone at the display can open the settings.';
     // what the display says about its connection
     const rep = state.report || {}, st = rep.status, age = rep.at ? Date.now() / 1000 - rep.at : 1e9, el = $('status');
@@ -471,16 +522,16 @@
   // the Volume card: a row for each player this display may use
   function renderVolume() {
     const players = ((state.report || {}).players || []).filter(p => !state.players.allowed || state.players.allowed.includes(p.id));
-    const sig = JSON.stringify(players.map(p => [p.id, p.name])) + JSON.stringify(state.volume) + state.ha.tokenSet;
+    const sig = JSON.stringify(players.map(p => [p.id, p.name])) + JSON.stringify(state.volume) + state.ha.tokenSet + wharpReady();
     if (sig !== volSig) {
       volSig = sig;
       const field = (k, a, label) => `<label>${label}</label><input type="text" list="ha-ents" data-f="${k}" value="${esc(a[k] || '')}"
         autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="script.amp_${k === 'mute' ? 'mute' : 'volume_' + k}">`;
       $('vol-list').innerHTML = players.length ? players.map(p => {
-        const a = (state.volume || {})[p.id] || {}, ir = a.mode === 'ir';
+        const a = (state.volume || {})[p.id] || {}, ir = a.mode === 'ir', wh = wharpReady();
         return `<div class="vp" data-player="${esc(p.id)}" data-name="${esc(p.name)}">
           <div class="top"><span>${esc(p.name)}</span><select data-mode aria-label="Volume for ${esc(p.name)}">
-            <option value="ma">Music Assistant</option><option value="ir" ${ir ? 'selected' : ''}>IR amp</option></select></div>
+            <option value="ma">Music Assistant</option>${wh ? `<option value="wharp" ${a.mode === 'wharp' ? 'selected' : ''}>WHARP remote</option>` : ''}${!wh || ir ? `<option value="ir" ${ir ? 'selected' : ''}>IR amp</option>` : ''}</select></div>
           <div class="ir" ${ir ? '' : 'hidden'}>
             ${field('up', a, 'Volume up')}${field('down', a, 'Volume down')}${field('mute', a, 'Mute toggle (optional)')}
             <label class="chk"><input type="checkbox" data-f="steps" ${a.steps ? 'checked' : ''}><span>My volume scripts repeat themselves: send them a <code>steps</code> count</span></label>
@@ -494,15 +545,16 @@
     const haSig = state.ha.server + state.ha.tokenSet;
     if (state.ha.tokenSet && haChecked !== haSig) {
       haChecked = haSig; haErr = ''; haOk = false; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
-      fetch('/api/setup/ha?room=1&k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
+      fetch('/api/setup/ha?room=1&wharp=1&k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
         const el = $('ha-status');
         if (j.ok) {
           entities = j.entities || [];
           $('ha-ents').innerHTML = entities.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
           roomEnts = j.room || null; roomSig = ''; renderRoom();
+          wharpEnts = j.wharp || null; wharpSig = ''; renderWharp();
           haOk = true; haSummary();
           el.className = 'status good'; el.textContent = `Connected · ${entities.length} scripts and buttons`;
-        } else { el.className = 'status bad'; el.textContent = haErr = j.error || 'Home Assistant did not answer'; renderRoom(); haSummary(); }
+        } else { el.className = 'status bad'; el.textContent = haErr = j.error || 'Home Assistant did not answer'; renderRoom(); renderWharp(); haSummary(); }
       }).catch(() => { $('ha-status').className = 'status bad'; $('ha-status').textContent = haErr = 'Could not check Home Assistant'; renderRoom(); haSummary(); });
     } else if (!state.ha.tokenSet) { haChecked = ''; haOk = false; haErr = ''; $('ha-status').className = 'status'; $('ha-status').textContent = 'Not set up yet: enter the address and token.'; }
   }
@@ -519,7 +571,7 @@
   // Pages: the main settings (no #), Home Assistant set up (#ha), and its pages (#volume, #room). They are all in the
   // page at once, so choices not saved yet survive going back and forth. "‹ …" goes up a level: the phone's Back when
   // that is where it came from, so Back and the link never disagree.
-  const UP = { ha: '', volume: 'ha', room: 'ha' };
+  const UP = { ha: '', volume: 'ha', room: 'ha', wharp: 'ha' };
   const here = () => { const h = location.hash.slice(1); return h in UP ? h : ''; };
   function showPage() {
     const main = $('main');
@@ -565,14 +617,17 @@
       : `Volume and mute go through Music Assistant, including an amp linked to a player there. For an amp that only answers to infrared, see ${link}.`;
     $('vol-sum').textContent = ir.length ? `${and(ir)}: IR amp${ir.length === 1 ? '' : 's'}. Other players through Music Assistant.` : 'Every player through Music Assistant.';
     const bits = [];
-    if (!state.ha.tokenSet) bits.push('Optional, not set up. Only for a Room page or an IR amp.');
+    if (!state.ha.tokenSet) bits.push('Optional, not set up. Only for a Room page, a WHARP remote or an IR amp.');
     else {
       bits.push(haErr ? 'Not connected: ' + haErr : haOk ? 'Connected' : 'Checking…');
       if (ir.length) bits.push(`IR amp for ${and(ir)}`);
+      if (wharpReady()) bits.push('WHARP remote');
       if (n) bits.push('Room page' + (rm.title ? ': ' + rm.title : ''));
     }
     $('ha-sum').textContent = bits.join(' · ');
-    for (const id of ['vol-link', 'room-link']) $(id).classList.toggle('off', !state.ha.tokenSet);
+    if (wharpReady()) $('vol-sum').textContent = Object.values(state.volume || {}).some(a => a && a.mode === 'wharp')
+      ? 'Through the WHARP remote for the room\'s player.' : 'WHARP looks after the room\'s amp: choose WHARP remote for the room\'s player.';
+    for (const id of ['vol-link', 'room-link', 'wharp-link']) $(id).classList.toggle('off', !state.ha.tokenSet);
   }
   // the Room page's card: what is on it, or that it is off
   function roomSummary() {
@@ -582,6 +637,108 @@
       n('scenes') && `${n('scenes')} scene${n('scenes') === 1 ? '' : 's'}`, n('covers') && `${n('covers')} ${n('covers') === 1 ? 'curtain or blind' : 'curtains or blinds'}`].filter(Boolean);
     el.textContent = bits.length ? `${rm.title ? rm.title + ': ' : 'On: '}${bits.join(', ')}.`
       : 'Off. Heating, lights, scenes and blinds on the display.';
+  }
+
+  // ---- the WHARP remote: the room's Activity Selector, its Send Key script, and each activity's controls ----
+  const LAYOUTS = [['tv', 'Smart TV'], ['box', 'Streaming box'], ['disc', 'Disc player'], ['volume', 'Volume only'], ['music', 'Music Assistant']];
+  // as the display's guess (views/sources.js guessLayout)
+  function guessLayout(name) {
+    const n = ' ' + String(name).toLowerCase() + ' ';
+    if (/fire|apple|roku|shield|chromecast|kodi|plex|sky|freeview|youview|stream|stick|box/.test(n)) return 'box';
+    if (/\btv\b|television|telly/.test(n)) return 'tv';
+    if (/\bcd\b|disc|blu-?ray|dvd/.test(n)) return 'disc';
+    if (/music|sonos|spotify|listen|wiim|mass\b|assistant/.test(n)) return 'music';
+    return 'volume';
+  }
+  // spare keys for extra buttons, f12 downwards, then the coloured ones (never the Router's activity_1..8)
+  const SPARE = ['f12', 'f11', 'f10', 'f9', 'f8', 'f7', 'f6', 'f5', 'f4', 'f3', 'f2', 'f1', 'red', 'green', 'yellow', 'blue'];
+  const wharpReady = () => !!(state && state.wharp && state.wharp.selector && state.wharp.script && state.ha.tokenSet);
+  const isOff = o => String(o).trim().toLowerCase() === 'off';
+  function wharpSummary() {
+    const w = state.wharp || {}, el = $('wharp-sum'); if (!el) return;
+    if (!wharpReady()) { el.textContent = 'Optional: use the display as a remote for the room\'s TV and AV.'; return; }
+    const sel = ((wharpEnts || {}).selectors || []).find(x => x.id === w.selector), n = sel ? sel.options.filter(o => !isOff(o)).length : Object.keys(w.acts || {}).length;
+    el.textContent = `${n} source${n === 1 ? '' : 's'} · through ${w.script.split('.')[1]}.` + (Object.values(state.volume || {}).some(a => a && a.mode === 'wharp') ? ' Volume goes through WHARP.' : '');
+  }
+  function renderWharp() {
+    const ok = !!(state.ha.tokenSet && wharpEnts);
+    $('wharp-off').hidden = ok; $('wharp-on').hidden = !ok;
+    const there = 'in <a href="#" data-go="ha">Home Assistant set up</a>, under Connection';
+    if (!ok) { $('wharp-off').innerHTML = !state.ha.tokenSet ? `Set up Home Assistant first: ${there}.`
+      : haErr ? `${esc(haErr)}. Check the address and token ${there}.` : 'Checking Home Assistant…'; return; }
+    const sig = JSON.stringify(state.wharp) + JSON.stringify(wharpEnts);
+    if (sig !== wharpSig) {
+      wharpSig = sig;
+      const w = state.wharp || {};
+      wharpPick = { selector: w.selector || '', script: w.script || '', left: w.left || 'clock', acts: JSON.parse(JSON.stringify(w.acts || {})) };
+      const opt = (list, cur, none) => `<option value="">${none}</option>` + list.map(x => `<option value="${esc(x.id)}" ${x.id === cur ? 'selected' : ''}>${esc(x.name)} (${esc(x.id)})</option>`).join('');
+      // nothing chosen yet: WHARP's own come first in the lists, so suggest them
+      const s0 = wharpPick.selector || ((wharpEnts.selectors[0] || {}).id || '').includes('wharp') && wharpEnts.selectors[0].id || '';
+      const c0 = wharpPick.script || ((wharpEnts.scripts[0] || {}).id || '').includes('wharp') && wharpEnts.scripts[0].id || '';
+      $('wharp-sel').innerHTML = opt(wharpEnts.selectors, s0, 'Choose the Activity Selector');
+      $('wharp-script').innerHTML = opt(wharpEnts.scripts, c0, 'Choose the Send Key script');
+      wharpPick.selector = $('wharp-sel').value; wharpPick.script = $('wharp-script').value;
+      for (const r of document.querySelectorAll('[name=wharp-left]')) r.checked = r.value === wharpPick.left;
+      renderActs();   // (only when something changed, so a button being typed isn't lost)
+    }
+  }
+  // a row per activity on the chosen selector: its layout, extra buttons, and what to map
+  function renderActs() {
+    const sel = (wharpEnts.selectors || []).find(x => x.id === wharpPick.selector), f = $('wharp-found');
+    if (!sel) { f.className = 'status'; f.textContent = 'Choose the Activity Selector: the dropdown helper WHARP\'s Router follows.'; $('wharp-acts').innerHTML = ''; return; }
+    const acts = sel.options.filter(o => !isOff(o));
+    f.className = 'status ' + (acts.length && sel.options.some(isOff) ? 'good' : 'bad');
+    f.textContent = !acts.length ? 'That selector has no activities.' : `Found ${sel.options.length} activities: ${sel.options.join(', ')}`
+      + (sel.options.some(isOff) ? '' : '. It has no Off option, which WHARP needs.');
+    for (const o of acts) if (!wharpPick.acts[o]) wharpPick.acts[o] = { layout: guessLayout(o), extras: [] };
+    const keep = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.addfor;
+    $('wharp-acts').innerHTML = acts.map(o => {
+      const a = wharpPick.acts[o], ex = a.extras || [], keys = ex.map(x => `<code>${esc(x.key)}</code>`);
+      const ph = { tv: 'e.g. HDMI 2', box: 'e.g. Netflix' }[a.layout] || 'e.g. Radio';
+      return `<div class="wa" data-act="${esc(o)}"><div class="top"><b>${esc(o)}</b><select data-layout aria-label="Controls for ${esc(o)}">
+          ${LAYOUTS.map(([v, l]) => `<option value="${v}" ${a.layout === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        ${a.layout === 'music' ? '<p class="hint">Chooses the activity, then goes back to the shelves: the music is played from MASS.</p>' : `
+        ${ex.length ? `<div class="chips">${ex.map((x, i) => `<span class="chip">${esc(x.label)} <code data-key="${i}" title="Change the key">${esc(x.key)}</code><button data-del="${i}" aria-label="Remove ${esc(x.label)}">✕</button></span>`).join('')}</div>` : ''}
+        ${ex.length < 8 ? `<div class="add"><input type="text" maxlength="24" placeholder="Add a button, ${ph}" data-addfor="${esc(o)}" autocomplete="off"><button class="plain" data-add>Add</button></div>` : ''}
+        ${ex.length ? `<p class="status">In the ${esc(o)} Device Mapper, map ${keys.length > 1 ? keys.slice(0, -1).join(', ') + ' and ' + keys[keys.length - 1] : keys[0]} to what each button should do.</p>` : ''}`}</div>`;
+    }).join('');
+    if (keep) { const i = document.querySelector(`[data-addfor="${CSS.escape(keep)}"]`); if (i) i.focus(); }
+  }
+  function wharpEvents() {
+    $('wharp-sel').onchange = () => { wharpPick.selector = $('wharp-sel').value; renderActs(); };
+    $('wharp-script').onchange = () => { wharpPick.script = $('wharp-script').value; };
+    for (const r of document.querySelectorAll('[name=wharp-left]')) r.onchange = () => { wharpPick.left = r.value; };
+    const W = $('wharp-acts'), actOf = el => wharpPick.acts[el.closest('[data-act]').dataset.act];
+    const add = row => {
+      const inp = row.querySelector('[data-addfor]'), label = inp.value.trim(), a = actOf(row); if (!label) return;
+      const used = a.extras.map(x => x.key), key = SPARE.find(k => !used.includes(k));
+      if (!key) return alert('No spare keys left for this activity');
+      a.extras.push({ label, key }); renderActs();
+      const again = W.querySelector(`[data-addfor="${CSS.escape(row.dataset.act)}"]`); if (again) again.focus();
+    };
+    W.addEventListener('change', e => { if (e.target.dataset.layout !== undefined) { actOf(e.target).layout = e.target.value; renderActs(); } });
+    W.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.addfor) { e.preventDefault(); add(e.target.closest('[data-act]')); } });
+    W.addEventListener('click', e => {
+      const t = e.target, a = t.closest('[data-act]') && actOf(t);
+      if (t.dataset.add !== undefined) return add(t.closest('[data-act]'));
+      if (t.dataset.del !== undefined) { a.extras.splice(+t.dataset.del, 1); return renderActs(); }
+      if (t.dataset.key !== undefined) {
+        const x = a.extras[+t.dataset.key], k = prompt(`The WHARP key "${x.label}" sends (f1 to f12, red, green, yellow, blue, or another key name):`, x.key);
+        if (k == null) return;
+        const v = k.trim();
+        if (!/^[a-z0-9_]{1,24}$/.test(v)) return alert('A WHARP key name is lower case, like f12 or red');
+        if (/^activity_\d+$/.test(v)) return alert(v + ' is kept for the Router\'s activity keys');
+        if (a.extras.some((y, i) => y.key === v && i !== +t.dataset.key)) return alert(v + ' is already used in this activity');
+        x.key = v; renderActs();
+      }
+    });
+    $('save-wharp').onclick = () => {
+      if (!wharpPick.selector || !wharpPick.script) return alert('Choose the Activity Selector and the Send Key script');
+      const sel = wharpEnts.selectors.find(x => x.id === wharpPick.selector), acts = {};
+      for (const o of sel.options.filter(o => !isOff(o))) acts[o] = wharpPick.acts[o];
+      save('wharp', { wharp: { ...wharpPick, acts } }).then(() => { wharpSig = ''; volSig = ''; render(); });
+    };
+    $('clear-wharp').onclick = () => { if (confirm('Turn the WHARP remote off? The Sources page goes from the display.')) save('wharp', { wharp: { selector: '', script: '' } }).then(() => { wharpSig = ''; volSig = ''; render(); }); };
   }
 
   // the Room card: what Home Assistant has, by part; ticked ones first, in the order they were ticked

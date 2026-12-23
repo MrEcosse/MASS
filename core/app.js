@@ -27,6 +27,7 @@ import { tierBadge } from './sources.js';
 import { SettingsPanel, showFirstRun } from '../views/settings.js';
 import { party, startParty, checkParty } from './party.js';
 import { Room } from '../views/room.js';
+import { Sources } from '../views/sources.js';
 import { startSleep } from './sleep.js';
 import { Jukebox } from '../views/jukebox.js';
 
@@ -238,7 +239,7 @@ setInterval(() => {
   } else v.hint(Math.max(0, Math.ceil((config.browseMs - idle) / 1000)));
 }, 1000);
 
-$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { touch(); if (room) room.hide(); setSection(b.dataset.m); } });
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { touch(); if (room) room.hide(); if (sources) sources.hide(); setSection(b.dataset.m); } });
 addEventListener('keydown', e => { if (active && !party.on) viewOf(active).key(e); });
 
 /* ---------- keeping up with the library ---------- */
@@ -317,6 +318,7 @@ bus.on('party', () => {
   menuEl.classList.remove('on'); pick.classList.remove('on');
   if (panel && panel.close) panel.close();
   if (on && room) room.hide();
+  if (on && sources) sources.hide();
   if (on) { if (active) viewOf(active).deactivate(); jukebox.show(); setGlow(null); }
   else { jukebox.hide(); if (active) { viewOf(active).activate(); renderAll(); } }
   showStatus();
@@ -379,7 +381,7 @@ async function boot() {
   lastScan = Date.now();
   if (!panel) panel = new SettingsPanel(stage, $('strip'), app);
   if (!jukebox) { loadSkinCSS('jukebox'); jukebox = new Jukebox(stage, ctx); startParty(backend); }
-  if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); }
+  if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); sources = new Sources(stage, $('strip')); }
   if (!sleeping) { sleeping = true; startSleep(stage); }
   report();
   if (config.hasServer && !followT) followT = setInterval(follow, 3000);
@@ -389,7 +391,7 @@ async function boot() {
 }
 
 /* ---------- settings ---------- */
-let panel = null, followT = 0, jukebox = null, room = null, sleeping = false;
+let panel = null, followT = 0, jukebox = null, room = null, sources = null, sleeping = false;
 const app = {
   get backend() { return backend; }, views, toast, act, touch,
   applySettings,   // after the display's own settings change
@@ -408,6 +410,7 @@ bus.on('online', () => report());
 function applySettings() {
   buildModes();
   if (room) room.update();
+  if (sources) sources.update();
   checkParty();
   bus.emit('volume');   // a player's amp may have changed between Music Assistant and IR
   if (active && !visible().includes(active)) { const first = visible()[0]; if (active) viewOf(active).deactivate(); active = null; setSection(first.id); }
@@ -460,6 +463,6 @@ window.massDebug = window.spineDebug = async q => {
   return { item: a.title, kind: a.kind, artist: a.artist, image: a.image, url, plainLoad: url ? await test(url, false) : 'no url', corsLoad: url ? await test(url, true) : 'no url' };
 };
 // for the automated tests
-window.MASS = { player, views, config, party, rescan, get jukebox() { return jukebox; }, get room() { return room; }, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
+window.MASS = { player, views, config, party, rescan, get jukebox() { return jukebox; }, get room() { return room; }, get sources() { return sources; }, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
 
 boot();

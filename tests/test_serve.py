@@ -63,7 +63,7 @@ try:
     check('the display is not given the Home Assistant token either', s['ha'] == {'server': HA, 'tokenSet': True}, s['ha'])
     check('the Home Assistant token is in the settings file', json.loads((pathlib.Path(tmp) / 's.json').read_text())['ha']['token'] == 'hatoken')
     st, b = req(LAN, f'/api/setup/ha?k={code}'); j = json.loads(b)
-    check('the phone gets the scripts and buttons Home Assistant has (nothing else)', j['ok'] and sorted(x['id'] for x in j['entities']) == ['button.amp_power', 'script.amp_mute', 'script.amp_volume_down', 'script.amp_volume_up', 'script.goodnight'], j)
+    check('the phone gets the scripts and buttons Home Assistant has (nothing else)', j['ok'] and sorted(x['id'] for x in j['entities']) == ['button.amp_power', 'script.amp_mute', 'script.amp_volume_down', 'script.amp_volume_up', 'script.goodnight', 'script.wharp_send_key_lounge'], j)
     check('the script list needs the code', req(LAN, '/api/setup/ha?k=wrong')[0] == 401)
     amp = {'mode': 'ir', 'up': 'script.amp_volume_up', 'down': 'script.amp_volume_down', 'mute': 'script.amp_mute'}
     check('a volume entity must be a script or button', req(LAN, f'/api/setup?k={code}', {'volume': {'p1': {**amp, 'up': 'light.kitchen'}}})[0] == 400)
@@ -113,6 +113,42 @@ try:
     check('a service that does not suit it is refused', req(L, '/api/room/act', {'entity': 'cover.bay_curtains', 'service': 'toggle'})[0] == 502
           and req(L, '/api/room/act', {'entity': 'climate.living_room', 'service': 'turn_off'})[0] == 502)
     check('a silly temperature is refused', req(L, '/api/room/act', {'entity': 'climate.living_room', 'service': 'set_temperature', 'data': {'temperature': 90}})[0] == 502)
+    # ---- a WHARP remote: the Sources page ----
+    st, b = req(L, '/api/wharp/state'); j = json.loads(b)
+    check('before WHARP is set up, the Sources page says so', not j['ok'] and 'not set up' in j['error'], j)
+    st, b = req(LAN, f'/api/setup/ha?k={code}&wharp=1'); j = json.loads(b)
+    check('the phone gets Activity Selectors (with their options) and scripts, WHARP\'s first', j['ok']
+          and j['wharp']['selectors'][0]['id'] == 'input_select.wharp_activity' and 'Fire TV' in j['wharp']['selectors'][0]['options']
+          and j['wharp']['scripts'][0]['id'] == 'script.wharp_send_key_lounge', j.get('wharp'))
+    wh = {'selector': 'input_select.wharp_activity', 'script': 'script.wharp_send_key_lounge', 'left': 'stat',
+          'acts': {'TV': {'layout': 'tv', 'extras': [{'label': 'Netflix', 'key': 'f12'}, {'label': '', 'key': 'f11'}, {'label': 'Live TV', 'key': 'red'}]},
+                   'Vinyl': {'layout': 'volume'}}}
+    st, b = req(LAN, f'/api/setup?k={code}', {'wharp': wh}); got = json.loads(req(L, '/api/settings')[1])['wharp']
+    check('the phone sets up the WHARP remote; extra buttons without a label are dropped', st == 200 and got['left'] == 'stat'
+          and got['acts']['TV']['extras'] == [{'label': 'Netflix', 'key': 'f12'}, {'label': 'Live TV', 'key': 'red'}] and got['acts']['Vinyl'] == {'layout': 'volume', 'extras': []}, (b, got))
+    bad = lambda w: req(LAN, f'/api/setup?k={code}', {'wharp': w})[0]
+    check('the Router\'s activity keys can\'t be extra buttons', bad({'acts': {'TV': {'layout': 'tv', 'extras': [{'label': 'X', 'key': 'activity_1'}]}}}) == 400)
+    check('a key used twice in one activity is refused', bad({'acts': {'TV': {'layout': 'tv', 'extras': [{'label': 'A', 'key': 'f1'}, {'label': 'B', 'key': 'f1'}]}}}) == 400)
+    check('a made-up layout, or a non-script, is refused', bad({'acts': {'TV': {'layout': 'jet'}}}) == 400 and bad({'script': 'light.kitchen'}) == 400)
+    check('the display cannot set up WHARP', req(L, '/api/settings', {'wharp': {'script': 'script.goodnight'}})[0] == 400)
+    st, b = req(L, '/api/wharp/state'); j = json.loads(b)
+    check('the display gets the activities, the one that is on, and the Off option', j['ok'] and j['state'] == 'Off' and j['off'] == 'Off' and len(j['options']) == 6, j)
+    check('from the network: the Sources page is refused', req(LAN, '/api/wharp/state')[0] == 403 and req(LAN, '/api/wharp/key', {'key': 'ok'})[0] == 403
+          and req(LAN, '/api/wharp/source', {'option': 'TV'})[0] == 403)
+    ha_reset()
+    st, _ = req(L, '/api/wharp/key', {'key': 'volume_up'}); req(L, '/api/wharp/key', {'key': 'f12'}); c = calls()
+    check('a key goes through the Send Key script (the Router\'s own remote name is the script\'s default)', st == 200
+          and [(x['path'], x['data']) for x in c] == [('/api/services/script/wharp_send_key_lounge', {'key': 'volume_up'}), ('/api/services/script/wharp_send_key_lounge', {'key': 'f12'})], c)
+    check('only the page\'s keys and the extra buttons\' keys can be pressed', req(L, '/api/wharp/key', {'key': 'power'})[0] == 502 and req(L, '/api/wharp/key', {'key': 'activity_2'})[0] == 502)
+    ha_reset()
+    st, _ = req(L, '/api/wharp/source', {'option': 'Fire TV'}); c = calls()
+    check('choosing a source sets the Activity Selector', st == 200 and [(x['path'], x['data']) for x in c] == [('/api/services/input_select/select_option', {'entity_id': 'input_select.wharp_activity', 'option': 'Fire TV'})]
+          and json.loads(req(L, '/api/wharp/state')[1])['state'] == 'Fire TV', c)
+    check('an activity that is not on the selector is refused', req(L, '/api/wharp/source', {'option': 'Jet ski'})[0] == 502)
+    req(LAN, f'/api/setup?k={code}', {'volume': {'p1': {'mode': 'wharp'}}}); ha_reset()
+    st, _ = req(L, '/api/amp', {'player': 'p1', 'action': 'up', 'steps': 2}); req(L, '/api/amp', {'player': 'p1', 'action': 'mute'}); c = calls()
+    check('a player whose volume goes through WHARP: its volume keys', st == 200 and [x['data']['key'] for x in c] == ['volume_up', 'volume_up', 'mute'], c)
+    req(LAN, f'/api/setup?k={code}', {'volume': {'p1': {'mode': 'ir', 'up': 'script.amp_volume_up', 'down': 'script.amp_volume_down', 'mute': 'script.amp_mute', 'steps': False}}})
     req(LAN, f'/api/setup?k={code}', {'ha': {'token': 'wrong'}})
     st, b = req(L, '/api/amp', {'player': 'p1', 'action': 'up'})
     check('a token Home Assistant refuses is reported', st == 502 and 'refused the token' in json.loads(b)['error'], b)

@@ -168,6 +168,20 @@ Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jump
   while open, shows a change at once and lets Home Assistant's next state confirm it; closes after 5 minutes idle.
 - Later: an amp (power, input) on the same page; a choice of other wall finishes.
 
+### The Sources page: a WHARP remote (built 23 Dec 2026)
+- **What:** the display as a [WHARP](https://github.com/MrEcosse/wharp) remote for the room's AV system
+  (`views/sources.js`, in `skins/wallplate/`): clock or thermostat · roller window over a push button per activity ·
+  one control plate (volume and mute, then a layout: Smart TV, Streaming box, Disc player, Volume only, Music) · the
+  Room page's scenes. A second skin is planned.
+- **How:** MASS only sets the Activity Selector (`input_select.select_option`) and presses WHARP key names through the
+  room's WHARP - Send Key script (`script.<name>` with `{key}`); serve.py allows only `WHARP_KEYS` and the activities'
+  extra-button keys. A non-admin token can do both, and can read the selector's options, so the sources are automatic;
+  it can't read which Device Mapper is behind an activity, so each activity's layout is chosen on the phone (guessed from
+  its name) and extra buttons are labels on spare keys (`f12` down) that the user maps in the Device Mapper.
+- **Volume:** a player's volume mode can be `wharp` (`core/amp.js` treats it like an IR amp: presses, no level), and the
+  server presses `volume_up`, `volume_down` and `mute` through the script.
+- **Not known:** the amp's mute state (the lamp follows presses on the page only) and what a disc player is playing.
+
 ### Party mode (done 3 Nov 2026)
 - **Source:** Music Assistant's Party plugin (`music_assistant/providers/party`). `party/url` gives the guests' join link
   (None while guest access is off), `party/player` the party's queue, `party/config` its name, QR text, badge colours and

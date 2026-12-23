@@ -47,6 +47,9 @@ DEFAULTS = {
     # the screen sleeps after this long untouched (0 = never): black, black with the backlight down (dim), or switched off
     'sleep': {'minutes': 0, 'awakePlaying': True, 'mode': 'dim'},
     'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': '', 'inverted': []},   # the Room page's Home Assistant entities
+    # the Sources page: a WHARP remote (github.com/MrEcosse/wharp). The room's Activity Selector (input_select) and its
+    # WHARP - Send Key script; per activity, its layout and extra buttons; a clock or the thermostat on the left
+    'wharp': {'selector': '', 'script': '', 'left': 'clock', 'acts': {}},
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
 ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
@@ -67,6 +70,14 @@ ROOM_ATTRS = ('friendly_name', 'current_temperature', 'temperature', 'min_temp',
               'hvac_action', 'brightness', 'supported_color_modes', 'current_position', 'supported_features', 'device_class',
               'temperature_unit')
 MAX_STEPS = 10
+# WHARP: the Sources page only presses keys (through the room's WHARP - Send Key script) and chooses activities (by setting
+# the Activity Selector). These are the keys its controls send; an activity's extra buttons send the keys chosen for them.
+WHARP_LAYOUTS = ('tv', 'box', 'disc', 'volume', 'music')   # Smart TV, Streaming box, Disc player, Volume only, Music Assistant
+WHARP_KEYS = {'volume_up', 'volume_down', 'mute', 'channel_up', 'channel_down', 'up', 'down', 'left', 'right', 'ok',
+              'menu', 'home', 'back', 'guide', 'play_pause', 'stop', 'eject', 'next', 'previous', 'fast_forward', 'rewind'}
+WHARP_KEY = re.compile(r'^[a-z0-9_]{1,24}$')
+WHARP_RESERVED = re.compile(r'^activity_\d+$')   # the Router's own activity keys
+WHARP_MAX_ACTS, WHARP_MAX_EXTRAS = 12, 8
 
 
 class Store:
@@ -179,6 +190,10 @@ class Store:
             if not isinstance(inv, list): return 'Bad room settings'
             out['inverted'] = [e for e in out['covers'] if e in inv]
             d['room'] = out
+        if 'wharp' in patch:
+            if not from_phone: return 'The WHARP remote is set up on the phone'
+            err = self.set_wharp(patch['wharp'])
+            if err: return err
         if 'scanAt' in patch:   # the phone's "Scan for new items": the display looks when this changes
             try: d['scanAt'] = int(patch['scanAt'])
             except (TypeError, ValueError): return 'Bad scan time'
@@ -228,6 +243,7 @@ class Store:
             out = {}
             for pid, a in v.items():
                 if not isinstance(pid, str) or not isinstance(a, dict): return 'Bad volume settings'
+                if a.get('mode') == 'wharp': out[pid] = {'mode': 'wharp'}; continue   # the room's WHARP remote: volume keys
                 if a.get('mode') != 'ir': continue                      # Music Assistant: nothing to keep
                 amp = {'mode': 'ir', 'steps': bool(a.get('steps'))}
                 for k in ('up', 'down', 'mute'):
@@ -244,6 +260,39 @@ class Store:
             if pin and not (pin.isdigit() and 4 <= len(pin) <= 8): return 'A PIN is 4 to 8 digits'
             d['pin'] = hash_pin(pin) if pin else None
         self.save()
+        return None
+
+    def set_wharp(self, w):
+        if not isinstance(w, dict): return 'Bad WHARP settings'
+        out = dict(self.data.get('wharp') or DEFAULTS['wharp'])
+        for k, dom in (('selector', 'input_select'), ('script', 'script')):
+            if k in w:
+                e = str(w[k] or '').strip()
+                if e and not (ROOM_ENTITY.match(e) and e.split('.')[0] == dom): return f'"{e}" is not {"an Activity Selector (input_select)" if dom == "input_select" else "a script"}'
+                out[k] = e
+        if 'left' in w:
+            if w['left'] not in ('clock', 'stat'): return 'Bad WHARP settings'
+            out['left'] = w['left']
+        if 'acts' in w:
+            acts = w['acts'] or {}
+            if not isinstance(acts, dict) or len(acts) > WHARP_MAX_ACTS: return f'Up to {WHARP_MAX_ACTS} activities'
+            new = {}
+            for name, a in acts.items():
+                name = str(name)[:80]
+                if not isinstance(a, dict) or a.get('layout') not in WHARP_LAYOUTS: return f'Choose a layout for {name}'
+                extras, keys = [], set()
+                for x in a.get('extras') or []:
+                    if not isinstance(x, dict): return 'Bad extra button'
+                    label, key = str(x.get('label') or '').strip()[:24], str(x.get('key') or '').strip()
+                    if not label: continue
+                    if not WHARP_KEY.match(key): return f'"{key}" is not a WHARP key name (like f12 or red)'
+                    if WHARP_RESERVED.match(key): return f'{key} is kept for the Router\'s activity keys'
+                    if key in keys: return f'{name}: {key} is used twice'
+                    keys.add(key); extras.append({'label': label, 'key': key})
+                if len(extras) > WHARP_MAX_EXTRAS: return f'Up to {WHARP_MAX_EXTRAS} extra buttons for each activity'
+                new[name] = {'layout': a['layout'], 'extras': extras}
+            out['acts'] = new
+        self.data['wharp'] = out
         return None
 
     def new_code(self):
@@ -593,6 +642,47 @@ def room_act(ha, room, data):
     ha_request(ha, 'POST', f'/api/services/{dom}/{service}', body)
 
 
+def wharp_ready(w):
+    return bool(w and w.get('selector') and w.get('script'))
+
+
+def wharp_state(ha, w):
+    """The Activity Selector's activities and the one that is on: {'options', 'state', 'off'} (off: the Off option's name)."""
+    if not wharp_ready(w): raise HAError('The WHARP remote is not set up')
+    x = ha_request(ha, 'GET', f"/api/states/{w['selector']}", timeout=10) or {}
+    opts = [str(o) for o in (x.get('attributes') or {}).get('options') or []]
+    off = next((o for o in opts if o.strip().lower() == 'off'), None)
+    return {'options': opts, 'state': x.get('state'), 'off': off}
+
+
+def wharp_key(ha, w, key):
+    """Press a WHARP key through the room's Send Key script (its Default remote name is the room's Router). Home Assistant
+    answers once the script has run, so presses don't pile up."""
+    if not wharp_ready(w): raise HAError('The WHARP remote is not set up')
+    allowed = WHARP_KEYS | {x['key'] for a in (w.get('acts') or {}).values() for x in a.get('extras') or []}
+    if key not in allowed: raise HAError('That key is not on the Sources page')
+    ha_request(ha, 'POST', f"/api/services/script/{w['script'].split('.', 1)[1]}", {'key': key})
+
+
+def wharp_source(ha, w, option):
+    """Choose an activity: set the Activity Selector, and WHARP's Start (or Off) Activity does the rest."""
+    st = wharp_state(ha, w)
+    if option not in st['options']: raise HAError('That is not one of the activities')
+    ha_request(ha, 'POST', '/api/services/input_select/select_option', {'entity_id': w['selector'], 'option': option})
+
+
+def wharp_entities(ha):
+    """What the phone can choose from for the WHARP remote: Activity Selectors (dropdown helpers, with their options) and
+    scripts (WHARP's own first)."""
+    sel, scr = [], []
+    for x in ha_states(ha):
+        e = x['entity_id']; a = x.get('attributes') or {}; name = a.get('friendly_name') or e
+        if e.startswith('input_select.'): sel.append({'id': e, 'name': name, 'options': [str(o) for o in a.get('options') or []]})
+        elif e.startswith('script.'): scr.append({'id': e, 'name': name})
+    wh = lambda x: (0 if 'wharp' in (x['id'] + x['name']).lower() else 1, x['name'].lower())
+    return {'selectors': sorted(sel, key=wh), 'scripts': sorted(scr, key=wh)}
+
+
 def lan_address():
     """This computer's address on the network, for the QR code (falls back to its .local name)."""
     try:
@@ -697,6 +787,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             try: room_act(ha, room, data)
             except HAError as e: return self.send_json({'error': str(e)}, 502)
             return self.send_json({'ok': True})
+        if path in ('/api/wharp/key', '/api/wharp/source'):   # the Sources page: a key through WHARP, or an activity
+            if not self.local(): return self.refuse()
+            with s.lock: ha, w = dict(s.data['ha']), dict(s.data.get('wharp') or {})
+            try:
+                if path == '/api/wharp/key': wharp_key(ha, w, str(data.get('key') or ''))
+                else: wharp_source(ha, w, str(data.get('option') or ''))
+            except HAError as e: return self.send_json({'error': str(e)}, 502)
+            return self.send_json({'ok': True})
         if path == '/api/screen':                     # the screen's power, for sleep: the display only
             if not self.local(): return self.refuse()
             err = WAKER.on() if data.get('on') else WAKER.off(data.get('mode') if data.get('mode') in ('dim', 'off') else 'off')
@@ -754,7 +852,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         s = self.store
         with s.lock:
             ha = dict(s.data['ha']); amp = (s.data.get('volume') or {}).get(str(data.get('player') or ''))
+            w = dict(s.data.get('wharp') or {})
         action = data.get('action')
+        if amp and amp.get('mode') == 'wharp':   # the room's WHARP remote looks after the amp: its volume keys
+            if action not in ('up', 'down', 'mute'): return self.send_json({'error': 'Unknown action'}, 400)
+            try: steps = 1 if action == 'mute' else max(1, min(MAX_STEPS, int(data.get('steps') or 1)))
+            except (TypeError, ValueError): steps = 1
+            if not self.amp_lock.acquire(timeout=30): return self.send_json({'error': 'Home Assistant is busy'}, 503)
+            try:
+                for _ in range(steps): wharp_key(ha, w, {'up': 'volume_up', 'down': 'volume_down', 'mute': 'mute'}[action])
+            except HAError as e: return self.send_json({'error': str(e)}, 502)
+            finally: self.amp_lock.release()
+            return self.send_json({'ok': True})
         if not amp or action not in ('up', 'down', 'mute'): return self.send_json({'error': 'That player has no IR amp set up'}, 400)
         if action == 'mute' and not amp.get('mute'): return self.send_json({'error': 'No mute is set up for this amp'}, 400)
         try: steps = max(1, min(MAX_STEPS, int(data.get('steps') or 1)))
@@ -783,6 +892,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 ha = dict(s.data['ha'])
             elif not self.local(): return self.refuse()
             elif path == '/api/room/state': ha, room = dict(s.data['ha']), dict(s.data.get('room') or {})
+            elif path == '/api/wharp/state': ha, w = dict(s.data['ha']), dict(s.data.get('wharp') or {})
             elif path == '/api/settings': return self.send_json(s.for_display())
             elif path == '/api/rev':   # (and which version the server is on: after an update, the display reloads)
                 up = UPDATER.status()
@@ -794,11 +904,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == '/api/room/state':
             try: return self.send_json({'ok': True, 'states': room_state(ha, room)})
             except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
+        if path == '/api/wharp/state':
+            try: return self.send_json({'ok': True, **wharp_state(ha, w)})
+            except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
         # /api/setup/ha: does Home Assistant answer, and which scripts and buttons does it have (outside the lock: it waits);
         # with ?room=1, also what the Room page can have
         try:
             out = {'ok': True, 'entities': ha_entities(ha)}
             if (q.get('room') or [''])[0]: out['room'] = room_entities(ha)
+            if (q.get('wharp') or [''])[0]: out['wharp'] = wharp_entities(ha)
             return self.send_json(out)
         except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
 

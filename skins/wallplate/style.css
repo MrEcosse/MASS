@@ -1,20 +1,21 @@
 /* The Room page as a wall: painted panelling, a skirting board, and brass fittings on it — a thermostat with an
    OFF…HEAT plate under it, a gang of switch plates (dimmers have a knob), push buttons for scenes and scripts, and
    windows with curtains or a blind. Parts that aren't set up aren't there, and the others share the width. */
-#room{position:absolute;left:0;top:0;width:2560px;height:650px;z-index:5;display:none;
+#room,#sources{position:absolute;left:0;top:0;width:2560px;height:650px;z-index:5;display:none;
   justify-content:center;align-items:flex-start;gap:90px;padding:40px 60px 0;touch-action:none;user-select:none;-webkit-user-select:none;
   --brass:linear-gradient(135deg,#f3dc9c,#c49546 40%,#e9cc84 60%,#9a7130);--eng:#e9dcc0;--cap:#cdb98f}
-body[data-room=on] #room{display:flex}
-body[data-room=on] #letters{visibility:hidden}
-body[data-party=on] #room,body[data-party=on] #roomBtn{display:none}
+body[data-room=on] #room,body[data-sources=on] #sources{display:flex}
+body[data-room=on] #letters,body[data-sources=on] #letters{visibility:hidden}
+body[data-party=on] #room,body[data-party=on] #roomBtn,body[data-party=on] #sources,body[data-party=on] #sourcesBtn{display:none}
 /* the switch icon: a lozenge as big as the section tabs, and a little bigger again to the finger */
-#roomBtn{position:relative;width:64px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink);
+#roomBtn,#sourcesBtn{position:relative;width:64px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink);
   border:1px solid var(--line);background:#14110e;margin-right:4px}
-#roomBtn:after{content:'';position:absolute;inset:-10px -8px}
-#roomBtn svg{width:30px;height:30px;fill:currentColor}
-#roomBtn:active{background:#201c17}
-#roomBtn.on{background:#2a241d;color:var(--ia,#f0a93e);border-color:var(--ia,#f0a93e)}
-#roomBtn[hidden]{display:none}
+#roomBtn:after,#sourcesBtn:after{content:'';position:absolute;inset:-10px -8px}
+#roomBtn svg,#sourcesBtn svg{width:30px;height:30px;fill:currentColor}
+#sourcesBtn svg{fill:none}
+#roomBtn:active,#sourcesBtn:active{background:#201c17}
+#roomBtn.on,#sourcesBtn.on{background:#2a241d;color:var(--ia,#f0a93e);border-color:var(--ia,#f0a93e)}
+#roomBtn[hidden],#sourcesBtn[hidden]{display:none}
 
 .rm-wall{position:absolute;inset:0;z-index:-1;
   background:radial-gradient(1400px 700px at 50% 30%,rgba(255,240,210,.10),transparent 70%),
@@ -98,3 +99,90 @@ body[data-party=on] #room,body[data-party=on] #roomBtn{display:none}
   background:radial-gradient(circle at 40% 30%,#fbf4e2,#c9b48a);box-shadow:0 3px 0 #6b4c1c,inset 0 0 0 1px #8a6a42}
 .rm-btns3 i:active{transform:translateY(2px);box-shadow:0 1px 0 #6b4c1c,inset 0 0 0 1px #8a6a42}
 .rm-hint{font-family:'Caveat';font-size:22px;color:var(--cap);margin-top:10px;opacity:.85}
+
+/* ---------- the Sources page: a WHARP remote (views/sources.js) ----------
+   Four parts at fixed places, with a crease in the wall between them: the clock, the source (a roller window over
+   push buttons), the controls (one brass faceplate, like an amplifier's) and the scenes. */
+#sources.stale .sr-sec{opacity:.55;transition:opacity .6s}
+.sr-sec{position:absolute;top:40px}
+.sr-left{left:70px}.sr-src{left:600px}.sr-ctl{left:1190px}.sr-scenes{left:2080px}
+.sr-crease{position:absolute;top:30px;bottom:76px;width:4px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.2) 45%,rgba(255,240,210,.12) 55%,rgba(255,240,210,.03));
+  -webkit-mask:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent)}
+.sr-dial{display:block;width:412px;height:412px;filter:drop-shadow(0 10px 10px rgba(0,0,0,.55))}
+.sr-scr{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#9a7130);box-shadow:inset 0 0 0 1px #6b4c1c}
+.sr-scr:after{content:'';position:absolute;left:2px;right:2px;top:6px;height:2px;background:#5a3d14;transform:rotate(35deg)}
+.sr-scr.tl{left:2px;top:2px}.sr-scr.tr{right:2px;top:2px}.sr-scr.bl{left:2px;bottom:2px}.sr-scr.br{right:2px;bottom:2px}
+
+/* the source: a small roller window, a drum of every source behind glass */
+.sr-winwrap{width:534px;display:flex;justify-content:center}
+.sr-win{position:relative;width:420px;height:116px;border-radius:14px;background:var(--brass);padding:14px 30px;
+  box-shadow:0 10px 20px rgba(0,0,0,.55),inset 0 0 0 2px rgba(80,50,10,.45)}
+.sr-win .sr-scr{top:calc(50% - 7px)}
+.sr-glass{position:relative;width:100%;height:100%;border-radius:6px;overflow:hidden;background:#0c0906;box-shadow:inset 0 4px 10px rgba(0,0,0,.9)}
+.sr-cyl{position:absolute;left:0;right:0;top:50%;height:0;perspective:420px}
+.sr-drum{position:absolute;left:0;right:0;top:0;transform-style:preserve-3d;will-change:transform}
+.sr-df{position:absolute;left:0;right:0;top:-32px;height:64px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;
+  font-family:'Bebas Neue';font-size:50px;letter-spacing:.1em;color:#2a1d0e;text-transform:uppercase;white-space:nowrap;overflow:hidden;
+  background:linear-gradient(180deg,#d9ccb0,#f6eedb 30%,#efe5cc 70%,#cbbd9e);border-top:2px solid #8f7c58;border-bottom:2px solid #8f7c58}
+.sr-df.off{color:#7a2014}
+.sr-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.9),rgba(0,0,0,.45) 20%,transparent 38%,transparent 62%,rgba(0,0,0,.45) 80%,rgba(0,0,0,.9))}
+.sr-gloss{position:absolute;inset:0;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,0) 35%)}
+.sr-ptr{position:absolute;top:50%;width:0;height:0;border-top:11px solid transparent;border-bottom:11px solid transparent;transform:translateY(-50%)}
+.sr-ptr.l{left:13px;border-left:16px solid #b5321f}.sr-ptr.r{right:13px;border-right:16px solid #b5321f}
+.sr-pbs{display:grid;grid-template-columns:repeat(2,250px);gap:22px 34px;margin-top:30px}
+.sr-pbs.many{zoom:.8;grid-template-columns:repeat(2,300px)}
+.sr-pbs .rm-pb{width:250px}
+.sr-pbs .rm-pb b{max-width:160px}
+.rm-pb.ivory .rm-pbb:after{background:radial-gradient(circle at 40% 30%,#f4efe4,#bdb39f 60%,#6d6556)}
+.sr-scl{display:flex;flex-direction:column;gap:22px}
+
+/* the controls: one plate, volume and mute first */
+.sr-plate{position:relative;width:800px;border-radius:18px;padding:16px;background:var(--brass);box-shadow:0 14px 26px rgba(0,0,0,.55),inset 0 0 0 2px rgba(80,50,10,.45)}
+.sr-face{border-radius:10px;background:linear-gradient(180deg,#2b2117,#17110b);box-shadow:inset 0 0 0 2px #6b4c1c,inset 0 8px 18px rgba(0,0,0,.6);padding:16px 26px 18px}
+.sr-idle{height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.sr-big{font-family:'Barlow Condensed';font-weight:600;font-size:32px;letter-spacing:.18em;color:var(--eng);text-transform:uppercase;text-align:center}
+.sr-eng{font-family:'DM Mono';font-size:12px;letter-spacing:.24em;color:var(--cap);text-transform:uppercase;text-align:center}
+.sr-vol{display:flex;align-items:center;gap:22px}
+.sr-bk{display:grid;place-items:center;border-radius:50%;background:var(--brass);box-shadow:0 8px 14px rgba(0,0,0,.6);flex:none;transition:transform .08s}
+.sr-bk i{display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 30%,#4a3a2a,#120c07);color:#f3dc9c;font-style:normal;font-weight:700;pointer-events:none}
+.sr-vol .sr-bk{width:104px;height:104px}.sr-vol .sr-bk i{width:78px;height:78px;font-size:52px;line-height:1}
+.sr-bk.prs,.sr-mute.prs,.sr-app.prs,.sr-ok.prs,.sr-rock i.prs{transform:scale(.94)}
+.sr-mute{flex:1;height:82px;border-radius:41px;background:var(--brass);box-shadow:0 8px 14px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:16px;transition:transform .08s}
+.sr-lamp{width:18px;height:18px;border-radius:50%;background:#4a1a12;box-shadow:inset 0 0 0 2px #7a5a24;pointer-events:none}
+.sr-mute.on .sr-lamp{background:#ff5a3a;box-shadow:0 0 16px 5px rgba(255,80,50,.6),inset 0 0 0 2px #c79a45}
+.sr-mute b{font-family:'Barlow Condensed';font-weight:700;font-size:34px;letter-spacing:.14em;color:#3a2814;pointer-events:none}
+.sr-row{display:flex;justify-content:space-between;align-items:center}
+.sr-vl{margin-top:8px}
+.sr-lbl{margin-top:4px;padding:0 6px}
+.sr-lbl .sr-eng{width:58px}
+.sr-rule{height:2px;margin:12px 0;background:linear-gradient(90deg,transparent,#6b4c1c 10%,#6b4c1c 90%,transparent)}
+.sr-tk{width:58px;height:58px}.sr-tk i{width:41px;height:41px;font-size:17px}
+.sr-tk.big{width:76px;height:76px}.sr-tk.big i{width:56px;height:56px;font-size:22px}
+.sr-tvrow{display:flex;align-items:center;justify-content:space-between}
+.sr-rock{width:90px;border-radius:45px;background:var(--brass);box-shadow:0 8px 14px rgba(0,0,0,.6);padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sr-rock i{width:74px;height:60px;border-radius:34px;background:radial-gradient(circle at 40% 30%,#4a3a2a,#120c07);display:grid;place-items:center;color:#f3dc9c;font-style:normal;font-size:26px;transition:transform .08s}
+.sr-rock span{font-family:'DM Mono';font-size:12px;letter-spacing:.2em;color:#3a2814}
+.sr-pad{position:relative;width:172px;height:172px;border-radius:50%;background:var(--brass);box-shadow:0 8px 14px rgba(0,0,0,.6)}
+.sr-ring{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle at 45% 35%,#4a3a2a,#120c07);box-shadow:inset 0 0 0 2px #6b4c1c;pointer-events:none}
+.sr-ok{position:absolute;left:55px;top:55px;width:62px;height:62px;border-radius:50%;background:var(--brass);display:grid;place-items:center;
+  font-family:'Barlow Condensed';font-weight:700;font-size:22px;color:#3a2814;transition:transform .08s}
+/* each arrow: a wedge of the ring to press, with a brass triangle on it */
+.sr-a{position:absolute;width:56px;height:56px}
+.sr-a:after{content:'';position:absolute;left:18px;top:18px;width:0;height:0;border:10px solid transparent}
+.sr-a.up{left:58px;top:2px}.sr-a.up:after{border-bottom:14px solid #f3dc9c;border-top:0;top:20px}
+.sr-a.down{left:58px;bottom:2px}.sr-a.down:after{border-top:14px solid #f3dc9c;border-bottom:0;top:20px}
+.sr-a.left{left:2px;top:58px}.sr-a.left:after{border-right:14px solid #f3dc9c;border-left:0;left:20px}
+.sr-a.right{right:2px;top:58px}.sr-a.right:after{border-left:14px solid #f3dc9c;border-right:0;left:22px}
+.sr-a.prs:after{opacity:.55}
+.sr-nav{display:grid;grid-template-columns:repeat(2,auto);gap:4px 18px;text-align:center}
+.sr-nav .sr-eng{margin-top:4px}
+.sr-nav .sr-tk{margin:0 auto}
+.sr-placard{height:150px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:repeating-radial-gradient(circle at 50% 50%,#1a1410 0 2px,#221a13 2px 4px);box-shadow:inset 0 0 0 2px #6b4c1c}
+.sr-mcap{text-align:left;margin-bottom:10px}
+.sr-apps{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;margin:0 -2px -8px}
+.sr-apps::-webkit-scrollbar{display:none}
+.sr-app{flex:none;height:44px;padding:0 15px;border-radius:22px;background:var(--brass);box-shadow:0 6px 10px rgba(0,0,0,.55);display:flex;align-items:center;
+  font-family:'Barlow Condensed';font-weight:700;font-size:20px;letter-spacing:.08em;color:#3a2814;text-transform:uppercase;white-space:nowrap;transition:transform .08s,box-shadow .2s}
+.sr-app.prs{box-shadow:0 0 0 3px #ff8a2a,0 0 18px 4px rgba(255,140,60,.45)}
