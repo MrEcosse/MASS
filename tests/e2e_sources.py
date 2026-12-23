@@ -75,7 +75,8 @@ async def main():
         for sel in ('[data-k=ok]', '.sr-a.up', '[data-k=channel_down]', '[data-k=guide]', '.sr-app:has-text("Netflix")', '[data-k=mute]'):
             await pg.locator(f'{S} {sel}').click(); await pg.wait_for_timeout(250)
         check('each control presses its WHARP key through the Send Key script', keys() == ['ok', 'up', 'channel_down', 'guide', 'f11', 'mute'], keys())
-        check('mute lights its lamp', await pg.locator(f'{S} .sr-mute.on').count() == 1)
+        lit = await pg.locator(f'{S} .sr-mute.on').count(); await pg.wait_for_timeout(1000)
+        check('mute flashes its lamp, which then goes out (the amp\'s mute state isn\'t known)', lit == 1 and await pg.locator(f'{S} .sr-mute.on').count() == 0)
         ha_reset()
         vol = pg.locator(f'{S} [data-k=volume_up]'); vb = await vol.bounding_box()
         await pg.mouse.move(vb['x'] + vb['width'] / 2, vb['y'] + vb['height'] / 2); await pg.mouse.down(); await pg.wait_for_timeout(1400); await pg.mouse.up()

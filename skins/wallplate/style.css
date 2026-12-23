@@ -150,7 +150,8 @@ body[data-party=on] #room,body[data-party=on] #roomBtn,body[data-party=on] #sour
 .sr-bk.prs,.sr-mute.prs,.sr-app.prs,.sr-ok.prs,.sr-rock i.prs{transform:scale(.94)}
 .sr-mute{flex:1;height:82px;border-radius:41px;background:var(--brass);box-shadow:0 8px 14px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:16px;transition:transform .08s}
 .sr-lamp{width:18px;height:18px;border-radius:50%;background:#4a1a12;box-shadow:inset 0 0 0 2px #7a5a24;pointer-events:none}
-.sr-mute.on .sr-lamp{background:#ff5a3a;box-shadow:0 0 16px 5px rgba(255,80,50,.6),inset 0 0 0 2px #c79a45}
+.sr-lamp{transition:background .5s,box-shadow .5s}
+.sr-mute.on .sr-lamp{background:#ff5a3a;box-shadow:0 0 16px 5px rgba(255,80,50,.6),inset 0 0 0 2px #c79a45;transition:none}   /* a flash when pressed (the amp's real mute state isn't known) */
 .sr-mute b{font-family:'Barlow Condensed';font-weight:700;font-size:34px;letter-spacing:.14em;color:#3a2814;pointer-events:none}
 .sr-row{display:flex;justify-content:space-between;align-items:center}
 .sr-vl{margin-top:8px}

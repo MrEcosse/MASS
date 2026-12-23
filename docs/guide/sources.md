@@ -38,8 +38,9 @@ The display can only press the page's own keys and its extra buttons' keys, and 
 MASS's server keeps the Home Assistant token, as for the Room page. A non-admin Home Assistant user can run the script and
 set the selector, so the display's token doesn't need administrator rights.
 
-**The mute lamp** lights when you press mute on the page, and goes out when you press it again or change source. WHARP
-can't tell MASS whether the amp is muted, so if you mute with the physical remote the lamp won't know.
+**The mute lamp** flashes when you press MUTE, to show it was sent, then goes out. It doesn't stay lit: WHARP can't tell
+MASS whether the amp is muted, and many amps unmute on volume up or from their own remote, so a lamp that stayed on would
+often be wrong.
 
 ## Setting it up (on the phone)
 

@@ -43,7 +43,7 @@ const REPEAT = new Set(['volume_up', 'volume_down', 'up', 'down', 'left', 'right
 
 export class Sources {
   constructor(stage, strip) {
-    this.shown = false; this.st = null; this.held = null; this.scenes = {}; this.sig = ''; this.ang = 0; this.muted = false;
+    this.shown = false; this.st = null; this.held = null; this.scenes = {}; this.sig = ''; this.ang = 0;
     const el = this.el = document.createElement('div');
     el.id = 'sources'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Sources');
     stage.appendChild(el);
@@ -147,7 +147,6 @@ export class Sources {
     const o = this.shownAct, off = this.isOff(o);
     for (const b of this.el.querySelectorAll('.sr-pb')) b.classList.toggle('lit', !off && b.dataset.o === o);
     const C = $(this.el, '.sr-ctl'); if (!C) return;
-    this.muted = false;
     if (off) {
       C.innerHTML = `<div class="rm-cap">Controls</div><div class="sr-plate">${screws()}<div class="sr-face sr-idle">
         <div class="sr-big">Choose a source</div><div class="sr-eng">Volume and controls appear here</div></div></div>`;
@@ -246,7 +245,9 @@ export class Sources {
   }
   async press(k, el) {
     if (el) { el.classList.add('prs'); setTimeout(() => el.classList.remove('prs'), 180); }
-    if (k === 'mute') { this.muted = !this.muted; const m = $(this.el, '.sr-mute'); if (m) m.classList.toggle('on', this.muted); }
+    // mute: the lamp flashes to say it was sent. It doesn't stay lit: WHARP can't say whether the amp is muted, and many
+    // amps unmute on volume up or from their own remote, so a lamp that stayed on would often be wrong
+    if (k === 'mute') { const m = $(this.el, '.sr-mute'); if (m) { m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); clearTimeout(this.muteT); this.muteT = setTimeout(() => m.classList.remove('on'), 900); } }
     try { await wharpKey(k); }
     catch (e) { this.complain(e.message); throw e; }
   }
