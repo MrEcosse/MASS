@@ -180,7 +180,7 @@ Measured with the CPU slowed 4-6x in Chromium (a Pi 5 is slower than a PC). Jump
   its name) and extra buttons are labels on spare keys (`f12` down) that the user maps in the Device Mapper.
 - **Volume:** a player's volume mode can be `wharp` (`core/amp.js` treats it like an IR amp: presses, no level), and the
   server presses `volume_up`, `volume_down` and `mute` through the script.
-- **Not known:** the amp's mute state (the lamp follows presses on the page only) and what a disc player is playing.
+- **Not known:** the amp's mute state (so the mute lamp only flashes when pressed; it stayed lit at first, which was wrong once volume up unmuted the amp) and what a disc player is playing.
 
 ### Party mode (done 3 Nov 2026)
 - **Source:** Music Assistant's Party plugin (`music_assistant/providers/party`). `party/url` gives the guests' join link
