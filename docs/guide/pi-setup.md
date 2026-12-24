@@ -40,16 +40,18 @@ Apart from waiting for downloads, it is a few minutes' work: flash a card, type 
 
 ## The display we use
 
-MASS is built on a **14.5-inch, 2560 x 720 "stretched bar" touch monitor**, branded **LESOWN** on ours. Many sellers
-stock it, and the same panel turns up under other brand names too: search for *LESOWN 14.5 inch 2560x720* or *14.5 inch
-2560x720 bar touch monitor*, and compare the pictures with this description.
+MASS is built on a **14.5-inch, 2560 x 720 "stretched bar" touch monitor**, branded **LESOWN** on ours. Its label gives
+the model as **P145GHT**, made by **Hengrui (Shenzhen) Technology Co., Ltd**. Many sellers stock it, and the same screen
+turns up under other brand names too: search for *P145GHT*, *LESOWN 14.5 inch 2560x720* or *14.5 inch 2560x720 bar
+touch monitor*, and compare the pictures with this description.
 
 - **Screen:** 14.5 inches, 2560 x 720, 60 Hz, about 400 cd/m², a capacitive **touch** screen, and about 37 cm across.
 - **Connectors on a block on the back**, not along the edge of the screen, which keeps the edges clean for a shelf or a
   frame: **mini-HDMI**, a **full-featured USB-C** (picture, touch and power, from a laptop), and a **USB-C for power**.
   On the side: an **audio output**, the **on-screen menu** buttons and **on/off**. It also has small speakers.
 - **In the box** (usually): a mini-HDMI to HDMI cable, a USB-C to USB-C cable, a USB-A to USB-C cable and a stand that
-  comes off. For the Pi you also need a **micro-HDMI to mini-HDMI** cable (see [Connect the screen](#2-connect-the-screen)).
+  comes off. For the Pi you also need a **micro-HDMI to mini-HDMI** cable (see [Connect the screen](#2-connect-the-screen));
+  for a PC, a cable from its socket to mini-HDMI (a NUC5: mini-HDMI to mini-HDMI, see [Setting up a PC display](pc-setup.md#what-you-need)).
 
 How ours is connected to the Pi 5 (three cables):
 1. The Pi's own **27 W power supply** into the Pi.
