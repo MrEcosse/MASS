@@ -16,7 +16,7 @@ better. Add something to your library there and it appears on the shelf. Some th
 episodes of a podcast you subscribe to.
 
 > **MASS 1.0, released 18 December 2026.** In daily use on a Raspberry Pi 5 with a 14.5-inch 2560x720 bar touch display,
-> and now on a small PC too (an Intel NUC, from 1.0.1).
+> and now on a small PC too (an Intel NUC, from 1.1.0).
 > Albums, playlists (the cassette deck), podcasts, audiobooks, radio, party mode and the Room page all work with a real
 > Music Assistant (and Home Assistant) server, and with **Music Assistant 2.10 and 2.11**. `pi/install.sh` sets up a
 > fresh Pi or PC in two lines: full screen at boot, real touch, screen sleep, and optionally the display as a music

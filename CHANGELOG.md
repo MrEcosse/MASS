@@ -3,7 +3,7 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
-## 1.0.1 (24 Dec 2026)
+## 1.1.0 (24 Dec 2026)
 
 **MASS on a small PC** ([guide](docs/guide/pc-setup.md))
 - MASS now runs on a PC as well as a Raspberry Pi: an old Intel NUC, say, which draws the animations more smoothly.
