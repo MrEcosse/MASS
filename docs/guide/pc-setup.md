@@ -17,11 +17,14 @@ notices it is on a PC.
 ## What you need
 
 - **The PC**, with its power supply, and a keyboard for the setup (afterwards it needs none).
-- **The bar display** and its cables: see [the display we use](pi-setup.md#the-display-we-use). Match the lead to the
-  sockets at both ends. A NUC5 has a **mini HDMI** and a **mini DisplayPort**; the LESOWN bar display has a **mini HDMI**
-  socket too, so a **mini HDMI to mini HDMI** lead joins them. Touch is the display's USB lead, in any USB port.
-- **For the setup only:** an ordinary monitor, keyboard and mouse are easiest (MASS shows on an ordinary monitor too, as a
-  band across the middle). Swap in the bar display at the end.
+- **The bar display**: see [the display we use](pi-setup.md#the-display-we-use).
+- **Cables for the screen:**
+  - **Picture:** check what came with the screen, and whether it fits your PC. Bar displays often have a **mini-HDMI**
+    socket and come with a mini-HDMI to full-size HDMI cable, but many small PCs have no full-size HDMI socket: a NUC5,
+    for one, has **mini-HDMI** and **mini DisplayPort**, so it needs a **mini-HDMI to mini-HDMI** cable (or mini
+    DisplayPort to mini-HDMI). Look at the sockets on both before you start.
+  - **Touch:** a **USB data cable** from the screen's touch (or USB-C) socket to one of the PC's USB sockets. Some
+    screens also take their power this way, as [ours](pi-setup.md#the-display-we-use) does.
 - **A USB stick** of 2 GB or more, for installing Debian (it is wiped).
 - **Wired network** is easiest (Wi-Fi works too, if the PC has it: the installer asks).
 
@@ -91,7 +94,7 @@ git clone https://github.com/MrEcosse/MASS.git ~/mass
 
 Then it offers to restart. After the restart the screen shows MASS's QR code: scan it with your phone and carry on with
 [the phone setup](phone-setup.md), exactly as for a Pi. If the player was set up, choose **This device** beside it under
-*Players*. Then swap in the bar display if you set up on an ordinary monitor: the PC needs no keyboard after this.
+*Players*. The PC needs no keyboard after this.
 
 `~/mass/pi/install.sh --dry-run` shows what it would do without changing anything, and it's safe to run again any
 time. `~/mass/pi/install.sh --remove` takes MASS's start-up out again and puts Debian's own login back.
