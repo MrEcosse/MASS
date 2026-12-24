@@ -1,5 +1,7 @@
 #!/bin/bash
 # Makes a Raspberry Pi into a MASS display: everything after flashing Raspberry Pi OS (64-bit, with the desktop).
+# Or a PC (an old Intel NUC, say) with Debian 13 installed without a desktop: it then also installs a small desktop
+# (labwc, as on the Pi) and Chromium, and logs in by itself (greetd). See docs/guide/pc-setup.md.
 #   pi/install.sh              set it up (asks for your password once, for the parts that change the system)
 #   pi/install.sh --dry-run    say what it would do, and change nothing
 #   pi/install.sh --remove     take MASS's start-up and touch-screen rule out again
@@ -11,7 +13,8 @@
 # Run it as the user the desktop logs in as (not with sudo). It is safe to run again, say after changing the screen.
 #
 # What it does:
-#   the desktop logs in by itself, and Raspberry Pi OS's own screen blanking is off (raspi-config, no menus)
+#   the desktop logs in by itself, and Raspberry Pi OS's own screen blanking is off (raspi-config, no menus);
+#   on a PC: labwc, Chromium, wlopm and greetd installed, and greetd starts labwc logged in as you
 #   ddcutil, so screen sleep can turn the backlight down, with the i2c-dev module loaded at every start
 #   the user is in the input and i2c groups (screen sleep reads the touch screen, and talks to the screen over HDMI)
 #   a touch screen that also pretends to be a mouse: its mouse half is ignored, so the browser gets real touch
@@ -46,6 +49,11 @@ HELPER_DIR="${MASS_HELPER_DIR:-/usr/local/lib/mass}"
 SYS_UNITS="${MASS_UNIT_DIR:-/etc/systemd/system}"
 SUDOERS="${MASS_SUDOERS:-/etc/sudoers.d/mass-system}"
 SETTINGS_FILE="${MASS_SETTINGS_FILE:-$DIR/settings.json}"
+# a PC rather than a Pi: no raspi-config (MASS_MACHINE=pc or pi says which, for the tests)
+GREETD="${MASS_GREETD:-/etc/greetd/config.toml}"
+PCMARK="# MASS kiosk (PC): labwc starts MASS full screen"
+if [ -n "$MASS_MACHINE" ]; then MACHINE="$MASS_MACHINE"; elif command -v raspi-config >/dev/null; then MACHINE=pi; else MACHINE=pc; fi
+if [ $MACHINE = pi ]; then THIS=Pi; OSNAME="Raspberry Pi OS"; else THIS=PC; OSNAME="$( . /etc/os-release 2>/dev/null; echo "${NAME%% *}")"; OSNAME="${OSNAME:-the system}"; fi
 
 DRY=0; MODE=all; PLAYER=ask; AUTOUP=ask
 for a in "$@"; do case "$a" in
@@ -95,6 +103,7 @@ remove() {
   else
     systemctl --user disable --now mass.service 2>/dev/null || true
     rm -f "$UNIT" "$AUTO"; undo_labwc
+    if grep -qF "$PCMARK" "$LW" 2>/dev/null; then rm -f "$LW"; [ -f "$LW.before-mass" ] && mv "$LW.before-mass" "$LW"; fi
     for f in "$DESK"/desktop-items-0.conf "$DESK"/desktop-items-1.conf; do
       if grep -qF "$DMARK" "$f" 2>/dev/null; then rm -f "$f"; [ -f "$f.before-mass" ] && mv "$f.before-mass" "$f"; fi
     done
@@ -103,23 +112,66 @@ remove() {
   fi
   if grep -qF "$SMARK" "$RULE" 2>/dev/null; then root rm -f "$RULE"; say "the touch-screen rule is gone (restart to have the mouse half back)"; fi
   if grep -qF "$SMARK" "$MODS" 2>/dev/null; then root rm -f "$MODS"; fi
-  say "Left as they are: Desktop Autologin, screen blanking, ddcutil and your groups (change them in raspi-config if you like)."
+  if [ $MACHINE = pc ]; then
+    if grep -qF "$SMARK" "$GREETD" 2>/dev/null; then
+      root rm -f "$GREETD"; [ -f "$GREETD.before-mass" ] && root mv "$GREETD.before-mass" "$GREETD"
+      say "greetd no longer logs you in by itself (it asks for your name and password at the screen)"
+    fi
+    say "Left as they are: labwc, Chromium, greetd, ddcutil and your groups (sudo apt remove them if you like)."
+  else
+    say "Left as they are: Desktop Autologin, screen blanking, ddcutil and your groups (change them in raspi-config if you like)."
+  fi
   if [ -f "$SYS_UNITS/mass-system@.service" ]; then
     root systemctl disable --now mass-system-auto.timer 2>/dev/null || true
     root rm -f "$SYS_UNITS/mass-system@.service" "$SYS_UNITS/mass-system-auto.timer" "$SUDOERS" "$HELPER_DIR/mass-system"
     root systemctl daemon-reload || true
     say "the overnight updates and MASS's way to update the system are gone"
   fi
-  [ -f "$SS_UNIT" ] && say "This Pi is still a music player: pi/install.sh --remove-player stops that too."
+  [ -f "$SS_UNIT" ] && say "This $THIS is still a music player: pi/install.sh --remove-player stops that too."
   true
 }
 
+# a PC: the small desktop the Pi has (labwc), Chromium, and logging in by itself (greetd starts labwc as you). labwc
+# has no screen blanking of its own, so there is nothing to turn off: MASS's screen sleep does it.
+pc_desktop() {
+  local need=() p
+  for p in labwc chromium wlopm wlr-randr greetd curl; do
+    case $p in chromium) command -v chromium >/dev/null || command -v chromium-browser >/dev/null || need+=(chromium);;
+      greetd) command -v greetd >/dev/null || need+=(greetd);; *) command -v $p >/dev/null || need+=($p);; esac
+  done
+  if [ ${#need[@]} -gt 0 ]; then
+    root apt-get update -qq
+    root apt-get install -y --no-install-recommends "${need[@]}" && did "installed ${need[*]} (the desktop MASS runs in)"
+  fi
+  local cfg="$SMARK: labwc starts, logged in as $USER, at every boot (pi/install.sh --remove puts the old one back)
+[terminal]
+vt = 7
+
+[initial_session]
+command = \"labwc\"
+user = \"$USER\"
+
+[default_session]
+command = \"agreety --cmd labwc\"
+user = \"_greetd\""
+  if [ "$(sudo -n cat "$GREETD" 2>/dev/null)" != "$cfg" ]; then
+    if [ -f "$GREETD" ] && ! sudo -n grep -qF "$SMARK" "$GREETD" 2>/dev/null; then root cp "$GREETD" "$GREETD.before-mass"; fi
+    root mkdir -p "$(dirname "$GREETD")"
+    printf '%s\n' "$cfg" | root_write "$GREETD"
+    root systemctl enable greetd >/dev/null 2>&1 || true
+    root systemctl set-default graphical.target >/dev/null 2>&1 || true
+    did "the desktop (labwc) logs in by itself at every boot"
+    REBOOT=1
+  else say "the desktop: already logs in by itself"; fi
+}
+
 system_setup() {
-  echo "Setting up the Pi (your password may be asked for once):"
+  echo "Setting up the $THIS (your password may be asked for once):"
   [ $DRY = 1 ] || sudo -v || { echo "This needs your password (sudo). Run again, or use --user-only." >&2; exit 1; }
 
+  if [ $MACHINE = pc ]; then pc_desktop
   # the desktop logs in by itself, and Raspberry Pi OS's own screen blanking is off (MASS has its own screen sleep)
-  if command -v raspi-config >/dev/null; then
+  elif command -v raspi-config >/dev/null; then
     root raspi-config nonint do_boot_behaviour B4 && did "the desktop logs in by itself"
     root raspi-config nonint do_blanking 1 && did "Raspberry Pi OS's screen blanking is off (MASS has its own screen sleep)"
   else
@@ -170,8 +222,21 @@ user_setup() {
   if [ $DRY = 1 ]; then say "would install the server as a user service ($UNIT), Chromium full screen ($AUTO), and a black desktop"; return; fi
   mkdir -p "$(dirname "$UNIT")" "$(dirname "$AUTO")"
   sed "s|@MASS_DIR@|$DIR|g" "$DIR/pi/mass.service" > "$UNIT"
-  sed "s|@MASS_DIR@|$DIR|g" "$DIR/pi/mass-kiosk.desktop" > "$AUTO"
   chmod +x "$DIR/pi/mass-kiosk.sh"
+  if [ $MACHINE = pc ]; then
+    # plain labwc runs only ~/.config/labwc/autostart (there is no desktop to run the others): Chromium from there.
+    # labwc draws nothing behind it, so the background is black already.
+    mkdir -p "$(dirname "$LW")"
+    if [ -f "$LW" ] && ! grep -qF "$PCMARK" "$LW"; then cp "$LW" "$LW.before-mass"; fi
+    printf '%s\n' "$PCMARK (pi/install.sh --remove takes it out)" "$DIR/pi/mass-kiosk.sh >/dev/null 2>&1 &" > "$LW"
+    loginctl enable-linger "$USER" 2>/dev/null || true
+    systemctl --user daemon-reload
+    systemctl --user enable mass.service >/dev/null 2>&1
+    systemctl --user restart mass.service
+    did "MASS's server runs now and at every boot; Chromium opens it full screen when the desktop starts"
+    return
+  fi
+  sed "s|@MASS_DIR@|$DIR|g" "$DIR/pi/mass-kiosk.desktop" > "$AUTO"
   undo_labwc
   mkdir -p "$DESK"
   for f in "$DESK"/desktop-items-0.conf "$DESK"/desktop-items-1.conf; do
@@ -192,18 +257,19 @@ user_setup() {
 sound_cards() { sed -n 's/^ *[0-9][0-9]* \[\([^] ]*\) *\]: \(.*\)$/\1 \2/p' "$CARDS" 2>/dev/null; true; }
 
 # which output to play from: prints "alsa-device|description". A sound card that isn't HDMI (a DAC HAT, USB) first;
-# else the HDMI port the screen is on (its speakers, if it has any). Nothing if there is no sound at all.
+# else the HDMI port the screen is on (its speakers, if it has any). Nothing if there is no sound at all. On a PC, its
+# own sound card (a NUC's headphone socket, "PCH") comes before HDMI too.
 pick_output() {
   local id desc hdmi=""
   while read -r id desc; do
     [ -n "$id" ] || continue
-    case "$id" in vc4hdmi*) [ -z "$hdmi" ] && hdmi="$id"; continue;; esac
+    case "$id" in vc4hdmi*|HDMI*|NVidia*) [ -z "$hdmi" ] && hdmi="$id"; continue;; esac   # (HDMI, NVidia: a PC's)
     local name="${desc#* - }"
     if [ "$name" = "$id" ]; then echo "hw:CARD=$id,DEV=0|$id"; else echo "hw:CARD=$id,DEV=0|$id ($name)"; fi; return
   done <<<"$(sound_cards)"
   [ -n "$hdmi" ] || return 0
   # vc4hdmi0 is HDMI-A-1 (the port by the power socket), vc4hdmi1 HDMI-A-2: take the one the screen is on
-  if grep -qs '^connected' "$DRM"/card*-HDMI-A-2/status && ! grep -qs '^connected' "$DRM"/card*-HDMI-A-1/status; then hdmi=vc4hdmi1; fi
+  if [ "${hdmi#vc4hdmi}" != "$hdmi" ] && grep -qs '^connected' "$DRM"/card*-HDMI-A-2/status && ! grep -qs '^connected' "$DRM"/card*-HDMI-A-1/status; then hdmi=vc4hdmi1; fi
   echo "hdmi:CARD=$hdmi,DEV=0|the screen's HDMI sound ($hdmi)"
 }
 
@@ -218,17 +284,17 @@ ss() { root -u "$SS_USER" "$@"; }   # a command as the player's own user
 
 player_setup() {
   [ $PLAYER = no ] && return 0
-  echo "Music on this Pi:"
+  echo "Music on this $THIS:"
   local out dev label had=0
   out="$(pick_output)"
   if [ -z "$out" ]; then say "no sound output found (fit a DAC HAT or plug in a USB one, then run again with --player)"; return 0; fi
   dev="${out%%|*}"; label="${out#*|}"
   [ -f "$SS_UNIT" ] && had=1
   if [ $PLAYER = ask ]; then
-    if [ ! -t 0 ] && [ $had = 0 ]; then say "to play music through this Pi too, run: pi/install.sh --player"; return 0; fi
+    if [ ! -t 0 ] && [ $had = 0 ]; then say "to play music through this $THIS too, run: pi/install.sh --player"; return 0; fi
     local def=Y; case "$dev" in hdmi:*) [ $had = 0 ] && def=N;; esac
-    if [ $had = 1 ]; then ask "Keep playing music through this Pi, out of $label?" Y || { say "left as it is (pi/install.sh --remove-player stops it)"; return 0; }
-    else ask "Play music through this Pi as well, out of $label? (a Music Assistant player)" $def || { say "not now (pi/install.sh --player any time)"; return 0; }; fi
+    if [ $had = 1 ]; then ask "Keep playing music through this $THIS, out of $label?" Y || { say "left as it is (pi/install.sh --remove-player stops it)"; return 0; }
+    else ask "Play music through this $THIS as well, out of $label? (a Music Assistant player)" $def || { say "not now (pi/install.sh --player any time)"; return 0; }; fi
   fi
 
   # the name in Music Assistant: the one it has, else asked, else "MASS <host>"
@@ -317,12 +383,12 @@ WantedBy=multi-user.target"
   root systemctl enable sendspin.service >/dev/null 2>&1 || true
   root systemctl restart sendspin.service
   [ $DRY = 1 ] || printf '%s\n' "$name" > "$PLAYER_FILE"
-  did "this Pi plays music as \"$name\" in Music Assistant, out of $label; it starts at every boot"
+  did "this $THIS plays music as \"$name\" in Music Assistant, out of $label; it starts at every boot"
   PLAYER_NEW="$name"
 }
 
 remove_player() {
-  echo "Stopping this Pi being a music player:"
+  echo "Stopping this $THIS being a music player:"
   root systemctl disable --now sendspin.service 2>/dev/null || true
   [ -f "$SS_UNIT" ] && root rm -f "$SS_UNIT" && root systemctl daemon-reload
   grep -qsF "$SMARK" "$ALSA_CONF" && root rm -f "$ALSA_CONF"
@@ -339,9 +405,9 @@ updates_setup() {
     root mkdir -p "$HELPER_DIR"
     root install -m 0755 "$DIR/pi/mass-system" "$HELPER_DIR/mass-system"
   fi
-  local svc="$SMARK: Raspberry Pi OS's and the music player's updates, which MASS can start (pi/install.sh --remove takes it out)
+  local svc="$SMARK: $OSNAME's and the music player's updates, which MASS can start (pi/install.sh --remove takes it out)
 [Unit]
-Description=MASS: %i (Raspberry Pi OS and player updates)
+Description=MASS: %i ($OSNAME and player updates)
 After=network-online.target
 Wants=network-online.target
 
@@ -383,7 +449,7 @@ $USER ALL=(root) NOPASSWD: $list"
   fi
   [ $changed = 1 ] && root systemctl daemon-reload
   root systemctl enable --now mass-system-auto.timer >/dev/null 2>&1 || true
-  [ $changed = 1 ] && did "MASS can update Raspberry Pi OS and the music player, from the display and the phone page"
+  [ $changed = 1 ] && did "MASS can update $OSNAME and the music player, from the display and the phone page"
 
   # by themselves, overnight? Asked once; after that it's on the phone page
   local cur; cur="$(python3 -c 'import json,sys
@@ -396,7 +462,7 @@ print("" if a is None else ("on" if any(a.values()) else "off"))' "$SETTINGS_FIL
     ask)
       if [ -n "$cur" ]; then say "updating by itself overnight: $cur (change it on the phone page, under Updates)"
       elif [ -t 0 ]; then
-        if ask "Keep MASS, Raspberry Pi OS and the music player up to date by themselves, overnight?" Y; then want=on; else want=off; fi
+        if ask "Keep MASS, $OSNAME and the music player up to date by themselves, overnight?" Y; then want=on; else want=off; fi
       else say "to have updates installed by themselves overnight: pi/install.sh --auto-updates (or on the phone page)"; fi ;;
   esac
   if [ -n "$want" ]; then
@@ -404,7 +470,7 @@ print("" if a is None else ("on" if any(a.values()) else "off"))' "$SETTINGS_FIL
     else
       python3 "$DIR/serve.py" --settings "$SETTINGS_FILE" --auto-updates "$want" >/dev/null
       systemctl --user restart mass.service 2>/dev/null || true
-      if [ $want = on ]; then did "updates install by themselves overnight (MASS, Raspberry Pi OS and the player); a restart, when one is needed, is left to you"
+      if [ $want = on ]; then did "updates install by themselves overnight (MASS, $OSNAME and the player); a restart, when one is needed, is left to you"
       else did "updates only when you tap them (the phone page and the display's About say when there are some)"; fi
     fi
   fi
@@ -416,7 +482,7 @@ check_screen() {
   local sock; sock="$(ls "$XDG_RUNTIME_DIR" 2>/dev/null | grep -m1 '^wayland-[0-9]*$')" || return 0
   local cur; cur="$(WAYLAND_DISPLAY="$sock" wlr-randr 2>/dev/null | grep -m1 'current' | awk '{print $1}')"
   [ -n "$cur" ] && [ "${cur%%x*}x${cur#*x}" != "2560x720" ] && \
-    say "note: the screen is at $cur. A 2560x720 bar display should be at 2560x720: see 'The picture isn't 2560 x 720' in docs/guide/pi-setup.md."
+    say "note: the screen is at $cur. A 2560x720 bar display should be at 2560x720: see 'The picture isn't 2560 x 720' in docs/guide/$( [ $MACHINE = pc ] && echo pc || echo pi )-setup.md."
   true
 }
 
@@ -430,7 +496,7 @@ user_setup
 check_screen
 echo
 if [ $DRY = 1 ]; then echo "That was a dry run: nothing was changed."; exit 0; fi
-echo "Done. Next: restart the Pi, then scan the QR code on the display with your phone."
+echo "Done. Next: restart the $THIS, then scan the QR code on the display with your phone."
 [ -n "$PLAYER_NEW" ] && echo "On the phone page, under Players, choose \"This device\" beside \"$PLAYER_NEW\"."
 [ $REBOOT = 1 ] && echo "(A restart is needed for the group and touch-screen changes.)"
 if [ -t 0 ]; then

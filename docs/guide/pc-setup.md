@@ -1,0 +1,99 @@
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · PC setup · [Updates](updates.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
+
+# Setting up a PC display (an old Intel NUC, say)
+
+A Raspberry Pi 5 runs MASS well, but a small PC draws its animations more smoothly: the open spines, the glow behind
+an album, the cassette deck. An old Intel NUC is ideal, and this guide follows one from bare to MASS: a **NUC5i3**
+(5th-generation Core i3, 4 GB, a 120 GB SSD), whose Intel graphics Chromium handles well. Any 64-bit Intel or AMD
+PC from about 2015 on should do the same.
+
+The trade-off is power: a NUC uses roughly 6 to 10 W sitting at the shelf, where a Pi 5 uses 3 to 4 W. In return it
+has room to spare for other jobs.
+
+It ends up just like a Pi display: it starts at boot, logs in by itself, opens MASS full screen on a black screen,
+updates itself from the phone page if you like, and can be a Music Assistant player. It uses the same installer, which
+notices it is on a PC.
+
+## What you need
+
+- **The PC**, with its power supply, and a keyboard for the setup (afterwards it needs none).
+- **The bar display** and its cables: see [the display we use](pi-setup.md#the-display-we-use). A NUC5 has a **mini
+  HDMI** and a **mini DisplayPort**, so you need a mini HDMI to HDMI cable (or mini DisplayPort to HDMI), and the
+  display's USB lead for touch in any USB port.
+- **A USB stick** of 2 GB or more, for installing Debian (it is wiped).
+- **Wired network** is easiest (Wi-Fi works too, if the PC has it: the installer asks).
+
+## 1. The BIOS, once
+
+Switch on and press **F2** (on most NUCs; others use Del or F1) to open the BIOS settings:
+
+- **After Power Failure: Power On** (on a NUC: *Power › Secondary Power Settings*). After a power cut it then starts
+  again by itself, as a Pi does.
+- **Boot from USB** allowed (*Boot › Boot Configuration*: USB boot on). Secure Boot can stay on: Debian supports it.
+- If you can, update the BIOS first: Intel's NUC downloads are now on ASUS's support site.
+
+Save and exit (**F10**).
+
+## 2. Install Debian
+
+1. On another computer, download Debian's installer: **debian-13.x.x-amd64-netinst.iso** from
+   [debian.org/distrib](https://www.debian.org/distrib/). Write it to the USB stick with
+   [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (*Use custom*), [balenaEtcher](https://etcher.balena.io/)
+   or Rufus.
+2. Put the stick in the PC and switch on; press **F10** for the boot menu (on a NUC) and choose the stick. Choose
+   **Graphical install**.
+3. Answer the questions as you like (language, keyboard, a name for the computer such as `mass-lounge`), except:
+   - **Root password: leave both boxes empty.** Your own user can then use `sudo`, which the installer needs.
+   - **Your user**: any name, and a password you'll remember.
+   - **Partitioning**: *Guided - use entire disk*, all files in one partition. This wipes the SSD.
+   - **Software selection**: untick **Debian desktop environment** and **GNOME**; tick **SSH server** and **standard
+     system utilities**. MASS's installer brings the small desktop it needs.
+4. When it's done, take the stick out and restart. You'll see a text login: log in as your user.
+
+From now on you can also work from another computer: `ssh yourname@mass-lounge.local` (or the PC's address, which
+`hostname -I` shows).
+
+## 3. Install MASS
+
+```
+sudo apt install -y git
+git clone https://github.com/MrEcosse/MASS.git ~/mass
+~/mass/pi/install.sh
+```
+
+(The installer lives in the `pi` folder, but it works out that it's on a PC.) It asks for your password once, then:
+
+- installs **labwc** (the small desktop a Pi uses), **Chromium**, **wlopm** (switching the screen off and on) and
+  **greetd**, which logs you straight into labwc at every boot;
+- installs **ddcutil**, so screen sleep can turn the backlight down, and adds you to the input and i2c groups;
+- deals with a touch screen that also pretends to be a mouse, so the browser gets real touch;
+- starts MASS's server at boot, and opens MASS full screen whenever the desktop starts;
+- asks whether this PC should **play music** too (as a Sendspin player in Music Assistant), out of its headphone
+  socket, a USB DAC, or the screen's HDMI;
+- asks whether to keep MASS, Debian and the player **up to date by themselves**, overnight.
+
+Then it offers to restart. After the restart the bar display shows MASS's QR code: scan it with your phone and carry
+on with [the phone setup](phone-setup.md), exactly as for a Pi. The PC needs no keyboard after this.
+
+`~/mass/pi/install.sh --dry-run` shows what it would do without changing anything, and it's safe to run again any
+time. `~/mass/pi/install.sh --remove` takes MASS's start-up out again and puts Debian's own login back.
+
+## Is it smooth?
+
+It should be, straight away. To check that Chromium is using the graphics chip: with a keyboard plugged in, press
+**Ctrl+T**, type `chrome://gpu` and Enter. Under *Graphics Feature Status*, *Compositing*, *Rasterization* and *WebGL*
+should say **Hardware accelerated**. **Ctrl+W** closes it again. If they say *Software only*, tell us which PC it is
+in an issue: Chromium can be told to use the chip anyway.
+
+## When something isn't right
+
+| What you see | What to do |
+|---|---|
+| The picture isn't 2560 x 720 | `WAYLAND_DISPLAY=wayland-0 wlr-randr` (over SSH) lists the outputs and their modes. Add a line to `~/.config/labwc/autostart`, before MASS's, such as `wlr-randr --output HDMI-A-1 --mode 2560x720` (or `--custom-mode 2560x720@60` if 2560x720 isn't listed; on mini DisplayPort the output is `DP-1`), and restart. |
+| The screen doesn't dim when MASS sleeps | `ddcutil detect` should list the display. Some screens or ports don't pass the backlight control over HDMI; try the mini DisplayPort. The screen still switches off when it sleeps. |
+| A text login instead of MASS | greetd didn't start: `systemctl status greetd`. Run `~/mass/pi/install.sh` again. |
+| MASS doesn't start at boot | `systemctl --user status mass` and `journalctl --user-unit=mass -n 50 --no-pager`, as on a Pi. |
+| The PC's player is silent | `aplay -l` lists the sound cards. A NUC's headphone socket is card *PCH*; the screen's HDMI sound is *HDMI*. `~/mass/pi/install.sh --remove-player`, then `--player` again, chooses afresh. |
+| It doesn't come back after a power cut | The BIOS setting *After Power Failure: Power On* (step 1). |
+
+Everything else (updates, the PIN, the player's name) is the same as in [Setting up a Raspberry Pi display](pi-setup.md).

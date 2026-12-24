@@ -3,6 +3,16 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## 1.0.1 (24 Dec 2026)
+
+**MASS on a small PC** ([guide](docs/guide/pc-setup.md))
+- MASS now runs on a PC as well as a Raspberry Pi: an old Intel NUC, say, which draws the animations more smoothly.
+  Install Debian 13 without a desktop, then run the same installer (`pi/install.sh`). On a PC it also installs the small
+  desktop the Pi uses (labwc), Chromium and wlopm, and logs in by itself at boot (greetd). Everything else is as on a Pi:
+  screen sleep, real touch, the music player (out of the PC's own sound, a USB DAC or HDMI) and updates.
+- The update screens on the display and the phone name the system and the computer: "Debian" and "Restart the PC" on a
+  PC, as before on a Pi.
+
 ## 1.0.0 (18 Dec 2026)
 
 MASS 1.0, the first full release: everything in the 0.5 previews, and the changes below.

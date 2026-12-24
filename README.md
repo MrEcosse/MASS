@@ -37,6 +37,7 @@ episodes of a podcast you subscribe to.
 - [Connect to Music Assistant](#connect-to-music-assistant)
 - [The settings: the phone setup page](docs/guide/phone-setup.md), every option with pictures and examples
 - [Setting up a Raspberry Pi display](docs/guide/pi-setup.md), step by step
+- [Setting up a PC display](docs/guide/pc-setup.md): an old Intel NUC, from bare to MASS
 - [Updating MASS](docs/guide/updates.md): checking for new versions, updating on a tap, and going back
 
 **Good to know**
@@ -175,6 +176,11 @@ installer offers it ([Music from the Pi itself](docs/guide/pi-setup.md#music-fro
 To update: turn on *Check for updates* on the phone page, and update on a tap when a new version is out, with a way back
 if you'd rather not keep it. Raspberry Pi OS and the music player are updated from there too, and all of it can happen
 by itself overnight. **[Updating MASS](docs/guide/updates.md)** has the details, and how to update by hand.
+
+**Or a small PC.** An old Intel NUC (or any 64-bit PC from about 2015 on) draws the animations more smoothly than a Pi,
+for a few more watts. Install Debian without a desktop, then the same two lines: the installer notices it's on a PC
+and brings the small desktop and Chromium itself. **[Setting up a PC display](docs/guide/pc-setup.md)** goes from a
+bare NUC to MASS.
 
 ## Privacy and security
 MASS has no accounts, no analytics and no tracking, and talks only to your own Music Assistant (and Home Assistant, if you

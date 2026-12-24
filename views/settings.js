@@ -135,22 +135,22 @@ export class SettingsPanel {
   // Raspberry Pi OS and the music player (pi/mass-system, started by MASS's server): a line each, and a restart if needed
   systemPart(sy, auto) {
     if (!sy || !sy.installed) return '';
-    const run = sy.running, os = sy.os || {}, sp = sy.sendspin;
+    const run = sy.running, os = sy.os || {}, sp = sy.sendspin, DEV = esc(sy.device || 'Pi');
     const line = (name, text, btn = '') => `<div class="st-sys"><b>${name}</b><span>${text}</span>${btn}</div>`;
     let osText, osBtn = '';
-    if (run === 'reboot') return `<div class="st-syss">${line('Restarting the Pi…', 'MASS is back in about a minute')}</div>`;
-    if (run === 'upgrade') osText = '<em class="warn">Installing updates… don\'t switch the Pi off</em>';
+    if (run === 'reboot') return `<div class="st-syss">${line(`Restarting the ${DEV}…`, 'MASS is back in about a minute')}</div>`;
+    if (run === 'upgrade') osText = `<em class="warn">Installing updates… don't switch the ${DEV} off</em>`;
     else if (run === 'check') osText = 'Looking for updates…';
     else if (os.error) osText = '<em class="warn">Couldn\'t look for updates</em>';
     else if (os.count) { osText = `${os.count} update${os.count === 1 ? '' : 's'} available`; osBtn = '<button class="st-btn quiet" data-up="os-upgrade" data-confirm="Tap again to install">Install</button>'; }
     else osText = sy.checked ? 'Up to date' : 'Not checked yet';
-    let h = line('Raspberry Pi OS', osText + (auto.os ? ' · automatic' : ''), osBtn);
+    let h = line(esc(sy.osName || 'Raspberry Pi OS'), osText + (auto.os ? ' · automatic' : ''), osBtn);
     if (sp) {
       const newer = sp.latest && sp.installed && sp.latest !== sp.installed;
       const spText = run === 'sendspin' ? 'Updating…' : newer ? `Sendspin ${esc(sp.latest)} available` : `Sendspin ${esc(sp.installed || '?')}${sp.latest ? ', up to date' : ''}`;
       h += line('Music player', spText + (auto.sendspin ? ' · automatic' : ''), newer && !run ? '<button class="st-btn quiet" data-up="player-update">Update</button>' : '');
     }
-    if (sy.reboot && !run) h += line('Restart needed', 'for some updates to take effect', '<button class="st-btn" data-up="reboot" data-confirm="Tap again to restart">Restart the Pi</button>');
+    if (sy.reboot && !run) h += line('Restart needed', 'for some updates to take effect', `<button class="st-btn" data-up="reboot" data-confirm="Tap again to restart">Restart the ${DEV}</button>`);
     else if (sy.last && sy.last.message && !sy.last.ok && !run) h += `<p class="st-note warn">${esc(sy.last.message)}</p>`;
     return `<div class="st-syss">${h}</div>`;
   }
@@ -222,7 +222,7 @@ export class SettingsPanel {
       ['MASS', VERSION],
       ['Music Assistant', config.demo ? 'Demo library' : config.server || 'Not set'],
       ['Player', (b.playerName || '—') + (player.online ? '' : ' (offline)')],
-      ['Settings kept', config.hasServer ? 'On this Pi (settings.json)' : 'In config.js (start MASS with serve.py to change them here)'],
+      ['Settings kept', config.hasServer ? `On this ${esc((config.settings && config.settings.device) || 'Pi')} (settings.json)` : 'In config.js (start MASS with serve.py to change them here)'],
       ['PIN', config.hasServer ? (s && s.pinSet ? 'On (change it in the phone setup)' : 'Off (set one in the phone setup)') : '—'],
     ];
     return `<div class="st-aboutbox"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
