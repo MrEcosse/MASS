@@ -166,7 +166,7 @@ computer behind it can be either of these, and they end up the same: logging in 
 touch screens that also pretend to be a mouse, MASS full screen, and, if you like, playing the music itself as a Music
 Assistant player.
 
-| | **A Raspberry Pi 5** | **A small PC** (an old NUC or ex-office "tiny" PC, often about £50) |
+| | **A Raspberry Pi 5** | **A small PC** (an old NUC or ex-office "tiny" PC, often £50 to £75) |
 |---|---|---|
 | **Good for** | The least power (3 to 4 W) and the smallest box | Smoother animations; room for other jobs (6 to 10 W) |
 | **System** | Raspberry Pi OS (64-bit, with the desktop) | Debian 13, installed without a desktop |

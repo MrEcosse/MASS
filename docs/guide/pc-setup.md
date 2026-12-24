@@ -3,7 +3,7 @@
 # Setting up a PC display (an old Intel NUC, say)
 
 A Raspberry Pi 5 runs MASS well, but a small PC draws its animations more smoothly: the open spines, the glow behind
-an album, the cassette deck. An old Intel NUC or an ex-office "tiny" PC is ideal, often for around £50 second-hand
+an album, the cassette deck. An old Intel NUC or an ex-office "tiny" PC is ideal, often for £50 to £75 second-hand
 ([Choosing a PC](#choosing-a-pc)). This guide follows one from bare to MASS: a **NUC5i3** (5th-generation Core i3,
 4 GB, a 120 GB SSD), whose Intel graphics Chromium handles well.
 
@@ -18,7 +18,7 @@ notices it is on a PC.
 
 Unlike the Pi, there are hundreds of small PCs to choose from. The ones worth looking at are the **ex-office "tiny" or
 "micro" PCs** that businesses replace every few years: about the size of a NUC, quiet, and plentiful second-hand. On
-eBay, a 6th- or 7th-generation one goes for **around £45 to £60** (Dec 2026); refurbishers ask two or three times that for
+eBay, a 6th- or 7th-generation one goes for **around £50 to £75** (Dec 2026); refurbishers ask two or three times that for
 the same machine.
 
 What matters for MASS:
@@ -45,7 +45,8 @@ Good ones to search for (6th to 8th generation):
 
 Things to check in a listing: that the **power supply** is included (many tiny PCs need their own, often a Lenovo or Dell
 laptop-style brick); that it has an **SSD**, not only a hard disk; and **which video sockets** it has. The Windows licence
-doesn't matter: Debian replaces it.
+doesn't matter: Debian replaces it. Nor does a PC sold with Linux already on it (Linux Mint, Ubuntu): install Debian
+over it as below, since MASS's installer expects Debian without a desktop.
 
 ## What you need
 
