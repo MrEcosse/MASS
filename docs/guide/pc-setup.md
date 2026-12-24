@@ -43,6 +43,26 @@ Good ones to search for (6th to 8th generation):
 | **HP EliteDesk / ProDesk 400 / 600 / 800 G2 or G3 Mini** | DisplayPort (two), some with HDMI | Look for one with its power supply |
 | **Intel NUC, 5th generation on** (NUC5i3, NUC6i3, NUC7i3…) | mini-HDMI or HDMI, and mini DisplayPort or USB-C | Ours: a NUC5i3 |
 
+**Buying new?** A new mini PC with a warranty is fine too, but the cheap new ones (around £100) are often a new box
+around an old chip: a 4th-generation Core i3 such as the i3-4005U, or an old Celeron such as the J1900. Their graphics
+are older than the £50 used bargains', so skip those. A new one that suits MASS is an **Intel N100 or N150** box, which
+costs about £240 or more in the UK (Dec 2026). The best value is still a used ex-office tiny PC.
+
+**Not sure about one? Ask an AI assistant.** Copy the listing's details (the title and the specifications: processor,
+graphics, memory, storage, video sockets, power supply) and paste them after this:
+
+> I want to run MASS (github.com/MrEcosse/MASS), a full-screen Chromium web page with smooth CSS animations, on a mini
+> PC with Debian 13, driving a 2560x720 bar touch screen over HDMI (the screen has a mini-HDMI socket). It can also play
+> music as a Sendspin player. MASS's guide asks for Intel 6th generation graphics or newer (or an N100/N150 or AMD Ryzen),
+> 4 GB of memory, an SSD, and a low-power chip if possible. For the PC below, tell me: is its graphics chip newer and
+> faster than a Raspberry Pi 5's for drawing a web page; which video sockets it has and which cable I need for a
+> mini-HDMI screen; about how much power it uses at idle; whether Debian supports it without fuss; whether a power supply
+> is included; and whether the price is fair compared with a used Dell OptiPlex 3050 Micro or Lenovo M710q at £50 to £75.
+> Here is the listing:
+
+It should give a clear yes or no and the cable to buy. Check anything that matters (the sockets most of all) against the
+photos in the listing, since AI answers, like listings, can be wrong.
+
 Things to check in a listing: that the **power supply** is included (many tiny PCs need their own, often a Lenovo or Dell
 laptop-style brick); that it has an **SSD**, not only a hard disk; and **which video sockets** it has. The Windows licence
 doesn't matter: Debian replaces it. Nor does a PC sold with Linux already on it (Linux Mint, Ubuntu): install Debian
