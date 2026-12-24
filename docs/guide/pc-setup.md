@@ -149,7 +149,7 @@ in an issue: Chromium can be told to use the chip anyway.
 | A text login instead of MASS | greetd didn't start: `systemctl status greetd`. Run `~/mass/pi/install.sh` again. |
 | MASS doesn't start at boot | `systemctl --user status mass` and `journalctl --user-unit=mass -n 50 --no-pager`, as on a Pi. |
 | The PC's player is silent (and not muted) | `aplay -l` lists the sound cards. A NUC's headphone socket is card *PCH*; the screen's HDMI sound is *HDMI*. `~/mass/pi/install.sh --remove-player`, then `--player` again, chooses afresh. |
-| The first start stays on the Beyond the Veg logo | Press **F5** (or restart): MASS then starts. If it happens at every start, tell us in an issue. |
+| The very first start, straight after the installer, stays on the Beyond the Veg logo | Press **F5** (or restart). It happens only once, while Chromium sets itself up; later starts go straight into MASS. |
 | No sound from the headphone socket | A fresh Debian can leave it muted. `alsamixer`, **F6** to choose *HDA Intel PCH*, raise *Master* and *Headphone* (**M** unmutes one showing *MM*), then `sudo alsactl store` to keep it. |
 | The USB stick doesn't start, or the old system starts instead | Use the **F10** boot menu and its **UEFI:** entry for the stick; turn **Fast Boot** off in the BIOS; and check the stick was written with balenaEtcher (step 1). |
 | It doesn't come back after a power cut | The BIOS setting *After Power Failure: Power On* (step 2). |
