@@ -3,9 +3,9 @@
 # Setting up a PC display (an old Intel NUC, say)
 
 A Raspberry Pi 5 runs MASS well, but a small PC draws its animations more smoothly: the open spines, the glow behind
-an album, the cassette deck. An old Intel NUC is ideal, and this guide follows one from bare to MASS: a **NUC5i3**
-(5th-generation Core i3, 4 GB, a 120 GB SSD), whose Intel graphics Chromium handles well. Any 64-bit Intel or AMD
-PC from about 2015 on should do the same.
+an album, the cassette deck. An old Intel NUC or an ex-office "tiny" PC is ideal, often for around £50 second-hand
+([Choosing a PC](#choosing-a-pc)). This guide follows one from bare to MASS: a **NUC5i3** (5th-generation Core i3,
+4 GB, a 120 GB SSD), whose Intel graphics Chromium handles well.
 
 The trade-off is power: a NUC uses roughly 6 to 10 W sitting at the shelf, where a Pi 5 uses 3 to 4 W. In return it
 has room to spare for other jobs.
@@ -13,6 +13,39 @@ has room to spare for other jobs.
 It ends up just like a Pi display: it starts at boot, logs in by itself, opens MASS full screen on a black screen,
 updates itself from the phone page if you like, and can be a Music Assistant player. It uses the same installer, which
 notices it is on a PC.
+
+## Choosing a PC
+
+Unlike the Pi, there are hundreds of small PCs to choose from. The ones worth looking at are the **ex-office "tiny" or
+"micro" PCs** that businesses replace every few years: about the size of a NUC, quiet, and plentiful second-hand. On
+eBay, a 6th- or 7th-generation one goes for **around £45 to £60** (Dec 2026); refurbishers ask two or three times that for
+the same machine.
+
+What matters for MASS:
+- **The graphics, more than the processor.** MASS's animations are drawn by the graphics chip, so that's what makes it
+  smoother than a Pi. Go for **Intel 6th generation or newer** (a Core i3/i5/i7 numbered 6xxx onwards, such as an
+  i5-6500T), an **Intel Pentium/Celeron J4xxx or N100**, or an **AMD Ryzen**. A 5th-generation Intel, like our NUC5i3,
+  is about where the line is. Older ones (2nd to 4th generation, such as an i5-3470T) will run MASS, but their graphics
+  may be no smoother than a Pi 5's, which defeats the point.
+- **A low-power chip** keeps the running cost down: models ending in **T** or **U** (i5-6500T, i3-7100T, i5-5250U), or an
+  N100. Expect roughly 6 to 12 W at the shelf.
+- **4 GB of memory** is plenty, and **any SSD** will do (MASS and Debian use a few GB).
+- **The video sockets.** Check them against the screen's (see the cables, below). A PC with a **full-size HDMI** socket
+  can use the cable that comes with most bar displays (mini-HDMI to HDMI). Many have only **DisplayPort**, which needs a
+  DisplayPort to mini-HDMI cable.
+
+Good ones to search for (6th to 8th generation):
+
+| Model | Video sockets (usually) | Notes |
+|---|---|---|
+| **Dell OptiPlex 3040 / 3050 / 5050 / 7050 Micro** | HDMI and DisplayPort | Plentiful; the HDMI takes the screen's own cable |
+| **Lenovo ThinkCentre M700 / M710q / M910q Tiny** | DisplayPort (two), some with HDMI | Very common; check which sockets a listing has |
+| **HP EliteDesk / ProDesk 400 / 600 / 800 G2 or G3 Mini** | DisplayPort (two), some with HDMI | Look for one with its power supply |
+| **Intel NUC, 5th generation on** (NUC5i3, NUC6i3, NUC7i3…) | mini-HDMI or HDMI, and mini DisplayPort or USB-C | Ours: a NUC5i3 |
+
+Things to check in a listing: that the **power supply** is included (many tiny PCs need their own, often a Lenovo or Dell
+laptop-style brick); that it has an **SSD**, not only a hard disk; and **which video sockets** it has. The Windows licence
+doesn't matter: Debian replaces it.
 
 ## What you need
 
