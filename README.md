@@ -2,8 +2,8 @@
 
 <p align="center"><img src="assets/mass-logo-readme.png" alt="MASS logo" width="533"></p>
 
-A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, built for a
-Raspberry Pi 5. Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
+A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, run by a
+Raspberry Pi 5 or a small PC (an old Intel NUC, say). Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
 
 MASS is digital produce from Beyond the Veg. It is an independent project, **not affiliated with or endorsed by Music
@@ -15,11 +15,12 @@ a tool for searching, discovering or saving music. Your music service's own app,
 better. Add something to your library there and it appears on the shelf. Some things arrive by themselves, such as new
 episodes of a podcast you subscribe to.
 
-> **MASS 1.0, released 18 December 2026.** In daily use on a Raspberry Pi 5 with a 14.5-inch 2560x720 bar touch display.
+> **MASS 1.0, released 18 December 2026.** In daily use on a Raspberry Pi 5 with a 14.5-inch 2560x720 bar touch display,
+> and now on a small PC too (an Intel NUC, from 1.0.1).
 > Albums, playlists (the cassette deck), podcasts, audiobooks, radio, party mode and the Room page all work with a real
 > Music Assistant (and Home Assistant) server, and with **Music Assistant 2.10 and 2.11**. `pi/install.sh` sets up a
-> fresh Pi in two lines: full screen at boot, real touch, screen sleep, and optionally the Pi as a music player. Settings
-> are made from a phone (scan the QR code), and MASS keeps itself, Raspberry Pi OS and the player
+> fresh Pi or PC in two lines: full screen at boot, real touch, screen sleep, and optionally the display as a music
+> player. Settings are made from a phone (scan the QR code), and MASS keeps itself, the system and the player
 > [up to date](docs/guide/updates.md), by a tap or overnight. Still to come: a ready-made Pi image
 > ([what's new in each version](CHANGELOG.md)).
 
@@ -36,8 +37,8 @@ episodes of a podcast you subscribe to.
 - [Setting up Music Assistant for the first time](docs/guide/first-sync.md): the first sync, and a faster Spotify
 - [Connect to Music Assistant](#connect-to-music-assistant)
 - [The settings: the phone setup page](docs/guide/phone-setup.md), every option with pictures and examples
-- [Setting up a Raspberry Pi display](docs/guide/pi-setup.md), step by step
-- [Setting up a PC display](docs/guide/pc-setup.md): an old Intel NUC, from bare to MASS
+- [Setting up the display](#setting-up-the-display): [on a Raspberry Pi](docs/guide/pi-setup.md) or
+  [on a small PC](docs/guide/pc-setup.md) (an old Intel NUC), step by step
 - [Updating MASS](docs/guide/updates.md): checking for new versions, updating on a tap, and going back
 
 **Good to know**
@@ -108,10 +109,10 @@ So MASS can only do what Music Assistant does:
   the shelves fill up as it goes. See **[Setting up Music Assistant for the first time](docs/guide/first-sync.md)**, with
   two settings that make a big difference: your own Spotify Client ID, and Import album tracks.
 - When something on the display goes unexpectedly (an album put away, a track it couldn't place), MASS notes what Music
-  Assistant told it in `diag.log`, next to `settings.json` (on the Pi, `tail -30 ~/mass/diag.log`). It stays on the Pi.
+  Assistant told it in `diag.log`, next to `settings.json` (on the display, `tail -30 ~/mass/diag.log`). It stays on the display.
 
 ## Try it on a PC
-No Pi needed: MASS runs on any Windows, Mac or Linux computer with Python, in Chrome or Edge. **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**
+Nothing to set up: MASS runs on any Windows, Mac or Linux computer with Python, in Chrome or Edge, to try it out. **[Try MASS on a PC](docs/guide/try-on-a-pc.md)**
 takes you through it step by step: the demo library first (no Music Assistant needed), then your own Music Assistant.
 
 In short, for those who know their way around: `python3 serve.py` in the MASS folder, then
@@ -158,29 +159,33 @@ Assistant at a time and letting go forgets any not yet sent, so the volume stops
 repeat themselves, tick **send them a `steps` count**, and MASS sends `steps: n` in one call instead of n calls.
 In Music Assistant, set the player's own volume to fixed, so there is only one volume control.
 
-## Setup on the Pi
-MASS is made for a Raspberry Pi 5 with a 2560x720 bar touch display, starting full screen whenever it is switched on
-([the display we use](docs/guide/pi-setup.md#the-display-we-use): a 14.5-inch LESOWN, sold by many sellers).
-**[Setting up a Raspberry Pi display](docs/guide/pi-setup.md)** goes through it: what to buy (including the cables: the
-Pi 5 needs HDMI for the picture and USB for touch), Raspberry Pi OS, and then two lines on the Pi:
+## Setting up the display
+MASS runs a 2560x720 bar touch display, starting full screen whenever it is switched on
+([the display we use](docs/guide/pi-setup.md#the-display-we-use): a 14.5-inch LESOWN, sold by many sellers). The
+computer behind it can be either of these, and they end up the same: logging in by itself, screen sleep, real touch for
+touch screens that also pretend to be a mouse, MASS full screen, and, if you like, playing the music itself as a Music
+Assistant player.
+
+| | **A Raspberry Pi 5** | **A small PC** (an old Intel NUC, say) |
+|---|---|---|
+| **Good for** | The least power (3 to 4 W) and the smallest box | Smoother animations; room for other jobs (6 to 10 W) |
+| **System** | Raspberry Pi OS (64-bit, with the desktop) | Debian 13, installed without a desktop |
+| **Picture and touch** | HDMI and USB | HDMI or DisplayPort, and USB |
+| **Music from it** | A DAC HAT, a USB DAC or the screen's HDMI | Its headphone socket, a USB DAC or HDMI |
+| **Step by step** | **[Setting up a Raspberry Pi display](docs/guide/pi-setup.md)** | **[Setting up a PC display](docs/guide/pc-setup.md)** |
+
+Either way, once the system is installed it's the same two lines (the installer works out which it is on, and on a PC
+brings the small desktop and Chromium itself):
 
 ```
 git clone https://github.com/MrEcosse/MASS.git ~/mass
 ~/mass/pi/install.sh
 ```
 
-The installer sets the Pi up as a MASS display (logging in by itself, screen sleep, real touch for touch screens that
-also pretend to be a mouse, MASS starting full screen) and offers to restart. Then scan the QR code with your phone.
-With a sound card (a DAC HAT or USB), the Pi can also **play the music itself**, as a Music Assistant player: the
-installer offers it ([Music from the Pi itself](docs/guide/pi-setup.md#music-from-the-pi-itself)).
-To update: turn on *Check for updates* on the phone page, and update on a tap when a new version is out, with a way back
-if you'd rather not keep it. Raspberry Pi OS and the music player are updated from there too, and all of it can happen
-by itself overnight. **[Updating MASS](docs/guide/updates.md)** has the details, and how to update by hand.
-
-**Or a small PC.** An old Intel NUC (or any 64-bit PC from about 2015 on) draws the animations more smoothly than a Pi,
-for a few more watts. Install Debian without a desktop, then the same two lines: the installer notices it's on a PC
-and brings the small desktop and Chromium itself. **[Setting up a PC display](docs/guide/pc-setup.md)** goes from a
-bare NUC to MASS.
+It offers to restart; then scan the QR code with your phone. To update: turn on *Check for updates* on the phone page,
+and update on a tap when a new version is out, with a way back if you'd rather not keep it. The system (Raspberry Pi OS
+or Debian) and the music player are updated from there too, and all of it can happen by itself overnight.
+**[Updating MASS](docs/guide/updates.md)** has the details, and how to update by hand.
 
 ## Privacy and security
 MASS has no accounts, no analytics and no tracking, and talks only to your own Music Assistant (and Home Assistant, if you
@@ -205,6 +210,9 @@ been tried on the real Pi (0.5.0 to 0.5.1, Dec 2026), and is tested with real gi
 The Pi playing music itself, through Sendspin and a Waveshare PCM5122 DAC HAT, works on the real Pi, set up by the
 installer's `--player` option (Dec 2026), which is also tested in the pretend Pi. It plays smoothly, without the
 stutter an ESP32 Sendspin player had on the same network.
+A PC display: an Intel NUC5i3 (5th-generation Core i3, 4 GB) with Debian 13, set up by `pi/install.sh`, plays music
+from its headphone socket and runs MASS more smoothly than the Pi (Dec 2026); touch on the bar display is still to try.
+The installer's PC set-up is tested in a pretend PC too (`tests/test_install.py`).
 Not yet tested: a Mac.
 
 ## Licence and contributing

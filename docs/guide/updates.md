@@ -11,6 +11,9 @@ MASS's installer, it does the same for **Raspberry Pi OS** and the Pi's own **mu
 **Contents:** [Which version am I on?](#which-version-am-i-on) · [Turning on Check for updates](#turning-on-check-for-updates) ·
 [When a new version is out](#when-a-new-version-is-out) · [Updating](#updating) · [Going back](#going-back) ·
 [Raspberry Pi OS and the music player](#raspberry-pi-os-and-the-music-player) · [Updating by itself, overnight](#updating-by-itself-overnight) ·
+
+**On a [PC display](pc-setup.md)** it all works the same way: where this page says Raspberry Pi OS, read Debian, and
+for the Pi read the PC (the display and the phone page say so themselves).
 [If something goes wrong](#if-something-goes-wrong) · [Updating by hand](#updating-by-hand) · [About the version numbers](#about-the-version-numbers)
 
 ## Which version am I on?

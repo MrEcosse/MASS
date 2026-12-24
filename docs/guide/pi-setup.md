@@ -2,6 +2,9 @@
 
 # Setting up a Raspberry Pi display
 
+Rather use a small PC, such as an old Intel NUC? It's smoother, for a few more watts: see
+[Setting up a PC display](pc-setup.md). Everything after the install is the same.
+
 This page takes you from a new Raspberry Pi to MASS starting full screen on a bar display every time it is switched on.
 Apart from waiting for downloads, it is a few minutes' work: flash a card, type two lines, scan a QR code.
 

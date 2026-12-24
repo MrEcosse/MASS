@@ -17,43 +17,60 @@ notices it is on a PC.
 ## What you need
 
 - **The PC**, with its power supply, and a keyboard for the setup (afterwards it needs none).
-- **The bar display** and its cables: see [the display we use](pi-setup.md#the-display-we-use). A NUC5 has a **mini
-  HDMI** and a **mini DisplayPort**, so you need a mini HDMI to HDMI cable (or mini DisplayPort to HDMI), and the
-  display's USB lead for touch in any USB port.
+- **The bar display** and its cables: see [the display we use](pi-setup.md#the-display-we-use). Match the lead to the
+  sockets at both ends. A NUC5 has a **mini HDMI** and a **mini DisplayPort**; the LESOWN bar display has a **mini HDMI**
+  socket too, so a **mini HDMI to mini HDMI** lead joins them. Touch is the display's USB lead, in any USB port.
+- **For the setup only:** an ordinary monitor, keyboard and mouse are easiest (MASS shows on an ordinary monitor too, as a
+  band across the middle). Swap in the bar display at the end.
 - **A USB stick** of 2 GB or more, for installing Debian (it is wiped).
 - **Wired network** is easiest (Wi-Fi works too, if the PC has it: the installer asks).
 
-## 1. The BIOS, once
+## 1. Make the USB stick
+
+On another computer:
+1. Download Debian's installer: **debian-13.x.x-amd64-netinst.iso** from [debian.org/distrib](https://www.debian.org/distrib/)
+   (the small "netinst" one; the rest comes over the network as it installs).
+2. Write it to the stick with **[balenaEtcher](https://etcher.balena.io/)**: *Flash from file*, choose the ISO, *Select
+   target*, choose the stick, *Flash*. (Raspberry Pi Imager's *Use custom* or Rufus do the same.)
+
+Don't copy the ISO onto the stick as a file: that won't start. Written properly, the stick shows folders such as `EFI`,
+`boot` and `pool`, not a single `.iso` file.
+
+## 2. The BIOS, once
 
 Switch on and press **F2** (on most NUCs; others use Del or F1) to open the BIOS settings:
 
-- **After Power Failure: Power On** (on a NUC: *Power › Secondary Power Settings*). After a power cut it then starts
-  again by itself, as a Pi does.
-- **Boot from USB** allowed (*Boot › Boot Configuration*: USB boot on). Secure Boot can stay on: Debian supports it.
+- **Fast Boot: off** (*Boot › Boot Configuration*). With it on, a NUC doesn't look for USB sticks at all.
+- **Boot USB Devices: on** there too. Secure Boot can stay on: Debian supports it.
+- **After Power Failure: Power On** (*Power › Secondary Power Settings*). After a power cut it then starts again by
+  itself, as a Pi does.
 - If you can, update the BIOS first: Intel's NUC downloads are now on ASUS's support site.
 
 Save and exit (**F10**).
 
-## 2. Install Debian
+## 3. Install Debian
 
-1. On another computer, download Debian's installer: **debian-13.x.x-amd64-netinst.iso** from
-   [debian.org/distrib](https://www.debian.org/distrib/). Write it to the USB stick with
-   [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (*Use custom*), [balenaEtcher](https://etcher.balena.io/)
-   or Rufus.
-2. Put the stick in the PC and switch on; press **F10** for the boot menu (on a NUC) and choose the stick. Choose
-   **Graphical install**.
-3. Answer the questions as you like (language, keyboard, a name for the computer such as `mass-lounge`), except:
-   - **Root password: leave both boxes empty.** Your own user can then use `sudo`, which the installer needs.
-   - **Your user**: any name, and a password you'll remember.
-   - **Partitioning**: *Guided - use entire disk*, all files in one partition. This wipes the SSD.
+1. Put the stick in and switch on, tapping **F10** straight away for the **boot menu**. Choose the entry starting
+   **UEFI:** with the stick's name. (Use this menu even if you changed the boot order: a PC that had another system on it,
+   Home Assistant OS say, otherwise starts that instead.)
+2. Choose **Graphical install** (or plain **Install**, the same questions in a text menu, if the screens look odd).
+3. Answer the questions as you like (language, keyboard, a name for the computer such as `mass-lounge`), except these:
+   - **Root password: leave both boxes empty.** Your own user can then use `sudo`, which MASS's installer needs.
+   - **Full name for the new user**: anything (it's only a label), such as your name or *MASS*.
+   - **Username**: short and lower case, such as `mass`; it's what you log in with. Then a password you'll remember.
+   - **Partitioning**: *Guided - use entire disk*. Choose the PC's own drive (its make and size, such as *Kingston 120 GB*),
+     not the USB stick, then *All files in one partition*, then *Finish partitioning and write changes to disk* and
+     *Yes*. This wipes the drive, and whatever was on it.
+   - **Scan extra installation media**: No. **Archive mirror**: your country, then `deb.debian.org`; no proxy.
    - **Software selection**: untick **Debian desktop environment** and **GNOME**; tick **SSH server** and **standard
      system utilities**. MASS's installer brings the small desktop it needs.
-4. When it's done, take the stick out and restart. You'll see a text login: log in as your user.
+   - **Install the GRUB boot loader**: Yes, on the PC's own drive.
+4. When it's done, take the stick out and let it restart. You'll see a text login: log in with your username.
 
 From now on you can also work from another computer: `ssh yourname@mass-lounge.local` (or the PC's address, which
 `hostname -I` shows).
 
-## 3. Install MASS
+## 4. Install MASS
 
 ```
 sudo apt install -y git
@@ -72,8 +89,9 @@ git clone https://github.com/MrEcosse/MASS.git ~/mass
   socket, a USB DAC, or the screen's HDMI;
 - asks whether to keep MASS, Debian and the player **up to date by themselves**, overnight.
 
-Then it offers to restart. After the restart the bar display shows MASS's QR code: scan it with your phone and carry
-on with [the phone setup](phone-setup.md), exactly as for a Pi. The PC needs no keyboard after this.
+Then it offers to restart. After the restart the screen shows MASS's QR code: scan it with your phone and carry on with
+[the phone setup](phone-setup.md), exactly as for a Pi. If the player was set up, choose **This device** beside it under
+*Players*. Then swap in the bar display if you set up on an ordinary monitor: the PC needs no keyboard after this.
 
 `~/mass/pi/install.sh --dry-run` shows what it would do without changing anything, and it's safe to run again any
 time. `~/mass/pi/install.sh --remove` takes MASS's start-up out again and puts Debian's own login back.
@@ -93,7 +111,10 @@ in an issue: Chromium can be told to use the chip anyway.
 | The screen doesn't dim when MASS sleeps | `ddcutil detect` should list the display. Some screens or ports don't pass the backlight control over HDMI; try the mini DisplayPort. The screen still switches off when it sleeps. |
 | A text login instead of MASS | greetd didn't start: `systemctl status greetd`. Run `~/mass/pi/install.sh` again. |
 | MASS doesn't start at boot | `systemctl --user status mass` and `journalctl --user-unit=mass -n 50 --no-pager`, as on a Pi. |
-| The PC's player is silent | `aplay -l` lists the sound cards. A NUC's headphone socket is card *PCH*; the screen's HDMI sound is *HDMI*. `~/mass/pi/install.sh --remove-player`, then `--player` again, chooses afresh. |
-| It doesn't come back after a power cut | The BIOS setting *After Power Failure: Power On* (step 1). |
+| The PC's player is silent (and not muted) | `aplay -l` lists the sound cards. A NUC's headphone socket is card *PCH*; the screen's HDMI sound is *HDMI*. `~/mass/pi/install.sh --remove-player`, then `--player` again, chooses afresh. |
+| The first start stays on the Beyond the Veg logo | Press **F5** (or restart): MASS then starts. If it happens at every start, tell us in an issue. |
+| No sound from the headphone socket | A fresh Debian can leave it muted. `alsamixer`, **F6** to choose *HDA Intel PCH*, raise *Master* and *Headphone* (**M** unmutes one showing *MM*), then `sudo alsactl store` to keep it. |
+| The USB stick doesn't start, or the old system starts instead | Use the **F10** boot menu and its **UEFI:** entry for the stick; turn **Fast Boot** off in the BIOS; and check the stick was written with balenaEtcher (step 1). |
+| It doesn't come back after a power cut | The BIOS setting *After Power Failure: Power On* (step 2). |
 
 Everything else (updates, the PIN, the player's name) is the same as in [Setting up a Raspberry Pi display](pi-setup.md).
