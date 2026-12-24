@@ -6,5 +6,6 @@ for _ in $(seq 60); do curl -fs -o /dev/null "$URL" && break; sleep 1; done
 BROWSER="$(command -v chromium || command -v chromium-browser)"
 # --password-store=basic: no keyring password to type at every boot (MASS keeps nothing in the browser's passwords)
 # the two crash flags: no "Restore pages?" bubble after the power was pulled
-exec "$BROWSER" --kiosk --noerrdialogs --disable-infobars --no-first-run --password-store=basic \
+# --ozone-platform-hint=auto: draw with Wayland when the desktop is Wayland (labwc), as on a PC's plain Chromium
+exec "$BROWSER" --kiosk --ozone-platform-hint=auto --noerrdialogs --disable-infobars --no-first-run --password-store=basic \
   --disable-session-crashed-bubble --hide-crash-restore-bubble "$URL"

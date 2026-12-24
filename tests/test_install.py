@@ -170,6 +170,52 @@ run('--remove')
 code, out, calls = run()
 check('a touch screen without a mouse half: no rule', code == 0 and not RULE.exists() and 'none found' in out, out)
 
+# ---- a PC (an old Intel NUC) with Debian installed without a desktop: no raspi-config ----
+run('--remove'); run('--remove-player')
+import shutil; shutil.rmtree(home / '.config', ignore_errors=True)   # a fresh PC
+(inp / 'event14.props').write_text(devs['event14'] + '\n')            # the touch screen that is also a mouse, again
+GREET = t / 'etc' / 'greetd.toml'
+(t / 'etc' / 'greetd.toml').write_text('[default_session]\ncommand = "agreety --cmd /bin/sh"\n')   # Debian's own
+NUC = ''' 0 [HDMI           ]: HDA-Intel - HDA Intel HDMI
+                      HDA Intel HDMI at 0xf7d14000 irq 50
+ 1 [PCH            ]: HDA-Intel - HDA Intel PCH
+                      HDA Intel PCH at 0xf7d10000 irq 49
+'''
+CARDS.write_text(NUC)
+envpc = dict(env, MASS_MACHINE='pc', MASS_GREETD=str(GREET))
+def runpc(*args):
+    if log.exists(): log.unlink()
+    r = subprocess.run(['bash', str(ROOT / 'pi' / 'install.sh'), *args], env=envpc, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return r.returncode, r.stdout + r.stderr, (log.read_text() if log.exists() else '')
+code, out, calls = runpc('--dry-run')
+check('PC: a dry run says it would install the desktop and Chromium, and changes nothing', code == 0 and 'labwc' in out and 'chromium' in out
+      and 'raspi-config' not in calls + out.replace("raspi-config isn't", '') and 'Setting up the PC' in out and '[initial_session]' in out
+      and not (home / '.config' / 'labwc' / 'autostart').exists(), out)
+code, out, calls = runpc('--no-player', '--no-auto-updates')
+lw = home / '.config' / 'labwc' / 'autostart'
+check('PC: installs labwc, Chromium, wlopm and greetd (no extras)', 'apt-get install -y --no-install-recommends' in calls
+      and all(p in calls for p in ('labwc', 'chromium', 'wlopm', 'greetd')), calls)
+g = GREET.read_text()
+check('PC: greetd starts labwc logged in as you, and Debian\'s own config is kept to put back', '[initial_session]' in g and 'command = "labwc"' in g
+      and 'user = "mass"' in g and (t / 'etc' / 'greetd.toml.before-mass').exists() and 'systemctl enable greetd' in calls
+      and 'systemctl set-default graphical.target' in calls, g)
+check('PC: labwc\'s autostart opens MASS full screen (no Pi desktop files)', lw.exists() and 'mass-kiosk.sh' in lw.read_text()
+      and not (home / '.config' / 'autostart' / 'mass-kiosk.desktop').exists() and not (home / '.config' / 'pcmanfm').exists(), lw.read_text() if lw.exists() else '')
+check('PC: ddcutil, the groups and the touch rule as on a Pi', 'apt-get install -y ddcutil' in calls and 'usermod -aG input mass' in calls and RULE.exists(), calls)
+check('PC: it says PC, not Pi', 'restart the PC' in out and 'the Pi' not in out, out)
+code, out, calls = runpc('--no-player', '--no-auto-updates')
+check('PC: run again, the desktop is left as it is', 'already logs in by itself' in out and 'enable greetd' not in calls, (out, calls))
+code, out, calls = runpc('--player', '--no-auto-updates')
+check('PC: the player plays from the NUC\'s own sound (the headphone socket) before HDMI', 'hw:CARD=PCH,DEV=0' in ALSA.read_text(), ALSA.read_text())
+CARDS.write_text(NUC.split(' 1 [')[0])
+runpc('--remove-player'); code, out, calls = runpc('--player', '--no-auto-updates')
+check('PC: with only HDMI sound, the HDMI', 'hdmi:CARD=HDMI,DEV=0' in ALSA.read_text(), ALSA.read_text())
+runpc('--remove-player')
+code, out, calls = runpc('--remove')
+check('PC: --remove takes the autostart out and puts Debian\'s greetd config back', code == 0 and not lw.exists()
+      and 'agreety --cmd /bin/sh' in GREET.read_text() and 'asks for your name' in out, out)
+CARDS.write_text(HAT)
+
 # not as root
 env2 = dict(env); tool('id', 'case "$1" in -u) echo 0;; *) echo root;; esac')
 r = subprocess.run(['bash', str(ROOT / 'pi' / 'install.sh')], env=env2, capture_output=True, text=True, stdin=subprocess.DEVNULL)
