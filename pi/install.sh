@@ -7,6 +7,7 @@
 #   pi/install.sh --remove     take MASS's start-up and touch-screen rule out again
 #   pi/install.sh --user-only  only the parts that need no password (start-up, black desktop)
 #   pi/install.sh --player     also make this Pi a Music Assistant player (Sendspin) without asking; --no-player: don't ask
+#   pi/install.sh --player=HDMI     a player out of that sound card (its name in aplay -l: HDMI, PCH, a USB one…)
 #   pi/install.sh --remove-player   stop this Pi being a player again
 #   pi/install.sh --auto-updates    keep MASS, Raspberry Pi OS and the player up to date by themselves, overnight, without
 #                                   asking; --no-auto-updates: updates only when you tap them (the phone page changes it)
@@ -55,12 +56,13 @@ PCMARK="# MASS kiosk (PC): labwc starts MASS full screen"
 if [ -n "$MASS_MACHINE" ]; then MACHINE="$MASS_MACHINE"; elif command -v raspi-config >/dev/null; then MACHINE=pi; else MACHINE=pc; fi
 if [ $MACHINE = pi ]; then THIS=Pi; OSNAME="Raspberry Pi OS"; else THIS=PC; OSNAME="$( . /etc/os-release 2>/dev/null; echo "${NAME%% *}")"; OSNAME="${OSNAME:-the system}"; fi
 
-DRY=0; MODE=all; PLAYER=ask; AUTOUP=ask
+DRY=0; MODE=all; PLAYER=ask; AUTOUP=ask; SOUND=""
 for a in "$@"; do case "$a" in
   --auto-updates) AUTOUP=yes ;; --no-auto-updates) AUTOUP=no ;;
   --dry-run) DRY=1 ;; --remove) MODE=remove ;; --user-only) MODE=user ;;
   --player) PLAYER=yes ;; --no-player) PLAYER=no ;; --remove-player) MODE=remove-player ;;
-  -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --player=*) PLAYER=yes; SOUND="${a#--player=}" ;;
+  -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown option: $a (see pi/install.sh --help)" >&2; exit 1 ;;
 esac; done
 
@@ -267,8 +269,23 @@ sound_cards() { sed -n 's/^ *[0-9][0-9]* \[\([^] ]*\) *\]: \(.*\)$/\1 \2/p' "$CA
 # which output to play from: prints "alsa-device|description". A sound card that isn't HDMI (a DAC HAT, USB) first;
 # else the HDMI port the screen is on (its speakers, if it has any). Nothing if there is no sound at all. On a PC, its
 # own sound card (a NUC's headphone socket, "PCH") comes before HDMI too.
+# the ALSA device for one card, by its name
+card_device() {
+  local id="$1" desc="$2" name="${2#* - }"
+  case "$id" in vc4hdmi*|HDMI*|NVidia*) echo "hdmi:CARD=$id,DEV=0|$id (HDMI sound: the screen's speakers)"; return;; esac
+  if [ "$name" = "$id" ]; then echo "hw:CARD=$id,DEV=0|$id"; else echo "hw:CARD=$id,DEV=0|$id ($name)"; fi
+}
+
 pick_output() {
-  local id desc hdmi=""
+  local id desc hdmi="" want="$SOUND"
+  # the card asked for (--player=NAME), else the one the player already uses, if it's still there
+  [ -z "$want" ] && want="$(sed -n 's/.*CARD=\([^,"]*\).*/\1/p' "$ALSA_CONF" 2>/dev/null | head -1)"
+  if [ -n "$want" ]; then
+    while read -r id desc; do [ "$id" = "$want" ] && { card_device "$id" "$desc"; return; }; done <<<"$(sound_cards)"
+    if [ -n "$SOUND" ]; then
+      echo "There's no sound card called $SOUND. These are: $(sound_cards | cut -d' ' -f1 | tr '\n' ' ')" >&2; exit 1
+    fi
+  fi
   while read -r id desc; do
     [ -n "$id" ] || continue
     case "$id" in vc4hdmi*|HDMI*|NVidia*) [ -z "$hdmi" ] && hdmi="$id"; continue;; esac   # (HDMI, NVidia: a PC's)

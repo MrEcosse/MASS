@@ -174,6 +174,10 @@ of music are a light load, but check once it has been playing for half an hour: 
 about 70 °C, and `vcgencmd get_throttled` should say `throttled=0x0`. If not, raise the HAT on taller spacers (with a
 stacking header), or use the Pi's Active Cooler with the case lid off.
 
+**Choosing the sound card yourself.** The installer picks one (a DAC HAT or USB first, then HDMI). To choose another,
+give its name from `aplay -l`: `~/mass/pi/install.sh --player=vc4hdmi0` for the screen's HDMI sound, say, or the name
+of a USB DAC. The player keeps that choice when the installer runs again.
+
 ## Updating MASS
 
 Turn on **Check for updates** on the phone page (under *Updates*). When a new version of MASS is out, a dot appears on
