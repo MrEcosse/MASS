@@ -15,6 +15,15 @@ setup page show them when it is available.
   extra buttons get spare keys (`f12` downwards) to map in the activity's Device Mapper.
 - A player's volume on the shelves can go through WHARP too (Amp volume → WHARP remote).
 
+## 1.1.1 (28 Dec 2026)
+
+**Start-up, on a PC most of all**
+- MASS waits for the network to reach other computers (an IPv4 address) before it opens, not just for any address: a
+  router's IPv6 address often comes first, and MASS could then sit on its logo for minutes. The music player waits the
+  same way (run `~/mass/pi/install.sh` once after updating, answering *Keep playing music*, to get it).
+- Connecting to Music Assistant gives up after 15 seconds without an answer, and tries again, instead of waiting as
+  long as the browser would.
+
 ## 1.1.0 (28 Dec 2026)
 
 **MASS on a small PC** ([guide](docs/guide/pc-setup.md))
