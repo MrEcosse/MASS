@@ -3,6 +3,9 @@
 #   MASS_URL=http://127.0.0.1:8000/ pi/mass-kiosk.sh      another address, if serve.py uses another port
 URL="${MASS_URL:-http://127.0.0.1:8000/}"
 for _ in $(seq 60); do curl -fs -o /dev/null "$URL" && break; sleep 1; done
+# and once the network has an address (up to 30 s more), so MASS doesn't start by saying Music Assistant is out of reach:
+# a PC's Debian brings a cable up after the desktop has started
+for _ in $(seq 30); do hostname -I 2>/dev/null | grep -q . && break; sleep 1; done
 BROWSER="$(command -v chromium || command -v chromium-browser)"
 # --password-store=basic: no keyring password to type at every boot (MASS keeps nothing in the browser's passwords)
 # the two crash flags: no "Restore pages?" bubble after the power was pulled
