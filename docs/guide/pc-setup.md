@@ -3,7 +3,7 @@
 # Setting up a PC display (an old Intel NUC, say)
 
 A Raspberry Pi 5 runs MASS well, but a small PC draws its animations more smoothly: the open spines, the glow behind
-an album, the cassette deck. An old Intel NUC or an ex-office "tiny" PC is ideal, often cheaper second-hand than a Raspberry Pi5 Kit
+an album, the cassette deck. An old Intel NUC or an ex-office "tiny" PC is ideal, often cheaper second-hand than a Raspberry Pi 5 kit
 ([Choosing a PC](#choosing-a-pc)). This guide follows one from bare to MASS: a **NUC5i3** (5th-generation Core i3,
 4 GB, a 120 GB SSD), whose Intel graphics Chromium handles well. Of course any later spec chip with more memory will potentially be even faster.
 
@@ -18,7 +18,7 @@ notices it is on a PC.
 
 Unlike the Pi, there are hundreds of small PCs to choose from. The ones worth looking at are the **ex-office "tiny" or
 "micro" PCs** that businesses replace every few years: about the size of a NUC, quiet, and plentiful second-hand. On
-eBay, a 6th- or 7th-generation one goes for **around £75** (Dec 2026). A guaranteed refurbished one may cost more - but often equivalent in price to a RPi5 kit.
+eBay, a 6th- or 7th-generation one goes for **around £75** (Dec 2026). A guaranteed refurbished one may cost more - but often about the price of a Raspberry Pi 5 kit.
 
 What matters for MASS:
 - **The graphics, more than the processor.** MASS's animations are drawn by the graphics chip, so that's what makes it
@@ -44,7 +44,7 @@ Good ones to search for (6th to 8th generation):
 
 **Buying new?** A new mini PC with a warranty is fine too, but the cheap new ones (around £100) are often a new box
 around an old chip: a 4th-generation Core i3 such as the i3-4005U, or an old Celeron such as the J1900. Their graphics
-are older than the £50 used bargains', so skip those. A new one that suits MASS is an **Intel N100 or N150** box, which
+are older than the used bargains', so skip those. A new one that suits MASS is an **Intel N100 or N150** box, which
 costs about £240 or more in the UK (Dec 2026). The best value is still a used ex-office tiny PC.
 
 **Not sure about one? Ask an AI assistant.** Copy the listing's details (the title and the specifications: processor,
