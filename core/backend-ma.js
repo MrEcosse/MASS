@@ -33,7 +33,10 @@ export class MABackend {
     return new Promise((resolve, reject) => {
       let ws; try { ws = new WebSocket(this.wsURL()); } catch (e) { reject(e); return; }
       this.ws = ws; let first = true, settled = false;
-      const fail = e => { if (!settled) { settled = true; reject(e); } };
+      const fail = e => { if (!settled) { settled = true; clearTimeout(slow); reject(e); } };
+      // no answer in 15 s: give up and let the caller try again, rather than wait minutes for a connection that went
+      // out before the network was ready (the browser's own limit is far longer)
+      const slow = setTimeout(() => { fail(new Error('No answer from ' + this.wsURL())); try { ws.close(); } catch (e) {} }, 15000);
       ws.onmessage = async ev => {
         let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (first) {
@@ -47,7 +50,7 @@ export class MABackend {
               const u = a && a.user;
               this.user = u ? { name: u.display_name || u.username || '', username: u.username || '', role: u.role || '' } : null;
             }
-            settled = true; resolve();
+            settled = true; clearTimeout(slow); resolve();
           } catch (e) { fail(e); ws.close(); }
           return;
         }
