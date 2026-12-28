@@ -38,7 +38,7 @@ There are three ways people ask about, and they're not equal:
   documents it under *Installation › Linux › Container*.
 - **Home Assistant OS in a virtual machine** (KVM with `virt-manager`, using Home Assistant's KVM image) gives you the
   full Home Assistant, add-ons and all. It needs memory set aside for it: on a 4 GB PC that's tight (give the VM 2 GB
-  and MASS has the rest), so 8 GB is much more comfortable. USB sticks (Zigbee, Z-Wave) are passed through to the VM.
+  and there are a few hundred MB to spare), so 8 GB is much more comfortable. USB sticks (Zigbee, Z-Wave) are passed through to the VM.
 - **Home Assistant Supervised** (Home Assistant OS's Supervisor installed on Debian) isn't an option any more.
   Home Assistant deprecated it in 2025.6 and ended support with 2025.12,
   leaving Home Assistant OS and Home Assistant Container as the supported ways to install it.
@@ -48,10 +48,11 @@ restart or a fault takes all three away together. Many people keep Home Assistan
 
 ## Keeping MASS smooth
 
-MASS needs little: Chromium showing the page (about 0.5 to 1 GB of memory, and the graphics chip for the animations)
-and the player, which needs a steady trickle of CPU so the music doesn't break up. What gets in their way:
+MASS needs little: Chromium showing the page (most of its memory, and the graphics chip for the animations) and the
+player, which needs a steady trickle of CPU so the music doesn't break up. On our NUC (4 GB, of which Debian sees
+3.7 GB), Debian, MASS, Chromium and the player together use about **1.3 GB**, leaving about **2.4 GB** free. What gets in their way:
 
-- **Memory.** On a 4 GB PC, MASS, Chromium and Debian leave roughly 2.5 GB. A Home Assistant Container uses 0.5 to 1 GB
+- **Memory.** On a 4 GB PC that's about 2.4 GB to share out. A Home Assistant Container uses 0.5 to 1 GB
   (more with a big history), Music Assistant a few hundred MB. When memory runs out, Linux starts swapping and
   everything stutters, the display first. `free -h` shows what's left: keep some in hand. 8 GB is worth it if you add
   more than one or two things.
