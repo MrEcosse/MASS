@@ -56,7 +56,7 @@ async def main():
             await ph.reload(); await ph.wait_for_timeout(2500)
             hint = await ph.text_content('#player-hint')
             row = await ph.locator('#player-list .pl', has_text='Kitchen').text_content()
-            check("the phone points out this Pi's own player", 'This Pi plays music itself, as Kitchen' in hint and 'this Pi' in row, (hint, row))
+            check("the phone points out this Pi's own player", 'plays music itself, as Kitchen' in hint and ('this Pi' in row or 'this PC' in row), (hint, row))
             await ph.locator('#player-list .pl', has_text='Kitchen').locator('input[name=me]').check(); await ph.click('#save-players')
             await ph.wait_for_timeout(1200)
             hint = await ph.text_content('#player-hint')
@@ -131,7 +131,7 @@ async def main():
         check('a radio key can be cleared in the settings', saved()['radioPresets'][0] is None)
         await pg.click('[data-tab=about]'); await pg.wait_for_timeout(300)
         about = await pg.text_content('.st-about')
-        check('About says where the settings are kept', 'On this Pi' in about and MA in about, about[:120])
+        check('About says where the settings are kept', ('On this Pi' in about or 'On this PC' in about) and MA in about, about[:120])
 
         # the developer option: seven taps on the big logo, then a warning before following dev. (The update status is
         # pretended, so the test doesn't depend on which branch this copy of MASS is on, and nothing is switched.)

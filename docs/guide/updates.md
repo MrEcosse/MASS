@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · Updates · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Sources](sources.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · [PC setup](pc-setup.md) · [PC: other uses](pc-other-uses.md) · Updates · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Sources](sources.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
 
 # Updating MASS
 
@@ -12,6 +12,9 @@ MASS's installer, it does the same for **Raspberry Pi OS** and the Pi's own **mu
 [When a new version is out](#when-a-new-version-is-out) · [Updating](#updating) · [Going back](#going-back) ·
 [Raspberry Pi OS and the music player](#raspberry-pi-os-and-the-music-player) · [Updating by itself, overnight](#updating-by-itself-overnight) ·
 [If something goes wrong](#if-something-goes-wrong) · [Updating by hand](#updating-by-hand) · [About the version numbers](#about-the-version-numbers)
+
+**On a [PC display](pc-setup.md)** it all works the same way: where this page says Raspberry Pi OS, read Debian, and
+for the Pi read the PC (the display and the phone page say so themselves).
 
 ## Which version am I on?
 
