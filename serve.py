@@ -102,6 +102,7 @@ class Store:
         d['pinSet'] = bool(self.data.get('pin'))
         d['ha'] = {'server': self.data['ha'].get('server', ''), 'tokenSet': bool(self.data['ha'].get('token'))}   # the token stays here
         d['rev'] = self.rev
+        d['device'] = updates.System.machine()['device']   # what to call this computer: Pi or PC
         d['configured'] = bool(self.data['ma'].get('server') and self.data['ma'].get('token'))
         return d
 

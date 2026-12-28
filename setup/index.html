@@ -120,7 +120,7 @@
       <option value="black">Black</option>
       <option value="off">Switched off</option>
     </select>
-    <p class="hint">Turning the backlight down needs <code>ddcutil</code> on the Pi (<code>pi/install.sh</code> puts it there); without it, or on a screen that doesn't allow it, it is just black. <b>Switched off</b> saves the most power, but some screens switch their touch off with it, and then only a key or a mouse click wakes them: try it before relying on it.</p>
+    <p class="hint">Turning the backlight down needs <code>ddcutil</code> on the Pi or PC (<code>pi/install.sh</code> puts it there); without it, or on a screen that doesn't allow it, it is just black. <b>Switched off</b> saves the most power, but some screens switch their touch off with it, and then only a key or a mouse click wakes them: try it before relying on it.</p>
     <h3 id="party-h">Party mode</h3>
     <label class="chk"><input type="checkbox" id="party"><span>Show the jukebox during a party (Music Assistant's Party plugin, while guest access is on). While it shows, the display can't be used for anything else: switch guest access off in Music Assistant to end the party, or untick this.</span></label>
     <div class="row"><button id="save-display">Save</button><span class="saved" id="saved-display">Saved</span></div>
@@ -259,7 +259,7 @@
       const p = u.pull || {};
       h += `<p class="hint">This display follows the <b>${esc(u.branch)}</b> branch, for testing: it updates to the latest work there, not to the releases (and not overnight).</p>`;
       if (p.behind) h += `<p><b>${p.behind} new change${p.behind === 1 ? '' : 's'} on ${esc(u.branch)}.</b></p><pre class="notes">${esc((p.changes || []).map(c => '- ' + c).join('\n'))}</pre>`
-        + (p.dirty || p.ahead ? '<p class="hint warn">This copy has changes of its own, so update it with <code>git pull</code> on the Pi.</p>' : '');
+        + (p.dirty || p.ahead ? `<p class="hint warn">This copy has changes of its own, so update it with <code>git pull</code> on the ${esc(state.device || 'Pi')}.</p>` : '');
       else if (u.checked && !u.error) h += `<p class="hint">Up to date with ${esc(u.branch)}.</p>`;
     }
     else if (u.available) h += `<p><b>MASS ${esc(u.latest.version)} is available.</b>${u.latest.url ? ` <a href="${esc(u.latest.url)}" target="_blank" rel="noopener">More about it</a>` : ''}</p>
@@ -287,35 +287,35 @@
       return;
     }
     const run = sy.running, when = t => t ? new Date(t * 1000).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    const os = sy.os || {}, sp = sy.sendspin;
-    let h = '<h3>Raspberry Pi OS</h3>';
-    if (run === 'reboot') { box.innerHTML = '<h3>Raspberry Pi OS</h3><p><b>Restarting the Pi…</b></p><p class="hint">The display, and this page, are back in about a minute.</p>'; clearTimeout(sysTimer); sysTimer = setTimeout(pollSystem, 8000); return; }
-    if (run === 'upgrade') h += '<p><b>Installing updates…</b></p><p class="hint warn">Don\'t switch the Pi off until this says it has finished: that can leave the system half updated.</p>';
+    const os = sy.os || {}, sp = sy.sendspin, OS = esc(sy.osName || 'Raspberry Pi OS'), DEV = esc(sy.device || 'Pi');
+    let h = `<h3>${OS}</h3>`;
+    if (run === 'reboot') { box.innerHTML = `<h3>${OS}</h3><p><b>Restarting the ${DEV}…</b></p><p class="hint">The display, and this page, are back in about a minute.</p>`; clearTimeout(sysTimer); sysTimer = setTimeout(pollSystem, 8000); return; }
+    if (run === 'upgrade') h += `<p><b>Installing updates…</b></p><p class="hint warn">Don't switch the ${DEV} off until this says it has finished: that can leave the system half updated.</p>`;
     else if (run === 'check') h += '<p class="hint">Looking for updates…</p>';
     else if (os.error) h += `<p class="hint warn">${esc(os.error)}</p>`;
     else if (os.count) h += `<p><b>${os.count} update${os.count === 1 ? '' : 's'} available</b></p><p class="hint">${esc(os.packages.slice(0, 12).join(', '))}${os.count > 12 ? ', …' : ''}</p>`;
     else if (sy.checked) h += `<p class="hint">Up to date (checked ${esc(when(sy.checked))}).</p>`;
     else h += '<p class="hint">Not checked yet: tap Check now above.</p>';
     if (!run && os.count) h += '<div class="row"><button data-sys="os-upgrade">Install updates</button></div>';
-    h += '<label class="chk"><input type="checkbox" data-auto="os"><span>Install Raspberry Pi OS\'s updates by themselves, overnight</span></label>';
+    h += `<label class="chk"><input type="checkbox" data-auto="os"><span>Install ${OS}'s updates by themselves, overnight</span></label>`;
     if (sp) {
       h += '<h3>Music player (Sendspin)</h3>';
       const newer = sp.latest && sp.installed && sp.latest !== sp.installed;
       if (run === 'sendspin') h += '<p class="hint">Updating the player…</p>';
-      else if (newer) h += `<p><b>Sendspin ${esc(sp.latest)} is available</b> (this Pi has ${esc(sp.installed)})</p><div class="row"><button data-sys="player-update">Update the player</button></div>`;
+      else if (newer) h += `<p><b>Sendspin ${esc(sp.latest)} is available</b> (this ${DEV} has ${esc(sp.installed)})</p><div class="row"><button data-sys="player-update">Update the player</button></div>`;
       else h += `<p class="hint">Sendspin ${esc(sp.installed || '?')}${sp.latest ? ': up to date' : ''}.</p>`;
       if (sp.error) h += `<p class="hint warn">${esc(sp.error)}</p>`;
       h += '<label class="chk"><input type="checkbox" data-auto="sendspin"><span>Update the player by itself, overnight</span></label>';
     }
-    if (sy.reboot && !run) h += '<h3>Restart needed</h3><p class="hint">Some updates only take effect after a restart (a new kernel, usually). The display is back in about a minute.</p><div class="row"><button data-sys="reboot">Restart the Pi</button></div>';
+    if (sy.reboot && !run) h += `<h3>Restart needed</h3><p class="hint">Some updates only take effect after a restart (a new kernel, usually). The display is back in about a minute.</p><div class="row"><button data-sys="reboot">Restart the ${DEV}</button></div>`;
     if (sy.last && sy.last.message && !run) h += `<p class="hint${sy.last.ok ? '' : ' warn'}">${esc(when(sy.last.at))}: ${esc(sy.last.message)}</p>`;
-    if (sy.outdated) h += '<p class="hint warn">MASS has a newer version of its system helper: run <code>~/mass/pi/install.sh</code> again on the Pi.</p>';
+    if (sy.outdated) h += `<p class="hint warn">MASS has a newer version of its system helper: run <code>~/mass/pi/install.sh</code> again on the ${DEV}.</p>`;
     box.innerHTML = h;
     box.querySelectorAll('[data-auto]').forEach(c => { c.checked = !!auto[c.dataset.auto]; c.onchange = autoChange; });
     box.querySelectorAll('[data-sys]').forEach(b => b.onclick = () => {
       const a = b.dataset.sys;
-      if (a === 'reboot' && !confirm('Restart the Pi now? Music playing on it stops for a minute.')) return;
-      if (a === 'os-upgrade' && !confirm("Install Raspberry Pi OS's updates now? It can take a while: don't switch the Pi off until it has finished.")) return;
+      if (a === 'reboot' && !confirm(`Restart the ${sy.device || 'Pi'} now? Music playing on it stops for a minute.`)) return;
+      if (a === 'os-upgrade' && !confirm(`Install ${sy.osName || 'Raspberry Pi OS'}'s updates now? It can take a while: don't switch the ${sy.device || 'Pi'} off until it has finished.`)) return;
       updateAct(a);
     });
     clearTimeout(sysTimer); if (run) sysTimer = setTimeout(pollSystem, 4000);
@@ -458,10 +458,10 @@
       playersSig = sig;
       const allowed = state.players.allowed, me = state.players.thisDevice, mine = players.find(p => pi && p.name === pi);
       $('player-hint').innerHTML = mine && me !== mine.id
-        ? `This Pi plays music itself, as <b>${esc(pi)}</b>: choose "This device" beside it, then Save players.` : '';
+        ? `This ${esc(state.device || 'Pi')} plays music itself, as <b>${esc(pi)}</b>: choose "This device" beside it, then Save players.` : '';
       $('player-list').innerHTML = players.length ? players.map(p => `<div class="pl">
           <input type="checkbox" data-allow="${esc(p.id)}" ${!allowed || allowed.includes(p.id) ? 'checked' : ''} aria-label="Use ${esc(p.name)}">
-          <div>${esc(p.name)}<small>${p === mine ? 'this Pi · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · offline'}${state.player === p.id ? ' · in use' : ''}</small></div>
+          <div>${esc(p.name)}<small>${p === mine ? 'this ' + esc(state.device || 'Pi') + ' · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · offline'}${state.player === p.id ? ' · in use' : ''}</small></div>
           <label class="me"><input type="radio" name="me" value="${esc(p.id)}" ${me === p.id ? 'checked' : ''}>This device</label></div>`).join('')
         + `<div class="pl"><span></span><div class="hint" style="margin:0">No player is this display's own</div><label class="me"><input type="radio" name="me" value="" ${me ? '' : 'checked'}>None</label></div>`
         : '<p class="hint">The players appear here once the display has connected to Music Assistant.</p>';

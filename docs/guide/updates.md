@@ -13,6 +13,9 @@ MASS's installer, it does the same for **Raspberry Pi OS** and the Pi's own **mu
 [Raspberry Pi OS and the music player](#raspberry-pi-os-and-the-music-player) · [Updating by itself, overnight](#updating-by-itself-overnight) ·
 [If something goes wrong](#if-something-goes-wrong) · [Updating by hand](#updating-by-hand) · [About the version numbers](#about-the-version-numbers)
 
+**On a [PC display](pc-setup.md)** it all works the same way: where this page says Raspberry Pi OS, read Debian, and
+for the Pi read the PC (the display and the phone page say so themselves).
+
 ## Which version am I on?
 
 On the display, hold the gear (top right) and open **About**: the first line says *MASS 1.0.0*, say. The phone setup

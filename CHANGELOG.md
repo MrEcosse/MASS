@@ -3,6 +3,30 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## 1.1.0 (28 Dec 2026)
+
+**MASS on a small PC** ([guide](docs/guide/pc-setup.md))
+- MASS now runs on a PC as well as a Raspberry Pi: an old Intel NUC, say, which draws the animations more smoothly.
+  Install Debian 13 without a desktop, then run the same installer (`pi/install.sh`). On a PC it also installs the small
+  desktop the Pi uses (labwc), Chromium and wlopm, and logs in by itself at boot (greetd). Everything else is as on a Pi:
+  screen sleep, real touch, the music player (out of the PC's own sound, a USB DAC or HDMI) and updates.
+- The update screens on the display and the phone name the system and the computer: "Debian" and "Restart the PC" on a
+  PC, as before on a Pi.
+- New guide pages: **[Choosing a PC](docs/guide/pc-setup.md#choosing-a-pc)** (what to look for second-hand, models to
+  search for, and a prompt to ask an AI assistant about a listing), and
+  **[Using the PC for other things too](docs/guide/pc-other-uses.md)** (what can share it, Home Assistant's options,
+  and what can make the display or the music stutter).
+
+**The music player**
+- It waits for the network before it starts, so Music Assistant always finds it after a restart (on a PC it could
+  start too early and stay hidden). Already a player? After updating, run `~/mass/pi/install.sh` once (answer *Keep
+  playing music*) to get this.
+- `pi/install.sh --player=HDMI` (or any card from `aplay -l`) chooses which sound card it plays from, such as the
+  screen's own speakers; the choice is kept when the installer runs again.
+
+**Start-up**
+- MASS opens once the network is up, so it no longer says the shelf isn't available for a moment at every start.
+
 ## 1.0.0 (18 Dec 2026)
 
 MASS 1.0, the first full release: everything in the 0.5 previews, and the changes below.
