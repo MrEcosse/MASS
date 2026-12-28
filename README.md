@@ -211,7 +211,7 @@ The Pi playing music itself, through Sendspin and a Waveshare PCM5122 DAC HAT, w
 installer's `--player` option (Dec 2026), which is also tested in the pretend Pi. It plays smoothly, without the
 stutter an ESP32 Sendspin player had on the same network.
 A PC display: an Intel NUC5i3 (5th-generation Core i3, 4 GB) with Debian 13, set up by `pi/install.sh`, plays music
-from its headphone socket and runs MASS more smoothly than the Pi (Dec 2026); touch on the bar display is still to try.
+from its headphone socket and runs MASS more smoothly than the Pi, and the bar display's touch screen works straight away (Dec 2026).
 The installer's PC set-up is tested in a pretend PC too (`tests/test_install.py`).
 Not yet tested: a Mac.
 
