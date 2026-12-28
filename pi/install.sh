@@ -131,6 +131,13 @@ remove() {
   true
 }
 
+# is a package installed? (dpkg knows; else, for a library, whether the system can find it). greetd and ldconfig live in
+# /usr/sbin, which isn't on a Debian user's PATH, so asking for the command isn't enough there
+have_pkg() {
+  dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed' && return 0
+  [ -n "$2" ] && { ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null; } | grep -q "$2"
+}
+
 # a PC: the small desktop the Pi has (labwc), Chromium, and logging in by itself (greetd starts labwc as you). labwc
 # has no screen blanking of its own, so there is nothing to turn off: MASS's screen sleep does it.
 pc_desktop() {
@@ -138,7 +145,7 @@ pc_desktop() {
   for p in labwc chromium wlopm wlr-randr greetd curl aplay; do
     case $p in chromium) command -v chromium >/dev/null || command -v chromium-browser >/dev/null || need+=(chromium);;
       aplay) command -v aplay >/dev/null || need+=(alsa-utils);;   # ALSA's sound tools (aplay, alsamixer): not in a minimal Debian
-      greetd) command -v greetd >/dev/null || need+=(greetd);; *) command -v $p >/dev/null || need+=($p);; esac
+      greetd) have_pkg greetd || need+=(greetd);; *) command -v $p >/dev/null || need+=($p);; esac
   done
   if [ ${#need[@]} -gt 0 ]; then
     root apt-get update -qq
@@ -230,7 +237,7 @@ user_setup() {
     mkdir -p "$(dirname "$LW")"
     if [ -f "$LW" ] && ! grep -qF "$PCMARK" "$LW"; then cp "$LW" "$LW.before-mass"; fi
     printf '%s\n' "$PCMARK (pi/install.sh --remove takes it out)" "$DIR/pi/mass-kiosk.sh >/dev/null 2>&1 &" > "$LW"
-    loginctl enable-linger "$USER" 2>/dev/null || true
+    loginctl --no-ask-password enable-linger "$USER" 2>/dev/null || root loginctl enable-linger "$USER" 2>/dev/null || true
     systemctl --user daemon-reload
     systemctl --user enable mass.service >/dev/null 2>&1
     systemctl --user restart mass.service
@@ -245,7 +252,7 @@ user_setup() {
     printf '%s\n' "$DMARK (pi/install.sh --remove brings the old one back)" "[*]" "wallpaper_mode=color" "desktop_bg=#000000" \
       "desktop_fg=#000000" "desktop_shadow=#000000" "show_documents=0" "show_trash=0" "show_mounts=0" > "$f"
   done
-  loginctl enable-linger "$USER" 2>/dev/null || true     # the server then starts at boot, before anyone is logged in
+  loginctl --no-ask-password enable-linger "$USER" 2>/dev/null || true     # the server then starts at boot, before anyone is logged in
   systemctl --user daemon-reload
   systemctl --user enable mass.service >/dev/null 2>&1
   systemctl --user restart mass.service
@@ -308,8 +315,8 @@ except Exception: pass' 2>/dev/null)" || true
 
   # what Sendspin needs, and its own user (in the audio group; lingering, as Sendspin's installer does)
   local need=()
-  ldconfig -p 2>/dev/null | grep -q libportaudio.so || need+=(libportaudio2)
-  ldconfig -p 2>/dev/null | grep -q libopenblas.so || need+=(libopenblas0)
+  have_pkg libportaudio2 libportaudio.so || need+=(libportaudio2)
+  have_pkg libopenblas0 libopenblas.so || need+=(libopenblas0)
   if [ ${#need[@]} -gt 0 ]; then root apt-get install -y "${need[@]}" && did "installed ${need[*]} (for the player)"; fi
   if ! id -u "$SS_USER" >/dev/null 2>&1; then
     root useradd -r -m -d "$SS_HOME" -s /bin/bash -c "Sendspin player (MASS)" "$SS_USER" && did "a '$SS_USER' user for the player (it can play sound, and nothing else of yours)"
