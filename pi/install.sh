@@ -391,9 +391,9 @@ Wants=network-online.target user@$uid.service
 Type=simple
 User=$SS_USER
 Environment=XDG_RUNTIME_DIR=/run/user/$uid
-# wait (up to a minute) for the network to have an address: Debian doesn't wait for a cable plugged in by "allow-hotplug",
-# and a player started before then advertises itself without one, so Music Assistant never finds it
-ExecStartPre=/bin/sh -c 'i=0; until hostname -I | grep -q . || [ \$\$i -ge 60 ]; do sleep 1; i=\$\$((i+1)); done'
+# wait (up to a minute) for the network to reach other computers (an IPv4 route): Debian doesn't wait for a cable plugged in
+# by "allow-hotplug", and a player started before then advertises itself without an address, so Music Assistant never finds it
+ExecStartPre=/bin/sh -c 'i=0; until ip -4 route show default | grep -q . || [ \$\$i -ge 60 ]; do sleep 1; i=\$\$((i+1)); done'
 ExecStart=/usr/bin/env $bin daemon
 SyslogIdentifier=sendspin
 Restart=on-failure
