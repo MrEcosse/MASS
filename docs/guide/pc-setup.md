@@ -3,9 +3,9 @@
 # Setting up a PC display (an old Intel NUC, say)
 
 A Raspberry Pi 5 runs MASS well, but a small PC draws its animations more smoothly: the open spines, the glow behind
-an album, the cassette deck. An old Intel NUC or an ex-office "tiny" PC is ideal, often for £50 to £75 second-hand
+an album, the cassette deck. An old Intel NUC or an ex-office "tiny" PC is ideal, often cheaper second-hand than a Raspberry Pi5 Kit
 ([Choosing a PC](#choosing-a-pc)). This guide follows one from bare to MASS: a **NUC5i3** (5th-generation Core i3,
-4 GB, a 120 GB SSD), whose Intel graphics Chromium handles well.
+4 GB, a 120 GB SSD), whose Intel graphics Chromium handles well. Of course any later spec chip with more memory will potentially be even faster.
 
 The trade-off is power: a NUC uses roughly 6 to 10 W sitting at the shelf, where a Pi 5 uses 3 to 4 W. In return it
 has room to spare for other jobs.
@@ -18,8 +18,7 @@ notices it is on a PC.
 
 Unlike the Pi, there are hundreds of small PCs to choose from. The ones worth looking at are the **ex-office "tiny" or
 "micro" PCs** that businesses replace every few years: about the size of a NUC, quiet, and plentiful second-hand. On
-eBay, a 6th- or 7th-generation one goes for **around £50 to £75** (Dec 2026); refurbishers ask two or three times that for
-the same machine.
+eBay, a 6th- or 7th-generation one goes for **around £75** (Dec 2026). A guaranteed refurbished one may cost more - but often equivalent in price to a RPi5 kit.
 
 What matters for MASS:
 - **The graphics, more than the processor.** MASS's animations are drawn by the graphics chip, so that's what makes it
@@ -31,7 +30,7 @@ What matters for MASS:
   N100. Expect roughly 6 to 12 W at the shelf.
 - **4 GB of memory** is plenty, and **any SSD** will do (MASS and Debian use a few GB).
 - **The video sockets.** Check them against the screen's (see the cables, below). A PC with a **full-size HDMI** socket
-  can use the cable that comes with most bar displays (mini-HDMI to HDMI). Many have only **DisplayPort**, which needs a
+  can use the cable that comes with most bar displays (mini-HDMI to HDMI). Some may have only **DisplayPort**, which needs a
   DisplayPort to mini-HDMI cable.
 
 Good ones to search for (6th to 8th generation):
@@ -57,7 +56,7 @@ graphics, memory, storage, video sockets, power supply) and paste them after thi
 > 4 GB of memory, an SSD, and a low-power chip if possible. For the PC below, tell me: is its graphics chip newer and
 > faster than a Raspberry Pi 5's for drawing a web page; which video sockets it has and which cable I need for a
 > mini-HDMI screen; about how much power it uses at idle; whether Debian supports it without fuss; whether a power supply
-> is included; and whether the price is fair compared with a used Dell OptiPlex 3050 Micro or Lenovo M710q at £50 to £75.
+> is included; and whether the price is fair.
 > Here is the listing:
 
 It should give a clear yes or no and the cable to buy. Check anything that matters (the sockets most of all) against the
