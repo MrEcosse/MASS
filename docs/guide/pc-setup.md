@@ -162,12 +162,18 @@ in an issue: Chromium can be told to use the chip anyway.
 
 ## When something isn't right
 
+To type commands on the PC, use SSH from another computer (PowerShell on Windows, Terminal on a Mac):
+`ssh yourname@` and the PC's address, which your router's list of devices shows, such as `ssh mass@192.168.1.50`.
+(`ssh yourname@mass-lounge.local`, with the name you gave the PC, often works too.)
+
+
 | What you see | What to do |
 |---|---|
 | The picture isn't 2560 x 720 | `WAYLAND_DISPLAY=wayland-0 wlr-randr` (over SSH) lists the outputs and their modes. Add a line to `~/.config/labwc/autostart`, before MASS's, such as `wlr-randr --output HDMI-A-1 --mode 2560x720` (or `--custom-mode 2560x720@60` if 2560x720 isn't listed; on mini DisplayPort the output is `DP-1`), and restart. |
 | The screen doesn't dim when MASS sleeps | `ddcutil detect` should list the display. Some screens or ports don't pass the backlight control over HDMI; try the mini DisplayPort. The screen still switches off when it sleeps. |
 | A text login instead of MASS | greetd didn't start: `systemctl status greetd`. Run `~/mass/pi/install.sh` again. |
 | MASS doesn't start at boot | `systemctl --user status mass` and `journalctl --user-unit=mass -n 50 --no-pager`, as on a Pi. |
+| The PC's player isn't in Music Assistant after a restart | Update MASS and run `~/mass/pi/install.sh` again (answer *Keep playing music*): the player now waits for the network before it starts. Until then, `sudo systemctl restart sendspin` brings it back. |
 | The PC's player is silent (and not muted) | `aplay -l` lists the sound cards. A NUC's headphone socket is card *PCH*; the screen's HDMI sound is *HDMI*. `~/mass/pi/install.sh --remove-player`, then `--player` again, chooses afresh. |
 | The very first start, straight after the installer, stays on the Beyond the Veg logo | Press **F5** (or restart). It happens only once, while Chromium sets itself up; later starts go straight into MASS. |
 | No sound from the headphone socket | A fresh Debian can leave it muted. `alsamixer`, **F6** to choose *HDA Intel PCH*, raise *Master* and *Headphone* (**M** unmutes one showing *MM*), then `sudo alsactl store` to keep it. |

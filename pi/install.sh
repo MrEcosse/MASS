@@ -135,8 +135,9 @@ remove() {
 # has no screen blanking of its own, so there is nothing to turn off: MASS's screen sleep does it.
 pc_desktop() {
   local need=() p
-  for p in labwc chromium wlopm wlr-randr greetd curl; do
+  for p in labwc chromium wlopm wlr-randr greetd curl aplay; do
     case $p in chromium) command -v chromium >/dev/null || command -v chromium-browser >/dev/null || need+=(chromium);;
+      aplay) command -v aplay >/dev/null || need+=(alsa-utils);;   # ALSA's sound tools (aplay, alsamixer): not in a minimal Debian
       greetd) command -v greetd >/dev/null || need+=(greetd);; *) command -v $p >/dev/null || need+=($p);; esac
   done
   if [ ${#need[@]} -gt 0 ]; then
@@ -366,6 +367,9 @@ Wants=network-online.target user@$uid.service
 Type=simple
 User=$SS_USER
 Environment=XDG_RUNTIME_DIR=/run/user/$uid
+# wait (up to a minute) for the network to have an address: Debian doesn't wait for a cable plugged in by "allow-hotplug",
+# and a player started before then advertises itself without one, so Music Assistant never finds it
+ExecStartPre=/bin/sh -c 'i=0; until hostname -I | grep -q . || [ \$\$i -ge 60 ]; do sleep 1; i=\$\$((i+1)); done'
 ExecStart=/usr/bin/env $bin daemon
 SyslogIdentifier=sendspin
 Restart=on-failure
