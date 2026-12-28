@@ -12,6 +12,19 @@ setup page show them when it is available.
   screen sleep, real touch, the music player (out of the PC's own sound, a USB DAC or HDMI) and updates.
 - The update screens on the display and the phone name the system and the computer: "Debian" and "Restart the PC" on a
   PC, as before on a Pi.
+- New guide pages: **[Choosing a PC](docs/guide/pc-setup.md#choosing-a-pc)** (what to look for second-hand, models to
+  search for, and a prompt to ask an AI assistant about a listing), and
+  **[Using the PC for other things too](docs/guide/pc-other-uses.md)** (what can share it, Home Assistant's options,
+  and what can make the display or the music stutter).
+
+**The music player**
+- It waits for the network before it starts, so Music Assistant always finds it after a restart (on a PC it could
+  start too early and stay hidden).
+- `pi/install.sh --player=HDMI` (or any card from `aplay -l`) chooses which sound card it plays from, such as the
+  screen's own speakers; the choice is kept when the installer runs again.
+
+**Start-up**
+- MASS opens once the network is up, so it no longer says the shelf isn't available for a moment at every start.
 
 ## 1.0.0 (18 Dec 2026)
 
