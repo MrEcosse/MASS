@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · PC setup · [Updates](updates.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · PC setup · [PC: other uses](pc-other-uses.md) · [Updates](updates.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
 
 # Setting up a PC display (an old Intel NUC, say)
 
@@ -159,6 +159,12 @@ It should be, straight away. To check that Chromium is using the graphics chip: 
 **Ctrl+T**, type `chrome://gpu` and Enter. Under *Graphics Feature Status*, *Compositing*, *Rasterization* and *WebGL*
 should say **Hardware accelerated**. **Ctrl+W** closes it again. If they say *Software only*, tell us which PC it is
 in an issue: Chromium can be told to use the chip anyway.
+
+## Using the PC for other things too
+
+MASS leaves a small PC idle most of the time, so it can do other jobs that run in the background (Music Assistant
+itself, Home Assistant Container, an MQTT broker…). What works, what doesn't, and what can make the display or the
+music stutter: **[Using the PC for other things too](pc-other-uses.md)**.
 
 ## When something isn't right
 

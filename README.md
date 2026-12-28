@@ -38,7 +38,7 @@ episodes of a podcast you subscribe to.
 - [Connect to Music Assistant](#connect-to-music-assistant)
 - [The settings: the phone setup page](docs/guide/phone-setup.md), every option with pictures and examples
 - [Setting up the display](#setting-up-the-display): [on a Raspberry Pi](docs/guide/pi-setup.md) or
-  [on a small PC](docs/guide/pc-setup.md) (an old Intel NUC), step by step
+  [on a small PC](docs/guide/pc-setup.md) (an old Intel NUC), step by step; and [using the PC for other things too](docs/guide/pc-other-uses.md)
 - [Updating MASS](docs/guide/updates.md): checking for new versions, updating on a tap, and going back
 
 **Good to know**
