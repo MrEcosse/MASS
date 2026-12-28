@@ -347,7 +347,7 @@ class System:
 
     def status(self):
         have = self.helper_version(self.helper)
-        if have is None: return {'installed': False, 'pi': self.on_pi()}
+        if have is None: return {'installed': False, 'pi': self.on_pi(), **self.machine()}
         try: st = json.loads(self.state_path.read_text())
         except (OSError, ValueError): st = {}
         run = st.get('running')
@@ -356,9 +356,20 @@ class System:
             except ProcessLookupError: run = None
             except (PermissionError, ValueError, TypeError): pass
         if not run and self.started and time.time() - self.started['at'] < 20: run = {'job': self.started['job']}
-        return {'installed': True, 'outdated': (self.helper_version(self.repo_helper) or 0) > have,
+        return {**self.machine(), 'installed': True, 'outdated': (self.helper_version(self.repo_helper) or 0) > have,
                 'os': st.get('os'), 'sendspin': st.get('sendspin'), 'reboot': bool(st.get('reboot')),
                 'checked': st.get('checked'), 'running': run and run.get('job'), 'last': st.get('last')}
+
+    @classmethod
+    def machine(cls):
+        """What to call this computer and its system on the screens: a Pi and Raspberry Pi OS, or a PC and (say) Debian."""
+        if cls.on_pi(): return {'device': 'Pi', 'osName': 'Raspberry Pi OS'}
+        name = ''
+        try:
+            for line in pathlib.Path('/etc/os-release').read_text(errors='ignore').splitlines():
+                if line.startswith('NAME='): name = line[5:].strip().strip('"').split(' ')[0]
+        except OSError: pass
+        return {'device': 'PC', 'osName': name or 'the system'}
 
     @staticmethod
     def on_pi():
