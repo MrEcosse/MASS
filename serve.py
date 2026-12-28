@@ -782,7 +782,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.refuse(404, 'Not found')
         if path.startswith('/api/'):
             return self.api_get(path, q)
-        if not self.local() and path not in PUBLIC:
+        if path == '/setup/languages':
+            return self.send_json(languages())
+        catalog = re.fullmatch(r'/setup/catalog/([a-z]{2,3}(?:-[A-Za-z]{2,4})?)\.json', path)
+        if catalog:
+            code = catalog.group(1)
+            if code not in languages(): return self.refuse(404, 'Not found')
+            self.path = '/lang/' + code + '.json'
+            return super().do_GET()
+        setup_assets = ('/setup/setup.js', '/setup/i18n.js')
+        if not self.local() and path not in PUBLIC and path not in setup_assets:
             return self.refuse()
         if path in ('/setup', '/setup/'):
             self.path = '/setup/index.html'

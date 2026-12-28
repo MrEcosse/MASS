@@ -25,3 +25,5 @@ jobs:
         run: python3 serve.py --selftest
       - name: The translations fit the code
         run: python3 tools/lang.py check
+      - name: Phone catalog access
+        run: python3 tests/test_phone_routes.py

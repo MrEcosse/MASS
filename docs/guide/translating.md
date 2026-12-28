@@ -3,7 +3,8 @@
 # Translating MASS
 
 MASS's words are in English, but a translation can be added for any language: the display then shows its shelves,
-buttons and messages in that language. Your music itself already shows in whatever language Music Assistant has it.
+buttons and messages in that language. The phone setup page follows the phone's browser language when a matching
+translation is available, and otherwise uses English. Your music itself already shows in whatever language Music Assistant has it.
 
 This page is for anyone who'd like to translate MASS. You need no programming: a translation is one text file.
 
@@ -30,7 +31,7 @@ English phrase with its translation:
   but put it wherever your language needs it: `"Saved {station} to key {n}": "{station} auf Taste {n} gespeichert"`.
 - **`<code>` and similar** in a phrase stay as they are.
 
-The display picks the translation from the phone setup page: **Display › Language on the display**. That choice
+The display picks its translation from the phone setup page: **Display › Language on the display**. That choice
 appears once there is at least one translation.
 
 ## Starting a translation
@@ -81,14 +82,15 @@ you. Please say which language and region it's for, and whether it's complete.
 - **Some markings stay English on purpose**, as they would on real equipment: the tape deck's "Chromium Logic
   Control", the tape types, the cassette inlays. They aren't in the file.
 - **Plurals:** where English has one and many ("1 update available", "3 updates available") there are two phrases.
-  Languages with more plural forms use the "many" one for the rest for now.
+  MASS uses the language's plural rules to select "one" or "other". Languages with more forms use "other" for the rest for now.
 - **Dates and times** follow the language by themselves.
 
 ## What's translated so far
 
-The display: the shelves, the tape deck, the radio, the jukebox, the Room page, the Sources page, the settings panel
-and messages. The phone setup page is next; it will use the same files, so a translation will simply gain more phrases
-then (`update` adds them).
+The display's shelves, tape deck, radio, jukebox, Room page, Sources page, settings panel and messages, and the phone
+setup page share the same catalog. The phone uses its browser language independently of the display's language.
+Missing phrases fall back to English.
+
 
 ## For developers
 
@@ -97,3 +99,8 @@ Wrap anything the display shows in `t()` from `core/i18n.js`: `t('Opening the sh
 for the tool, then `t(variable)` translates them. Where `t` is already a variable in a file, MASS imports it as `T` or
 `tr`. Never build a phrase from pieces (`'Back to the ' + where`): translators can't reorder pieces, so use a placeholder.
 `python3 tools/lang.py template` lists every phrase in `lang/template.json`; the test suite checks it's up to date.
+
+Phone UI strings use the same functions in `setup/i18n.js`. Static text and accessible labels in
+`setup/index.html` are collected by the tool. Use complete sentences with named placeholders in
+`setup/setup.js` so translators can reorder them. The setup server exposes only named catalogs and the two setup
+scripts to other computers.

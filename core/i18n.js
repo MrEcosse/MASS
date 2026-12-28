@@ -19,8 +19,8 @@ export function t(s, vars) {
 }
 
 // one of two phrases by a number: t(n === 1 ? 'one' : 'many'), as a function so the code reads plainly.
-// (Languages with more plural forms than English use the "many" phrase for all of them for now.)
-export const tn = (n, one, many, vars) => t(n === 1 ? one : many, { n, ...vars });
+// The current catalog format provides one and other forms; all non-one categories use other.
+export const tn = (n, one, many, vars) => t(new Intl.PluralRules(locale()).select(n) === 'one' ? one : many, { n, ...vars });
 
 export const language = () => code;
 // the language for dates and numbers (toLocaleDateString and the like)

@@ -10,7 +10,7 @@ setup page show them when it is available.
   `lang/<code>.json`, pairing each English phrase with its translation. Anything not translated stays English.
 - Choose the language on the phone page (Display › Language on the display), once there is a translation.
 - `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (341 so far), and
-  the GitHub check keeps it up to date. The phone setup page comes next.
+  the GitHub check keeps it up to date. The phone setup page follows the phone browser's language and shares the catalog.
 
 **The Sources page: a WHARP remote** ([guide](docs/guide/sources.md))
 - With [WHARP](https://github.com/MrEcosse/wharp) running the room's AV system, the display can be another remote for it,
