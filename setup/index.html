@@ -124,6 +124,12 @@
   <section id="display">
     <h2>Display</h2>
     <div id="sections"></div>
+    <div id="lang-box" hidden>
+      <label for="lang">Language on the display</label>
+      <select id="lang"></select>
+      <p class="hint">Translations come from people who use MASS: a phrase not translated yet shows in English. To add or improve one, see
+        <a href="https://github.com/MrEcosse/MASS/blob/main/docs/guide/translating.md">Translating MASS</a>.</p>
+    </div>
     <label for="browse">A browsed item goes back after</label>
     <select id="browse"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
     <label for="sleep">The screen sleeps after</label>
@@ -394,6 +400,11 @@
       $('main').innerHTML = $('t-main').innerHTML; built = true;
       $('server').value = state.ma.server || '';
       $('browse').value = String(state.browseSeconds || 30);
+      // the display's language: English, and any lang/<code>.json (only shown once there is a translation)
+      const langs = Object.entries(state.languages || {});
+      $('lang-box').hidden = !langs.length;
+      $('lang').innerHTML = '<option value="en">English</option>' + langs.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join('');
+      $('lang').value = state.lang || 'en';
       $('party').checked = state.party !== false;
       const sl = state.sleep || {};
       $('sleep').value = String(sl.minutes || 0); $('sleep-playing').checked = sl.awakePlaying !== false; $('sleep-mode').value = ['black', 'dim', 'off'].includes(sl.mode) ? sl.mode : 'dim';
@@ -416,7 +427,7 @@
       $('save-display').onclick = () => {
         const sections = {}; document.querySelectorAll('[data-section]').forEach(c => { sections[c.dataset.section] = c.checked; });
         if (!Object.values(sections).some(Boolean)) return alert('Leave at least one section on');
-        save('display', { sections, browseSeconds: +$('browse').value, party: $('party').checked,
+        save('display', { sections, browseSeconds: +$('browse').value, party: $('party').checked, lang: $('lang').value || 'en',
           sleep: { minutes: +$('sleep').value, awakePlaying: $('sleep-playing').checked, mode: $('sleep-mode').value } });
       };
       $('save-pin').onclick = () => { const p = $('pin').value.trim(); if (!/^\d{4,8}$/.test(p)) return alert('A PIN is 4 to 8 digits'); save('pin', { pin: p }).then(() => { $('pin').value = ''; }); };

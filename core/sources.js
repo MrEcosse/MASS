@@ -1,3 +1,4 @@
+import { mark, t } from './i18n.js';
 // Where a playlist comes from, and what kind of tape that makes.
 //
 // A playlist you made (in Music Assistant, or your own on a music service) is a home-made tape with a
@@ -113,10 +114,10 @@ export const isOwnSource = d => !!d && (d.startsWith('filesystem') || OWN.has(d)
 /* ---------- quality tiers, as Music Assistant shows them (LQ / SQ / HQ / HR) ---------- */
 // colours as in Music Assistant's web app (orange, light green, green, cyan)
 export const TIERS = {
-  low:      { rank: 1, label: 'LQ', colour: '#ff9800', name: 'Low quality (lossy, under 256 kbps)' },
-  standard: { rank: 2, label: 'SQ', colour: '#8bc34a', name: 'Standard quality (lossy, 256 kbps or more)' },
-  lossless: { rank: 3, label: 'HQ', colour: '#4caf50', name: 'Lossless (CD quality)' },
-  hi_res:   { rank: 4, label: 'HR', colour: '#00bcd4', name: 'Hi-res (more than 16 bit or 48 kHz)' },
+  low:      { rank: 1, label: 'LQ', colour: '#ff9800', name: mark('Low quality (lossy, under 256 kbps)') },
+  standard: { rank: 2, label: 'SQ', colour: '#8bc34a', name: mark('Standard quality (lossy, 256 kbps or more)') },
+  lossless: { rank: 3, label: 'HQ', colour: '#4caf50', name: mark('Lossless (CD quality)') },
+  hi_res:   { rank: 4, label: 'HR', colour: '#00bcd4', name: mark('Hi-res (more than 16 bit or 48 kHz)') },
 };
 // the tier of an audio format, by Music Assistant's own rule (streams/audio_processing.py get_audio_quality)
 export function qualityTier(f) {
@@ -147,5 +148,5 @@ export function tierBadge(min, max = min, cls = '') {
   const a = TIERS[min], b = TIERS[max];
   if (!b) return '';
   const label = a && min !== max ? a.label + '-' + b.label : b.label;
-  return `<span class="qb ${cls}" style="--qc:${b.colour}" title="${b.name}"><i></i>${label}</span>`;
+  return `<span class="qb ${cls}" style="--qc:${b.colour}" title="${t(b.name)}"><i></i>${label}</span>`;
 }

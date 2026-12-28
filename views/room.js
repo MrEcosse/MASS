@@ -12,6 +12,7 @@
 import { bus } from '../core/bus.js';
 import { config, roomState, roomAct } from '../core/config.js';
 import { esc } from '../core/util.js';
+import { t } from '../core/i18n.js';
 
 const POLL_MS = 2000;
 const IDLE_CLOSE_MS = 5 * 60 * 1000;   // left alone this long, it goes back to the music (and stops asking Home Assistant)
@@ -33,11 +34,11 @@ export class Room {
   constructor(stage, strip) {
     this.shown = false; this.states = {}; this.held = {}; this.sig = '';
     const el = this.el = document.createElement('div');
-    el.id = 'room'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'The room');
+    el.id = 'room'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', t('The room'));
     stage.appendChild(el);
     // the switch icon, beside the gear
     const b = this.btn = document.createElement('button');
-    b.id = 'roomBtn'; b.setAttribute('aria-label', 'The room: heating, lights and windows'); b.innerHTML = ICON; b.hidden = true;
+    b.id = 'roomBtn'; b.setAttribute('aria-label', t('The room: heating, lights and windows')); b.innerHTML = ICON; b.hidden = true;
     strip.querySelector('#status').prepend(b);
     b.addEventListener('click', () => this.shown ? this.hide() : this.show());
     el.addEventListener('pointerdown', e => { this.lastT = Date.now(); this.down(e); });
@@ -82,7 +83,7 @@ export class Room {
     } catch (e) { this.el.classList.add('stale'); this.complain(e.message); }
     if (this.shown) this.pollT = setTimeout(() => this.poll(), POLL_MS);
   }
-  complain(msg) { if (Date.now() - (this.said || 0) > 30000) { this.said = Date.now(); bus.emit('toast', msg || 'Home Assistant did not answer'); } }
+  complain(msg) { if (Date.now() - (this.said || 0) > 30000) { this.said = Date.now(); bus.emit('toast', msg || t('Home Assistant did not answer')); } }
 
   // a service on an entity; the page shows the change at once and Home Assistant's state follows
   async act(entity, service, data = {}, guess) {
@@ -125,12 +126,12 @@ export class Room {
     const r = this.room, sw = r.switches || [], sc = r.scenes || [], cv = r.covers || [], cl = (r.climate || [])[0];
     this.el.innerHTML = `<div class="rm-wall"></div><div class="rm-skirt"></div>
       ${r.title ? `<div class="rm-title">${esc(r.title)}</div>` : ''}
-      ${cl ? `<div class="rm-sec rm-heat" data-id="${esc(cl)}"><div class="rm-cap">Heating</div>${thermostat()}${heatSwitch()}</div>` : ''}
+      ${cl ? `<div class="rm-sec rm-heat" data-id="${esc(cl)}"><div class="rm-cap">${esc(t('Heating'))}</div>${thermostat()}${heatSwitch()}</div>` : ''}
       ${sw.length || sc.length ? `<div class="rm-mid">
-        ${sw.length ? `<div class="rm-sec rm-lights"><div class="rm-cap">Lights &amp; switches</div><div class="rm-gang">${sw.map(id => `<div class="rm-slot" data-id="${esc(id)}"></div>`).join('')}</div></div>` : ''}
-        ${sc.length ? `<div class="rm-sec rm-scenes"><div class="rm-cap">Scenes &amp; scripts</div><div class="rm-pbs">${sc.map(id => pushButton(id)).join('')}</div></div>` : ''}
+        ${sw.length ? `<div class="rm-sec rm-lights"><div class="rm-cap">${esc(t('Lights & switches'))}</div><div class="rm-gang">${sw.map(id => `<div class="rm-slot" data-id="${esc(id)}"></div>`).join('')}</div></div>` : ''}
+        ${sc.length ? `<div class="rm-sec rm-scenes"><div class="rm-cap">${esc(t('Scenes & scripts'))}</div><div class="rm-pbs">${sc.map(id => pushButton(id)).join('')}</div></div>` : ''}
       </div>` : ''}
-      ${cv.length ? `<div class="rm-sec rm-wins"><div class="rm-cap">Curtains &amp; blinds</div><div class="rm-row">${cv.map(id => `<div class="rm-win" data-id="${esc(id)}"></div>`).join('')}</div></div>` : ''}`;
+      ${cv.length ? `<div class="rm-sec rm-wins"><div class="rm-cap">${esc(t('Curtains & blinds'))}</div><div class="rm-row">${cv.map(id => `<div class="rm-win" data-id="${esc(id)}"></div>`).join('')}</div></div>` : ''}`;
     this.el.classList.toggle('has-heat', !!cl); this.el.classList.toggle('has-wins', cv.length > 0);
     this.fit(!!cl, sw, sc.length, cv.length);
     this.render();
@@ -162,7 +163,7 @@ export class Room {
       const s = this.st(cl), a = s.attributes, on = s.state && s.state !== 'off' && s.state !== 'unavailable';
       const cur = a.current_temperature, set = this.dragT != null ? this.dragT : a.temperature;
       $(H, '.rm-now').textContent = cur != null ? (+cur).toFixed(1) + '°' : '–';
-      $(H, '.rm-set').textContent = set != null ? 'SET ' + (+set).toFixed(1) + '°' : '';
+      $(H, '.rm-set').textContent = set != null ? t('SET {n}°', { n: (+set).toFixed(1) }) : '';
       const sa = angOf(set != null ? +set : LO);
       $(H, '.rm-ptr').setAttribute('transform', `rotate(${sa.toFixed(1)} 200 200)`);
       $(H, '.rm-ptr').style.display = set != null ? '' : 'none';
@@ -191,7 +192,7 @@ export class Room {
     for (const b of this.el.querySelectorAll('.rm-pb')) {
       const id = b.dataset.id, s = this.st(id);
       $(b, 'b').textContent = this.name(id);
-      $(b, 'small').textContent = id.startsWith('script.') ? (s.state === 'on' ? 'script · running' : 'script') : 'scene';
+      $(b, 'small').textContent = id.startsWith('script.') ? (s.state === 'on' ? t('script · running') : t('script')) : t('scene');
       b.classList.toggle('lit', s.state === 'on' || b.classList.contains('pressed'));
       b.classList.toggle('na', s.state === 'unavailable');
     }
@@ -204,7 +205,7 @@ export class Room {
       const pos = this.dragP != null && this.dragId === id ? this.dragP : canPos ? +a.current_position : s.state === 'closed' ? 0 : 100;
       if (curtain) for (const c of w.querySelectorAll('.rm-cur')) c.style.width = (8 + 100 * (1 - pos / 100)) + 'px';
       else $(w, '.rm-blind').style.height = (10 + (100 - pos) * 3.66) + 'px';
-      const st = canPos ? pos + '% open' : ({ open: 'open', closed: 'closed', opening: 'opening…', closing: 'closing…' })[s.state] || s.state;
+      const st = canPos ? t('{n}% open', { n: pos }) : ({ open: t('open'), closed: t('closed'), opening: t('opening…'), closing: t('closing…') })[s.state] || s.state;
       $(w, '.rm-wn b').textContent = this.name(id); $(w, '.rm-wn span').textContent = st;
       w.classList.toggle('na', s.state === 'unavailable');
     }
@@ -287,7 +288,7 @@ function thermostat() {
     ticks += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#5b4422" stroke-width="${big ? 3 : 1.6}"/>`;
     if (big) { const [tx, ty] = polar(200, 200, 126, a); ticks += `<text x="${tx.toFixed(1)}" y="${(ty + 6).toFixed(1)}" text-anchor="middle" font-family="Fraunces" font-size="17" fill="#5b4422">${t}</text>`; }
   }
-  return `<svg class="rm-dial" viewBox="0 0 400 400" aria-label="Thermostat: turn the ring to set the temperature">
+  return `<svg class="rm-dial" viewBox="0 0 400 400" aria-label="${esc(t('Thermostat: turn the ring to set the temperature'))}">
 <defs><radialGradient id="rmBrass" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#f6dc95"/><stop offset=".45" stop-color="#c79a45"/><stop offset=".8" stop-color="#8a6326"/><stop offset="1" stop-color="#5a3d14"/></radialGradient>
 <radialGradient id="rmFace" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#fbf4e2"/><stop offset="1" stop-color="#e3d3ae"/></radialGradient>
 <linearGradient id="rmKnurl" x1="0" x2="1"><stop offset="0" stop-color="#7a5a24"/><stop offset=".5" stop-color="#e9c97a"/><stop offset="1" stop-color="#6b4c1c"/></linearGradient></defs>
@@ -297,7 +298,7 @@ function thermostat() {
 <path class="rm-warm" d="" fill="none" stroke="#e0761f" stroke-opacity=".35" stroke-width="10"/>
 ${ticks}
 <path class="rm-ptr" d="M368 200 L340 191 L340 209 Z" fill="#b5321f"/>
-<text x="200" y="154" text-anchor="middle" font-family="DM Mono" font-size="13" letter-spacing="3" fill="#7b6440">ROOM</text>
+<text x="200" y="154" text-anchor="middle" font-family="DM Mono" font-size="13" letter-spacing="3" fill="#7b6440">${esc(t('ROOM'))}</text>
 <text class="rm-now" x="200" y="226" text-anchor="middle" font-family="Fraunces" font-weight="600" font-size="76" fill="#2a1d0e">–</text>
 <text class="rm-set" x="200" y="262" text-anchor="middle" font-family="DM Mono" font-size="15" letter-spacing="2" fill="#b5321f"></text>
 <g class="rm-flame"><circle cx="200" cy="304" r="22" fill="#ff8a2a" opacity=".25"/><circle cx="200" cy="304" r="11" fill="#ff8a2a"/><path d="M200 296 q6 6 0 14 q-6 -6 0 -14z" fill="#fff3c4"/></g>
@@ -305,13 +306,13 @@ ${ticks}
 }
 // on / off: a curved brass plate under the dial with a slide lever, OFF ... HEAT
 function heatSwitch() {
-  return `<svg class="rm-hsw" viewBox="0 0 400 128" role="button" aria-label="Heating on or off">
+  return `<svg class="rm-hsw" viewBox="0 0 400 128" role="button" aria-label="${esc(t('Heating on or off'))}">
 <defs><linearGradient id="rmHb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9c"/><stop offset=".4" stop-color="#c49546"/><stop offset=".6" stop-color="#e9cc84"/><stop offset="1" stop-color="#9a7130"/></linearGradient></defs>
 <path d="M40 8 A214 214 0 0 0 360 8 L372 30 Q384 50 368 66 Q300 124 200 124 Q100 124 32 66 Q20 46 28 30 Z" fill="url(#rmHb)"/>
 <path d="M92 52 Q200 92 308 52" fill="none" stroke="#1a120a" stroke-width="16" stroke-linecap="round"/>
 <g class="rm-lever" transform="translate(124 64) rotate(14)"><rect x="-17" y="-15" width="34" height="30" rx="7" fill="url(#rmHb)" stroke="#6b4c1c" stroke-width="2"/><path d="M-6 -8 V8 M0 -8 V8 M6 -8 V8" stroke="#6b4c1c" stroke-width="2"/></g>
-<text x="116" y="94" font-family="DM Mono" font-size="14" letter-spacing="2" fill="#5a3d14" text-anchor="middle" transform="rotate(14 116 94)">OFF</text>
-<text x="284" y="94" font-family="DM Mono" font-size="14" letter-spacing="2" fill="#5a3d14" text-anchor="middle" transform="rotate(-14 284 94)">HEAT</text></svg>`;
+<text x="116" y="94" font-family="DM Mono" font-size="14" letter-spacing="2" fill="#5a3d14" text-anchor="middle" transform="rotate(14 116 94)">${esc(t('OFF'))}</text>
+<text x="284" y="94" font-family="DM Mono" font-size="14" letter-spacing="2" fill="#5a3d14" text-anchor="middle" transform="rotate(-14 284 94)">${esc(t('HEAT'))}</text></svg>`;
 }
 const toggle = () => `<div class="rm-pl" role="button"><b class="rm-scr t"></b><div class="rm-lev"></div><b class="rm-scr b"></b></div><div class="rm-eng"></div><i class="rm-lamp"></i>`;
 const dimmer = () => `<div class="rm-pl rm-dim" role="button"><b class="rm-scr t"></b><div class="rm-knob"></div><b class="rm-scr b"></b></div><div class="rm-eng"></div><i class="rm-lamp"></i>`;
@@ -319,6 +320,6 @@ const pushButton = id => `<div class="rm-pb" data-id="${esc(id)}" role="button">
 function windowHTML(curtain, canPos) {
   const inner = curtain ? '<div class="rm-cur l"></div><div class="rm-cur r"></div><div class="rm-rail"></div>' : '<div class="rm-blind"><i></i></div>';
   const ctrls = canPos ? `<div class="rm-hint">${curtain ? 'drag the curtains' : 'drag the blind'}</div>`
-    : '<div class="rm-btns3"><i data-cv="open" role="button" aria-label="Open">▲</i><i data-cv="stop" role="button" aria-label="Stop">■</i><i data-cv="close" role="button" aria-label="Close">▼</i></div>';
+    : `<div class="rm-btns3"><i data-cv="open" role="button" aria-label="${esc(t('Open'))}">▲</i><i data-cv="stop" role="button" aria-label="${esc(t('Stop'))}">■</i><i data-cv="close" role="button" aria-label="${esc(t('Close'))}">▼</i></div>`;
   return `<div class="rm-frame"><div class="rm-sky"></div><div class="rm-bars"></div>${inner}</div><div class="rm-wn"><b></b><span></span></div>${ctrls}`;
 }
