@@ -19,7 +19,8 @@ setup page show them when it is available.
 
 **The music player**
 - It waits for the network before it starts, so Music Assistant always finds it after a restart (on a PC it could
-  start too early and stay hidden).
+  start too early and stay hidden). Already a player? After updating, run `~/mass/pi/install.sh` once (answer *Keep
+  playing music*) to get this.
 - `pi/install.sh --player=HDMI` (or any card from `aplay -l`) chooses which sound card it plays from, such as the
   screen's own speakers; the choice is kept when the installer runs again.
 
