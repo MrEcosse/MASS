@@ -4,6 +4,7 @@
 // (music_assistant_client / music_assistant_models). Library listings return slim "summary"
 // items, so full details (audiobook chapters) are fetched when an item is opened.
 
+import { t } from './i18n.js';
 import { hash, norm, sleep } from './util.js';
 import { player, applyRemote, applyTime, applyVolume, applyOnline, applyShuffle, applyOrder, startClock, clear } from './player.js';
 import { bus } from './bus.js';
@@ -25,7 +26,7 @@ export class MABackend {
     this.started = false; this.volTimer = 0;
     this.items = () => [];          // set by the app: kind -> loaded items, used to match what the queue plays
   }
-  get label() { return (this.playerName || 'No player') + (this.online ? '' : ' (offline)'); }
+  get label() { return (this.playerName || t('No player')) + (this.online ? '' : ' (' + t('offline') + ')'); }
   wsURL() { return this.base.replace(/^http/, 'ws') + '/ws'; }
 
   /* ---------- connection ---------- */
@@ -36,7 +37,7 @@ export class MABackend {
       const fail = e => { if (!settled) { settled = true; clearTimeout(slow); reject(e); } };
       // no answer in 15 s: give up and let the caller try again, rather than wait minutes for a connection that went
       // out before the network was ready (the browser's own limit is far longer)
-      const slow = setTimeout(() => { fail(new Error('No answer from ' + this.wsURL())); try { ws.close(); } catch (e) {} }, 15000);
+      const slow = setTimeout(() => { fail(new Error(t('No answer from {address}', { address: this.wsURL() }))); try { ws.close(); } catch (e) {} }, 15000);
       ws.onmessage = async ev => {
         let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (first) {
@@ -56,18 +57,18 @@ export class MABackend {
         }
         this.handle(m);
       };
-      ws.onerror = () => fail(new Error('Could not open ' + this.wsURL()));
+      ws.onerror = () => fail(new Error(t('Could not open {address}', { address: this.wsURL() })));
       ws.onclose = () => {
-        for (const p of this.pending.values()) p.reject(new Error('Connection closed'));
+        for (const p of this.pending.values()) p.reject(new Error(t('Connection closed')));
         this.pending.clear();
-        fail(new Error('Connection closed'));
+        fail(new Error(t('Connection closed')));
         if (this.started) this.reconnect();
       };
     });
   }
   cmd(command, args = {}, wait = 30000) {
     return new Promise((resolve, reject) => {
-      if (!this.ws || this.ws.readyState !== 1) { reject(new Error('Not connected')); return; }
+      if (!this.ws || this.ws.readyState !== 1) { reject(new Error(t('Not connected'))); return; }
       const id = Date.now().toString(36) + (++this.seq);
       const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('Timed out: ' + command)); }, wait);
       this.pending.set(id, { resolve: v => { clearTimeout(timer); resolve(v); }, reject: e => { clearTimeout(timer); reject(e); }, acc: null });
@@ -102,7 +103,7 @@ export class MABackend {
     }
     this.queueId = id;
     const q = queues.find(x => x.queue_id === id), p = this.players.find(x => x.id === id);
-    this.playerName = p ? this.nameOf(p) : (id || 'No player');
+    this.playerName = p ? this.nameOf(p) : (id || t('No player'));
     this.initialQueue = q && q.available !== false ? q : null;
     this.setOnline(!!(q && q.available !== false && (!p || p.available)));
     if (p && typeof p.volume === 'number') player.volume = p.volume;
@@ -131,12 +132,12 @@ export class MABackend {
   }
   nameOf(p) {
     const s = this.cfg.settings;
-    return s && s.players && s.players.thisDevice === p.id ? 'This device' : p.name;
+    return s && s.players && s.players.thisDevice === p.id ? t('This device') : p.name;
   }
   // control another player from now on
   async setPlayer(id) {
     const p = this.players.find(x => x.id === id);
-    if (!p) throw new Error('That player is not in Music Assistant any more');
+    if (!p) throw new Error(t('That player is not in Music Assistant any more'));
     this.queueId = id; this.playerName = this.nameOf(p);
     this.orderSig = null; this.orderTok = (this.orderTok || 0) + 1;
     clear();
@@ -153,11 +154,11 @@ export class MABackend {
   setOnline(on) {
     if (on === this.online) return;
     this.online = on;
-    applyOnline(on, this.playerName || this.queueId || 'The player');
+    applyOnline(on, this.playerName || this.queueId || t('The player'));
   }
 
   async reconnect() {
-    bus.emit('status', { ok: false, text: 'Reconnecting to Music Assistant…' });
+    bus.emit('status', { ok: false, text: t('Reconnecting to Music Assistant…') });
     for (let wait = 2000; ; wait = Math.min(wait * 1.6, 15000)) {
       await sleep(wait);
       try {
@@ -319,8 +320,8 @@ export class MABackend {
       const ch = ((full && full.metadata && full.metadata.chapters) || []).slice().sort((a, b) => a.position - b.position);
       item.children = ch.length ? ch.map((c, i) => {
         const end = c.end || (ch[i + 1] ? ch[i + 1].start : dur);
-        return { n: c.position, title: c.name || 'Chapter ' + c.position, start: c.start || 0, dur: Math.max(0, Math.round(end - (c.start || 0))) };
-      }) : [{ n: 1, title: 'Full book', start: 0, dur }];
+        return { n: c.position, title: c.name || t('Chapter {n}', { n: c.position }), start: c.start || 0, dur: Math.max(0, Math.round(end - (c.start || 0))) };
+      }) : [{ n: 1, title: t('Full book'), start: 0, dur }];
       if (full) { item.resume = full.fully_played ? 0 : (full.resume_position_ms || 0) / 1000; item.duration = dur; }
     } else item.children = [];
     return item.children;
@@ -329,7 +330,7 @@ export class MABackend {
   /* ---------- playback ---------- */
   start() { this.started = true; startClock(); if (this.initialQueue) this.applyQueue(this.initialQueue); }
   q(command, args = {}, wait) {
-    if (!this.online) return Promise.reject(new Error((this.playerName || 'The player') + ' is offline'));
+    if (!this.online) return Promise.reject(new Error(t('{name} is offline', { name: this.playerName || t('The player') })));
     return this.cmd('player_queues/' + command, { queue_id: this.queueId, ...args }, wait);
   }
 

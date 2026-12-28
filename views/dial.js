@@ -4,6 +4,7 @@
 
 import { tierBadge } from '../core/sources.js';
 import { esc, norm } from '../core/util.js';
+import { t as tr, mark } from '../core/i18n.js';   // (tr: t and T are taken here)
 import { config, diag } from '../core/config.js';
 import { getSetting, setSetting } from '../core/settings.js';
 import { player, isLoaded, play, stop, setVolume } from '../core/player.js';
@@ -48,7 +49,7 @@ export class DialView {
       if (!s.pal) styleItem(s);
       s.label = s.title;   // the scale and the keys wrap long names onto two lines
       s.mark = s.mark || markOf(s.title);
-      if (!s.genre) s.genre = 'Radio';
+      if (!s.genre) s.genre = mark('Radio');
     });
     this.items = items;
     this.index = new Map(items.map((s, i) => [s.key, i]));
@@ -85,8 +86,8 @@ export class DialView {
     return this.slots.map((_, n) => {
       const i = this.slotIdx(n);
       return i >= 0 ? `<button class="pk" data-k="${n}"><u></u><span>${esc(this.items[i].label)}</span></button>`
-        : `<button class="pk empty" data-k="${n}" aria-label="Empty key: hold to save the tuned station"><u></u><span></span></button>`;
-    }).join('') + `<button class="pk off down" data-k="off"><u></u><span>Off</span></button>`;
+        : `<button class="pk empty" data-k="${n}" aria-label="${esc(tr('Empty key: hold to save the tuned station'))}"><u></u><span></span></button>`;
+    }).join('') + `<button class="pk off down" data-k="off"><u></u><span>${esc(tr('Off'))}</span></button>`;
   }
   renderKeys() {
     const box = this.root.querySelector('.d-keys'); if (!box) return;
@@ -96,13 +97,13 @@ export class DialView {
   }
   saveSlot(n) {
     const t = this.tunedIdx(), i = t >= 0 ? t : this.lock;
-    if (i < 0) { this.ctx.toast('Tune to a station first, then hold a key to save it'); return; }
+    if (i < 0) { this.ctx.toast(tr('Tune to a station first, then hold a key to save it')); return; }
     const s = this.items[i];
     this.slots[n] = { key: s.key, title: s.title };
     setSetting('radio.presets', this.slots);
     this.renderKeys();
     const el = this.r.keys[n]; if (el) { el.classList.add('saved'); setTimeout(() => el.classList.remove('saved'), 1600); }
-    this.ctx.toast(`Saved ${s.title} to key ${n + 1}`);
+    this.ctx.toast(tr('Saved {station} to key {n}', { station: s.title, n: n + 1 }));
   }
 
   xOf(f) { return DPAD + (f - FMIN) * PPM; }
@@ -217,19 +218,19 @@ export class DialView {
       this.r.h1.textContent = L.title;
       // the line above the name, with the quality Music Assistant reports while it plays
       const q = here && on && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
-      this.r.eye.innerHTML = esc(here ? (on ? 'On air · ' : 'Switched off · ') + L.genre : 'Tuning in… · ' + L.genre) + q;
+      this.r.eye.innerHTML = esc((here ? (on ? tr('On air') : tr('Switched off')) : tr('Tuning in…')) + ' · ' + tr(L.genre)) + q;
       const st = player.stream;
       if (here && on && st && st.title) this.r.now.innerHTML = `<b>${esc(st.title)}</b>${st.live ? '<em>Live</em>' : esc(st.artist || '')}`;
-      else if (here && on) this.r.now.textContent = 'On air';
-      else if (here) this.r.now.textContent = 'Press a station key to switch on';
-      else this.r.now.textContent = 'Hold here to tune in, or tap the logo';
+      else if (here && on) this.r.now.textContent = tr('On air');
+      else if (here) this.r.now.textContent = tr('Press a station key to switch on');
+      else this.r.now.textContent = tr('Hold here to tune in, or tap the logo');
     } else {
       this.showArt(null);
       this.r.logo.dataset.k = ''; this.r.logo.classList.remove('has-img');
       this.r.logo.innerHTML = '<div style="font-size:34px;letter-spacing:.1em">· · ·</div>';
-      this.r.h1.textContent = on || T ? 'Tuning…' : 'Radio';
-      this.r.eye.textContent = T ? (on ? 'Still on ' + T.title : 'Switched off') : 'Switched off';
-      this.r.now.textContent = T && on ? 'Turn the dial back, or find another station' : 'Press a station key, or turn the dial';
+      this.r.h1.textContent = on || T ? tr('Tuning…') : tr('Radio');
+      this.r.eye.textContent = T && on ? tr('Still on {station}', { station: T.title }) : tr('Switched off');
+      this.r.now.textContent = T && on ? tr('Turn the dial back, or find another station') : tr('Press a station key, or turn the dial');
     }
     this.r.tube.classList.toggle('off', !on);
     this.r.sts.forEach((el, i) => { el.classList.toggle('lock', i === this.lock); el.classList.toggle('tuned', i === t && on); });
@@ -244,7 +245,7 @@ export class DialView {
     const ir = irMode();
     this.root.classList.toggle('muted', !ir && player.muted);
     this.r.kv.style.transform = `rotate(${ir ? this.irAngle || 0 : -135 + player.volume * 2.7}deg)`;
-    this.r.kvl.textContent = ir ? 'Volume' : player.muted ? 'Muted' : 'Volume ' + Math.round(player.volume);
+    this.r.kvl.textContent = ir ? tr('Volume') : player.muted ? tr('Muted') : tr('Volume {n}', { n: Math.round(player.volume) });
   }
   flicker() {
     if (!this.r) return;
@@ -273,7 +274,7 @@ export class DialView {
         if (this.held) { this.held = false; return; }   // that press was a hold, which saved the station
         if (k.dataset.k === 'off') { if (player.playing && this.tunedIdx() >= 0) ctx.act(() => stop()); return; }
         const i = this.slotIdx(+k.dataset.k);
-        if (i >= 0) this.tune(i); else ctx.toast('Hold this key to save the station you are tuned to');
+        if (i >= 0) this.tune(i); else ctx.toast(tr('Hold this key to save the station you are tuned to'));
         return;
       }
       if (e.target.closest('[data-act=logo]')) {

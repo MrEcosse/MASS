@@ -3,17 +3,18 @@
 // playlists, is mostly a new entry here (plus a view, if it needs a new way of interacting).
 
 import { sortKey } from '../core/util.js';
+import { mark } from '../core/i18n.js';
 
 export const SECTIONS = [
-  { id: 'albums',     label: 'Albums',     kind: 'album',     view: 'shelf', skin: 'cd',          noun: 'albums',   unit: 'tracks',
+  { id: 'albums',     label: mark('Albums'), empty: mark('No albums in your Music Assistant library yet'),     kind: 'album',     view: 'shelf', skin: 'cd',          noun: mark('albums'),   unit: 'tracks',
     sort: a => sortKey(a.artist) + ' ' + String(a.year || 0).padStart(4, '0') + ' ' + sortKey(a.title), letter: a => sortKey(a.artist) },
-  { id: 'playlists',  label: 'Playlists',  kind: 'playlist',  view: 'deck',  skin: 'cassette',    noun: 'playlists', unit: 'tracks',
+  { id: 'playlists',  label: mark('Playlists'), empty: mark('No playlists in your Music Assistant library yet'),  kind: 'playlist',  view: 'deck',  skin: 'cassette',    noun: mark('playlists'), unit: 'tracks',
     sort: a => sortKey(a.title), letter: a => sortKey(a.title) },
-  { id: 'podcasts',   label: 'Podcasts',   kind: 'podcast',   view: 'shelf', skin: 'newsstand',    noun: 'shows',    unit: 'episodes', long: true,
+  { id: 'podcasts',   label: mark('Podcasts'), empty: mark('No podcasts in your Music Assistant library yet'),   kind: 'podcast',   view: 'shelf', skin: 'newsstand',    noun: mark('shows'),    unit: 'episodes', long: true,
     sort: a => sortKey(a.title), letter: a => sortKey(a.title) },
-  { id: 'audiobooks', label: 'Audiobooks', kind: 'audiobook', view: 'shelf', skin: 'paperback',   noun: 'books',    unit: 'chapters', long: true,
+  { id: 'audiobooks', label: mark('Audiobooks'), empty: mark('No audiobooks in your Music Assistant library yet'), kind: 'audiobook', view: 'shelf', skin: 'paperback',   noun: mark('books'),    unit: 'chapters', long: true,
     sort: a => sortKey(a.artist) + ' ' + sortKey(a.title), letter: a => sortKey(a.artist) },
-  { id: 'radio',      label: 'Radio',      kind: 'radio',     view: 'dial',  skin: 'valve-radio', noun: 'stations' },
+  { id: 'radio',      label: mark('Radio'), empty: mark('No radio stations in your Music Assistant library yet'),      kind: 'radio',     view: 'dial',  skin: 'valve-radio', noun: mark('stations') },
 ];
 
 export const sectionForKind = kind => SECTIONS.find(s => s.kind === kind);

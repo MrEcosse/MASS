@@ -9,6 +9,7 @@
 // Music Assistant's own system playlists pick tracks as they play: no track list.
 
 import { esc } from '../core/util.js';
+import { t as T } from '../core/i18n.js';   // (T: t is the tape here)
 
 const letterOf = key => { const c = (key || '#')[0].toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
 import { player, childElapsed, play, jump, jumpQueue, next, prev, toggle, stop, setVolume, setShuffle, rowsFor, enqueue } from '../core/player.js';
@@ -163,24 +164,24 @@ export class DeckView {
       <div class="dk-brand"><span class="dk-logo">MASS</span>
       <span class="dk-stripes"><i style="background:#ff5a36"></i><i style="background:#ffb347"></i><i style="background:#ffe36b"></i><i style="background:#3fb6c9"></i></span></div>
       <span class="dk-model">STEREO CASSETTE DECK · MS-2560</span>
-      <div class="dk-led"><i></i><span class="dk-lbl">Play</span></div>
-      <div class="dk-col"><span class="dk-lbl">Eject</span><button class="dk-eject" data-act="eject" aria-label="Eject">⏏</button>
+      <div class="dk-led"><i></i><span class="dk-lbl">${esc(T('Play'))}</span></div>
+      <div class="dk-col"><span class="dk-lbl">${esc(T('Eject'))}</span><button class="dk-eject" data-act="eject" aria-label="${esc(T('Eject'))}">⏏</button>
         <span class="dk-lbl dk-one" style="margin-top:16px">Rec · Off · Play</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">Power</span><div class="dk-pw"></div></div>
       <div class="dk-door"><div class="dk-window empty"><div class="dk-cass"></div><div class="dk-tint"></div></div><div class="dk-motto dk-lbl">Chromium Logic Control</div></div>
       <div class="dk-keys">
-        <button data-act="pause" aria-label="Pause"><b></b><span>PAUSE</span></button>
-        <button data-act="prev" aria-label="Previous track"><b></b><span>◀◀</span></button>
-        <button data-act="stop" aria-label="Stop"><b></b><span>■</span></button>
-        <button data-act="play" aria-label="Play"><b></b><span>▶</span></button>
-        <button data-act="next" aria-label="Next track"><b></b><span>▶▶</span></button>
-        <button data-act="shuffle" class="dk-shuf" aria-label="Shuffle" aria-pressed="false"><b><u></u></b><span>SHUFFLE</span></button>
+        <button data-act="pause" aria-label="${esc(T('Pause'))}"><b></b><span>${esc(T('PAUSE'))}</span></button>
+        <button data-act="prev" aria-label="${esc(T('Previous track'))}"><b></b><span>◀◀</span></button>
+        <button data-act="stop" aria-label="${esc(T('Stop'))}"><b></b><span>■</span></button>
+        <button data-act="play" aria-label="${esc(T('Play'))}"><b></b><span>▶</span></button>
+        <button data-act="next" aria-label="${esc(T('Next track'))}"><b></b><span>▶▶</span></button>
+        <button data-act="shuffle" class="dk-shuf" aria-label="${esc(T('Shuffle'))}" aria-pressed="false"><b><u></u></b><span>${esc(T('SHUFFLE'))}</span></button>
       </div>
       <div class="dk-right">
         <div><div class="dk-lbl">Tape counter</div><div class="dk-cq"><div class="dk-counter" style="margin-top:6px"></div><div class="dk-q"></div></div></div>
         <div><div class="dk-lbl">Tape</div><div class="dk-tapes" style="margin-top:6px"><span><u></u>NORMAL</span><span class="on"><u></u>CHROMIUM</span><span><u></u>METAL</span></div>
           <div class="dk-fine" style="margin-top:6px">Optimised for Chromium.<br>Other browsers may hiss.</div></div>
         <div class="dk-vu"><div>${VU_FACE}<i class="nl"></i><span>L</span></div><div>${VU_FACE}<i class="nr"></i><span>R</span></div></div>
-        <div class="dk-vol"><button class="dk-lbl dk-mute" data-act="mute" aria-label="Mute">Level</button><input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume"></div>
+        <div class="dk-vol"><button class="dk-lbl dk-mute" data-act="mute" aria-label="${esc(T('Mute'))}">${esc(T('Level'))}</button><input type="range" min="0" max="100" value="${player.volume}" aria-label="${esc(T('Volume'))}"></div>
       </div>
     </div>
     <div class="dk-inlay blank"><div class="ih"><span class="spec"></span></div><i class="art"></i><span class="side">A</span><span class="shuf">shuffled!</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
@@ -368,13 +369,13 @@ export class DeckView {
     if (document.fonts) document.fonts.ready.then(fit);   // again once the card's fonts are in
   }
   noList(a) {
-    if (a.system || a.dynamic) return 'Music Assistant picks each track as it plays, so there is no track list. Skip to hear another.';
-    if (a._failed) return `Music Assistant couldn't get the tracks for this tape (${esc(a._failed)}). Play may still work.`;
-    return 'No tracks on this tape.';
+    if (a.system || a.dynamic) return esc(T('Music Assistant picks each track as it plays, so there is no track list. Skip to hear another.'));
+    if (a._failed) return esc(T("Music Assistant couldn't get the tracks for this tape ({why}). Play may still work.", { why: a._failed }));
+    return esc(T('No tracks on this tape.'));
   }
   blankInlay() {
     this.r.inlay.className = 'dk-inlay blank'; this.r.inlay.removeAttribute('style'); this.r.spec.textContent = '';
-    this.r.h1.textContent = 'Pick a tape from the rack';
+    this.r.h1.textContent = T('Pick a tape from the rack');
     this.r.who.textContent = ''; this.r.ol.innerHTML = ''; this.r.hint.textContent = '';
   }
 
@@ -497,13 +498,13 @@ export class DeckView {
     const ir = irMode(), box = this.r.volBox;
     box.classList.toggle('jog', ir); box.classList.toggle('muted', !ir && player.muted);
     this.r.mute.textContent = ir ? (hasIrMute() ? 'Mute' : 'Level') : player.muted ? 'Muted' : 'Level';
-    this.r.mute.setAttribute('aria-label', ir ? 'Mute or unmute the amp' : player.muted ? 'Unmute' : 'Mute');
-    this.r.vol.setAttribute('aria-label', ir ? 'Volume: push left to turn down, right to turn up' : 'Volume');
+    this.r.mute.setAttribute('aria-label', ir ? T('Mute or unmute the amp') : player.muted ? T('Unmute') : T('Mute'));
+    this.r.vol.setAttribute('aria-label', ir ? T('Volume: push left to turn down, right to turn up') : T('Volume'));
     if (!ir) this.r.vol.value = player.volume; else if (!this.jogT) this.r.vol.value = 50;
   }
   hint(left) {
     if (this.open < 0 || this.open === this.playIdx()) return;
-    this.r.hint.textContent = (player.item ? 'Back to what is playing' : 'Back on the rack') + ' in ' + left + 's';
+    this.r.hint.textContent = (player.item ? T('Back to what is playing') : T('Back on the rack')) + ' ' + T('in {n}s', { n: left });
   }
 
   /* ---------- the view in the app ---------- */
@@ -558,9 +559,9 @@ export class DeckView {
       const a = this.items[this.open], isPlay = this.open === this.playIdx(), li = t.closest('li[data-track]');
       const k = li ? +li.dataset.track : null, name = li ? this.children[k].title : a.title;
       ctx.menu(li || t, name, [
-        { label: 'Play now', sub: li ? 'From this track' : '', run: () => li && isPlay ? jump(k) : play(a, k) },
-        { label: 'Play next', sub: 'After the track that is playing', run: () => enqueue(a, 'next', k).then(() => ctx.toast('Plays next: ' + name)) },
-        { label: 'Add to end of queue', run: () => enqueue(a, 'add', k).then(() => ctx.toast('Added to the queue: ' + name)) },
+        { label: T('Play now'), sub: li ? T('From this track') : '', run: () => li && isPlay ? jump(k) : play(a, k) },
+        { label: T('Play next'), sub: T('After the track that is playing'), run: () => enqueue(a, 'next', k).then(() => ctx.toast(T('Plays next: {name}', { name }))) },
+        { label: T('Add to end of queue'), run: () => enqueue(a, 'add', k).then(() => ctx.toast(T('Added to the queue: {name}', { name }))) },
       ]);
     });
     root.addEventListener('click', e => {
@@ -580,7 +581,7 @@ export class DeckView {
         else if (a === 'prev') { if (isPlay) ctx.act(prev); }
         else if (a === 'mute') ctx.act(toggleMute);
         else if (a === 'shuffle') {
-          if (player.shuffleLocked) ctx.toast('Music Assistant is choosing the tracks for this one');
+          if (player.shuffleLocked) ctx.toast(T('Music Assistant is choosing the tracks for this one'));
           else { const on = !player.shuffle; ctx.act(() => setShuffle(on)); }
         }
         return;

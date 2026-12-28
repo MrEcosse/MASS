@@ -13,6 +13,7 @@
 // Events on the bus: 'amp-step' (dir: 1 up, -1 down, 0 mute) each time a press is sent, for the views to show it.
 
 import { bus } from './bus.js';
+import { t } from './i18n.js';
 import { config } from './config.js';
 import { player, setMute } from './player.js';
 
@@ -52,7 +53,7 @@ async function pump() {
 async function send(action, steps = 1) {
   const r = await fetch('api/amp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
     body: JSON.stringify({ player: currentId(), action, steps }) });
-  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The amp did not answer'); }
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || t('The amp did not answer')); }
 }
 function complain(e) {
   if (Date.now() - lastError < 5000) return;    // once, not for every press of a held key
@@ -73,7 +74,7 @@ export function letGo() { pending = 0; }
 export function toggleMute() {
   const a = ampOf();
   if (!a) return setMute(!player.muted);
-  if (!a.mute) throw new Error('No mute is set up for this amp');
+  if (!a.mute) throw new Error(t('No mute is set up for this amp'));
   bus.emit('amp-step', 0);
   return send('mute').catch(e => { complain(e); });
 }

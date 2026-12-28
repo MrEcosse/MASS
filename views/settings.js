@@ -12,9 +12,12 @@ import { player } from '../core/player.js';
 import { SECTIONS } from '../sections/index.js';
 import { VERSION } from '../core/version.js';
 import qrcode from '../vendor/qrcode.js';
+import { t as tr, mark, tn, locale } from '../core/i18n.js';   // (tr: t is a button in click())
 
 const HOLD_MS = 700, IDLE_CLOSE_MS = 120000;
-const TABS = [['player', 'Player'], ['sections', 'Sections'], ['radio', 'Radio keys'], ['phone', 'Phone setup'], ['about', 'About']];
+const E_ = k => esc(tr(k));
+mark('Pi'); mark('PC');   // what the display calls the computer it runs on
+const TABS = [['player', mark('Player')], ['sections', mark('Sections')], ['radio', mark('Radio keys')], ['phone', mark('Phone setup')], ['about', mark('About')]];
 
 // a QR code as an SVG (dark on light, with a quiet zone, as phone cameras like it)
 export function qrSVG(text, px = 360) {
@@ -22,7 +25,7 @@ export function qrSVG(text, px = 360) {
   const n = q.getModuleCount(), m = 4, size = n + m * 2;
   let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m} ${y + m}h1v1h-1z`;
-  return `<svg class="qr" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR code">
+  return `<svg class="qr" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="${esc(tr('QR code'))}">
     <rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
 }
 
@@ -31,16 +34,16 @@ export class SettingsPanel {
   constructor(stage, strip, app) {
     this.app = app; this.tab = 'player'; this.openNow = false;
     this.root = document.createElement('div');
-    this.root.id = 'settings'; this.root.className = 'st'; this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-label', 'Settings');
+    this.root.id = 'settings'; this.root.className = 'st'; this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-label', tr('Settings'));
     stage.appendChild(this.root);
     // the gear: held down for a moment, so a passing elbow doesn't open it
     const gear = this.gear = document.createElement('button');
-    gear.id = 'gear'; gear.setAttribute('aria-label', 'Settings (hold)');
+    gear.id = 'gear'; gear.setAttribute('aria-label', tr('Settings (hold)'));
     gear.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 4.7.1-1.2-.1-1.2 2-1.6-2-3.4-2.4 1a8 8 0 0 0-2-1.2L15.4 3h-4l-.4 2.6a8 8 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6-.1 1.2.1 1.2-2 1.6 2 3.4 2.4-1a8 8 0 0 0 2 1.2l.4 2.6h4l.4-2.6a8 8 0 0 0 2-1.2l2.4 1 2-3.4z"/></svg><i></i>';
     strip.querySelector('#status').prepend(gear);
     let t = 0, held = false;
     const down = e => { e.preventDefault(); held = false; gear.classList.add('holding'); t = setTimeout(() => { held = true; gear.classList.remove('holding'); this.open(); }, HOLD_MS); };
-    const up = () => { clearTimeout(t); if (gear.classList.contains('holding') && !held) app.toast('Hold the gear to open the settings'); gear.classList.remove('holding'); };
+    const up = () => { clearTimeout(t); if (gear.classList.contains('holding') && !held) app.toast(tr('Hold the gear to open the settings')); gear.classList.remove('holding'); };
     gear.addEventListener('pointerdown', down);
     gear.addEventListener('pointerup', up); gear.addEventListener('pointerleave', () => { clearTimeout(t); gear.classList.remove('holding'); });
     gear.addEventListener('contextmenu', e => e.preventDefault());
@@ -57,10 +60,10 @@ export class SettingsPanel {
   }
   showPin() {
     this.pin = '';
-    this.root.innerHTML = `<div class="st-pin"><h2>Enter the PIN</h2><div class="st-dots"></div>
-      <div class="st-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-d="${n}">${n}</button>`).join('')}<button data-d="back" aria-label="Delete">⌫</button><button data-d="0">0</button><button data-d="ok">OK</button></div>
-      <button class="st-x" data-act="close">Cancel</button>
-      <p class="st-note">Forgotten it? Run <code>python3 serve.py --reset-pin</code> on the Pi.</p></div>`;
+    this.root.innerHTML = `<div class="st-pin"><h2>${esc(tr('Enter the PIN'))}</h2><div class="st-dots"></div>
+      <div class="st-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-d="${n}">${n}</button>`).join('')}<button data-d="back" aria-label="${esc(tr('Delete'))}">⌫</button><button data-d="0">0</button><button data-d="ok">${esc(tr('OK'))}</button></div>
+      <button class="st-x" data-act="close">${esc(tr('Cancel'))}</button>
+      <p class="st-note">${tr('Forgotten it? Run {command} on the {device}.', { command: '<code>python3 serve.py --reset-pin</code>', device: esc(tr((config.settings && config.settings.device) || 'Pi')) })}</p></div>`;
     this.root.classList.add('on'); this.openNow = true; this.dots();
   }
   dots() { const d = this.root.querySelector('.st-dots'); if (d) d.innerHTML = Array.from({ length: Math.max(4, this.pin.length) }, (_, i) => `<i class="${i < this.pin.length ? 'on' : ''}"></i>`).join(''); }
@@ -70,9 +73,9 @@ export class SettingsPanel {
     else { this.pin = ''; this.dots(); const p = this.root.querySelector('.st-pin'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
   }
   show() {
-    this.root.innerHTML = `<nav class="st-nav"><img class="st-logo" src="assets/mass-logo-wide.svg" alt="MASS"><h2>Settings</h2>
-      ${TABS.map(([id, label]) => `<button data-tab="${id}">${label}</button>`).join('')}
-      <button class="st-x" data-act="close">Close</button></nav><section class="st-body"></section>`;
+    this.root.innerHTML = `<nav class="st-nav"><img class="st-logo" src="assets/mass-logo-wide.svg" alt="MASS"><h2>${esc(tr('Settings'))}</h2>
+      ${TABS.map(([id, label]) => `<button data-tab="${id}">${esc(tr(label))}</button>`).join('')}
+      <button class="st-x" data-act="close">${esc(tr('Close'))}</button></nav><section class="st-body"></section>`;
     this.root.classList.add('on'); this.openNow = true;
     this.render();
   }
@@ -94,40 +97,40 @@ export class SettingsPanel {
   // MASS's own updates, on the About tab (updates.py): what's new, update on a tap, go back
   async loadUpdate(u) {
     const box = this.root.querySelector('.st-upd'); if (!box || !config.hasServer) { if (box) box.remove(); return; }
-    try { u = u || await updateStatus(); } catch (e) { box.innerHTML = `<h3>Updates</h3><p class="st-upd-state warn">${esc(e.message)}</p>`; return; }
+    try { u = u || await updateStatus(); } catch (e) { box.innerHTML = `<h3>${esc(tr('Updates'))}</h3><p class="st-upd-state warn">${esc(e.message)}</p>`; return; }
     this.upd = u;
     const when = t => { const d = new Date(t * 1000), now = new Date();
-      const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return d.toDateString() === now.toDateString() ? `today at ${hm}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} at ${hm}`; };
+      const hm = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+      return d.toDateString() === now.toDateString() ? tr('today at {time}', { time: hm }) : tr('{date} at {time}', { date: d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }), time: hm }); };
     let state, sub = '', btns = '', notes = '';
-    if (u.busy) { state = 'Updating MASS…'; sub = 'The display starts again by itself.'; }
+    if (u.busy) { state = tr('Updating MASS…'); sub = tr('The display starts again by itself.'); }
     else if (u.branch) {   // a test copy following dev: Update brings it up to date with that branch
       const p = u.pull || {}, b = esc(u.branch);
       if (p.behind) {
-        state = `${p.behind} new change${p.behind === 1 ? '' : 's'} on ${b}`;
+        state = tn(p.behind, '{n} new change on {branch}', '{n} new changes on {branch}', { branch: b });
         notes = p.changes && p.changes.length ? `<pre class="st-notes">${p.changes.map(c => '- ' + esc(c)).join('\n')}</pre>` : '';
-        if (p.dirty || p.ahead) sub = `This copy has changes of its own, so update it with git pull.`;
-        else { btns += `<button class="st-btn" data-up="pull">Update from ${b}</button>`; sub = 'A test copy: it tries the new code first, and you can go back.'; }
-      } else { state = `Following ${b}`; sub = u.checked ? `Up to date with ${b} (checked ${when(u.checked)}).` : 'A test copy, following the latest work, not the releases.'; }
-      if (!u.busy) btns += `<button class="st-btn quiet" data-up="follow" data-branch="main" data-confirm="Tap again to go back">Back to the releases</button>`;
+        if (p.dirty || p.ahead) sub = tr('This copy has changes of its own, so update it with git pull.');
+        else { btns += `<button class="st-btn" data-up="pull">${tr('Update from {branch}', { branch: b })}</button>`; sub = tr('A test copy: it tries the new code first, and you can go back.'); }
+      } else { state = tr('Following {branch}', { branch: b }); sub = u.checked ? tr('Up to date with {branch} (checked {when}).', { branch: b, when: when(u.checked) }) : tr('A test copy, following the latest work, not the releases.'); }
+      if (!u.busy) btns += `<button class="st-btn quiet" data-up="follow" data-branch="main" data-confirm="${esc(tr('Tap again to go back'))}">${esc(tr('Back to the releases'))}</button>`;
     }
     else if (u.available) {
       const L = u.latest;
-      state = `MASS ${esc(L.version)} is available`;
+      state = tr('MASS {version} is available', { version: esc(L.version) });
       notes = L.notes ? `<pre class="st-notes">${esc(L.notes)}</pre>` : '';
-      if (u.canUpdate) { btns += `<button class="st-btn" data-up="update">Update to ${esc(L.version)}</button>`;
-        sub = "It tries the new version first. If it doesn't work, MASS stays as it is or goes back by itself."; }
-      else sub = "This copy of MASS wasn't installed with git, so update it by hand (see the README).";
-    } else if (!u.check) { state = 'Checking is off'; sub = 'Turn on Check for updates in the phone setup, or check now.'; }
-    else if (u.error) state = "Couldn't check";
-    else if (u.checked) { state = 'Up to date'; sub = `Checked ${when(u.checked)}.`; }
-    else { state = 'Not checked yet'; }
-    if (!u.busy) btns += `<button class="st-btn quiet" data-up="check">Check now</button>`;
-    if (u.back && !u.busy) btns += `<button class="st-btn quiet" data-up="back">Go back ${u.back === 'before the update' ? '' : 'to '}${esc(u.back)}</button>`;
+      if (u.canUpdate) { btns += `<button class="st-btn" data-up="update">${tr('Update to {version}', { version: esc(L.version) })}</button>`;
+        sub = tr("It tries the new version first. If it doesn't work, MASS stays as it is or goes back by itself."); }
+      else sub = tr("This copy of MASS wasn't installed with git, so update it by hand (see the README).");
+    } else if (!u.check) { state = tr('Checking is off'); sub = tr('Turn on Check for updates in the phone setup, or check now.'); }
+    else if (u.error) state = tr("Couldn't check");
+    else if (u.checked) { state = tr('Up to date'); sub = tr('Checked {when}.', { when: when(u.checked) }); }
+    else { state = tr('Not checked yet'); }
+    if (!u.busy) btns += `<button class="st-btn quiet" data-up="check">${esc(tr('Check now'))}</button>`;
+    if (u.back && !u.busy) btns += `<button class="st-btn quiet" data-up="back">${u.back === 'before the update' ? E_('Go back') : tr('Go back to {version}', { version: esc(u.back) })}</button>`;
     let warn = '';
     if (u.last && u.last.reason && ['failed', 'rolled-back'].includes(u.last.status)) warn += `<p class="st-note warn">${esc(u.last.reason)}</p>`;
     if (u.error && !u.busy) warn += `<p class="st-note warn">${esc(u.error)}</p>`;
-    box.innerHTML = `<h3>Updates</h3><p class="st-upd-state">${state}</p>${sub ? `<p class="st-note">${sub}</p>` : ''}
+    box.innerHTML = `<h3>${esc(tr('Updates'))}</h3><p class="st-upd-state">${state}</p>${sub ? `<p class="st-note">${sub}</p>` : ''}
       ${notes}${btns ? `<div class="st-upd-btns">${btns}</div>` : ''}${warn}${this.systemPart(u.system, u.auto || {})}`;
     clearTimeout(this.sysTimer);
     if (u.system && u.system.running) this.sysTimer = setTimeout(() => { if (this.root.querySelector('.st-upd')) this.loadUpdate(); }, 4000);
@@ -135,28 +138,27 @@ export class SettingsPanel {
   // Raspberry Pi OS and the music player (pi/mass-system, started by MASS's server): a line each, and a restart if needed
   systemPart(sy, auto) {
     if (!sy || !sy.installed) return '';
-    const run = sy.running, os = sy.os || {}, sp = sy.sendspin, DEV = esc(sy.device || 'Pi');
+    const run = sy.running, os = sy.os || {}, sp = sy.sendspin, DEV = esc(tr(sy.device || 'Pi'));
     const line = (name, text, btn = '') => `<div class="st-sys"><b>${name}</b><span>${text}</span>${btn}</div>`;
     let osText, osBtn = '';
-    if (run === 'reboot') return `<div class="st-syss">${line(`Restarting the ${DEV}…`, 'MASS is back in about a minute')}</div>`;
-    if (run === 'upgrade') osText = `<em class="warn">Installing updates… don't switch the ${DEV} off</em>`;
-    else if (run === 'check') osText = 'Looking for updates…';
-    else if (os.error) osText = '<em class="warn">Couldn\'t look for updates</em>';
-    else if (os.count) { osText = `${os.count} update${os.count === 1 ? '' : 's'} available`; osBtn = '<button class="st-btn quiet" data-up="os-upgrade" data-confirm="Tap again to install">Install</button>'; }
-    else osText = sy.checked ? 'Up to date' : 'Not checked yet';
-    let h = line(esc(sy.osName || 'Raspberry Pi OS'), osText + (auto.os ? ' · automatic' : ''), osBtn);
+    if (run === 'reboot') return `<div class="st-syss">${line(tr('Restarting the {device}…', { device: DEV }), tr('MASS is back in about a minute'))}</div>`;
+    if (run === 'upgrade') osText = `<em class="warn">${tr("Installing updates… don't switch the {device} off", { device: DEV })}</em>`;
+    else if (run === 'check') osText = tr('Looking for updates…');
+    else if (os.error) osText = `<em class="warn">${esc(tr("Couldn't look for updates"))}</em>`;
+    else if (os.count) { osText = tn(os.count, '{n} update available', '{n} updates available'); osBtn = `<button class="st-btn quiet" data-up="os-upgrade" data-confirm="${E_('Tap again to install')}">${esc(tr('Install'))}</button>`; }
+    else osText = sy.checked ? tr('Up to date') : tr('Not checked yet');
+    let h = line(esc(sy.osName || 'Raspberry Pi OS'), osText + (auto.os ? ' · ' + tr('automatic') : ''), osBtn);
     if (sp) {
       const newer = sp.latest && sp.installed && sp.latest !== sp.installed;
-      const spText = run === 'sendspin' ? 'Updating…' : newer ? `Sendspin ${esc(sp.latest)} available` : `Sendspin ${esc(sp.installed || '?')}${sp.latest ? ', up to date' : ''}`;
-      h += line('Music player', spText + (auto.sendspin ? ' · automatic' : ''), newer && !run ? '<button class="st-btn quiet" data-up="player-update">Update</button>' : '');
+      const spText = run === 'sendspin' ? tr('Updating…') : newer ? tr('Sendspin {version} available', { version: esc(sp.latest) }) : sp.latest ? tr('Sendspin {version}, up to date', { version: esc(sp.installed || '?') }) : 'Sendspin ' + esc(sp.installed || '?');
+      h += line(esc(tr('Music player')), spText + (auto.sendspin ? ' · ' + tr('automatic') : ''), newer && !run ? `<button class="st-btn quiet" data-up="player-update">${esc(tr('Update'))}</button>` : '');
     }
-    if (sy.reboot && !run) h += line('Restart needed', 'for some updates to take effect', `<button class="st-btn" data-up="reboot" data-confirm="Tap again to restart">Restart the ${DEV}</button>`);
+    if (sy.reboot && !run) h += line(esc(tr('Restart needed')), esc(tr('for some updates to take effect')), `<button class="st-btn" data-up="reboot" data-confirm="${esc(tr('Tap again to restart'))}">${tr('Restart the {device}', { device: DEV })}</button>`);
     else if (sy.last && sy.last.message && !sy.last.ok && !run) h += `<p class="st-note warn">${esc(sy.last.message)}</p>`;
     return `<div class="st-syss">${h}</div>`;
   }
   needsServer() {
-    return `<p class="st-note big">These settings are kept by MASS's server on the Pi. Start MASS with <code>python3 serve.py</code>
-      (instead of <code>python3 -m http.server</code>) to change them here and from a phone.</p>`;
+    return `<p class="st-note big">${tr("These settings are kept by MASS's server. Start MASS with {command} (instead of {other}) to change them here and from a phone.", { command: '<code>python3 serve.py</code>', other: '<code>python3 -m http.server</code>' })}</p>`;
   }
 
   tab_player() {
@@ -164,11 +166,11 @@ export class SettingsPanel {
     const cards = list.map(p => {
       const cur = p.id === b.queueId, me = config.settings && config.settings.players && config.settings.players.thisDevice === p.id;
       return `<button class="st-pl${cur ? ' on' : ''}${p.available ? '' : ' off'}" data-player="${esc(p.id)}">
-        <b>${esc(b.nameOf(p))}</b><span>${me ? esc(p.name) + ' · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · offline'}</span>${cur ? '<em>In use</em>' : ''}</button>`;
+        <b>${esc(b.nameOf(p))}</b><span>${me ? esc(p.name) + ' · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · ' + esc(tr('offline'))}</span>${cur ? `<em>${esc(tr('In use'))}</em>` : ''}</button>`;
     }).join('');
-    return `<h3>Which player this display controls</h3>
-      <div class="st-grid">${cards || '<p class="st-note">No players to choose from.</p>'}</div>
-      <p class="st-note">${config.hasServer ? 'Which players appear here is set in the phone setup.' : ''} Playing music carries on on the old player; this display then shows and controls the new one.</p>`;
+    return `<h3>${esc(tr('Which player this display controls'))}</h3>
+      <div class="st-grid">${cards || `<p class="st-note">${esc(tr('No players to choose from.'))}</p>`}</div>
+      <p class="st-note">${esc((config.hasServer ? tr('Which players appear here is set in the phone setup.') + ' ' : '') + tr('Playing music carries on on the old player; this display then shows and controls the new one.'))}</p>`;
   }
 
   tab_sections() {
@@ -176,34 +178,34 @@ export class SettingsPanel {
     const on = id => !(config.settings.sections && config.settings.sections[id] === false);
     const rows = SECTIONS.map(s => {
       const v = this.app.views.get(s.id), n = v ? v.count : 0;
-      return `<button class="st-row" data-section="${s.id}"><span><b>${s.label}</b><small>${n} ${s.noun}${n ? '' : ' · hidden while empty'}</small></span><i class="st-sw${on(s.id) ? ' on' : ''}"></i></button>`;
+      return `<button class="st-row" data-section="${s.id}"><span><b>${esc(tr(s.label))}</b><small>${esc(tr('{n} {items}', { n, items: tr(s.noun) }) + (n ? '' : ' · ' + tr('hidden while empty')))}</small></span><i class="st-sw${on(s.id) ? ' on' : ''}"></i></button>`;
     }).join('');
     const b = config.settings.browseSeconds || 30;
-    return `<div class="st-cols"><div><h3>Sections in the bottom strip</h3>${rows}</div>
-      <div><h3>A browsed item goes back after</h3><div class="st-chips">${[15, 30, 60, 120, 300].map(x => `<button data-browse="${x}" class="${x === b ? 'on' : ''}">${x < 60 ? x + ' s' : x / 60 + ' min'}</button>`).join('')}</div>
-      <p class="st-note">How long something you opened but didn't play stays out before the display goes back to what is playing.</p>
-      <h3 style="margin-top:34px">Your library</h3><button class="st-btn" data-scan="1">Scan for new items</button>
-      <p class="st-note">MASS looks for new albums, playlists, shows, books and stations by itself whenever Music Assistant finishes a sync, and every hour.${this.app.lastScan ? ' Last looked at ' + new Date(this.app.lastScan).toTimeString().slice(0, 5) + '.' : ''}</p></div></div>`;
+    return `<div class="st-cols"><div><h3>${esc(tr('Sections in the bottom strip'))}</h3>${rows}</div>
+      <div><h3>${esc(tr('A browsed item goes back after'))}</h3><div class="st-chips">${[15, 30, 60, 120, 300].map(x => `<button data-browse="${x}" class="${x === b ? 'on' : ''}">${esc(x < 60 ? tr('{n} s', { n: x }) : tr('{n} min', { n: x / 60 }))}</button>`).join('')}</div>
+      <p class="st-note">${esc(tr('How long something you opened but didn\'t play stays out before the display goes back to what is playing.'))}</p>
+      <h3 style="margin-top:34px">${esc(tr('Your library'))}</h3><button class="st-btn" data-scan="1">${esc(tr('Scan for new items'))}</button>
+      <p class="st-note">${esc(tr('MASS looks for new albums, playlists, shows, books and stations by itself whenever Music Assistant finishes a sync, and every hour.') + (this.app.lastScan ? ' ' + tr('Last looked at {time}.', { time: new Date(this.app.lastScan).toTimeString().slice(0, 5) }) : ''))}</p></div></div>`;
   }
 
   tab_radio() {
     const v = this.app.views.get('radio');
-    if (!v || !v.slots) return '<p class="st-note">No radio stations.</p>';
+    if (!v || !v.slots) return `<p class="st-note">${esc(tr('No radio stations.'))}</p>`;
     const rows = v.slots.map((sl, n) => {
       const i = v.slotIdx(n), name = i >= 0 ? v.items[i].title : '';
-      return `<div class="st-row"><span><b>Key ${n + 1}</b><small>${name ? esc(name) : 'Empty'}</small></span>${name ? `<button class="st-btn" data-clear="${n}">Clear</button>` : ''}</div>`;
+      return `<div class="st-row"><span><b>${esc(tr('Key {n}', { n: n + 1 }))}</b><small>${esc(name || tr('Empty'))}</small></span>${name ? `<button class="st-btn" data-clear="${n}">${esc(tr('Clear'))}</button>` : ''}</div>`;
     }).join('');
-    return `<div class="st-cols"><div><h3>Radio preset keys</h3>${rows}</div>
-      <div><h3>Saving a station</h3><p class="st-note">Tune to a station on the radio, then hold a key down for a moment.</p>
-      <button class="st-btn" data-clear="all">Clear all keys</button></div></div>`;
+    return `<div class="st-cols"><div><h3>${esc(tr('Radio preset keys'))}</h3>${rows}</div>
+      <div><h3>${esc(tr('Saving a station'))}</h3><p class="st-note">${esc(tr('Tune to a station on the radio, then hold a key down for a moment.'))}</p>
+      <button class="st-btn" data-clear="all">${esc(tr('Clear all keys'))}</button></div></div>`;
   }
 
   tab_phone() {
     if (!config.hasServer) return this.needsServer();
-    return `<div class="st-phone"><div class="st-qr"></div><div><h3>Set up on your phone</h3>
-      <ol><li>Join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
-      <li>Paste your Music Assistant address and token, choose the players this display may use, and set a PIN if you like.</li></ol>
-      <p class="st-url"></p><p class="st-note">The code works for 30 minutes, and only from your network.</p></div></div>`;
+    return `<div class="st-phone"><div class="st-qr"></div><div><h3>${esc(tr('Set up on your phone'))}</h3>
+      <ol><li>${esc(tr('Join the same Wi-Fi as this display.'))}</li><li>${esc(tr('Scan the code with the camera.'))}</li>
+      <li>${esc(tr('Paste your Music Assistant address and token, choose the players this display may use, and set a PIN if you like.'))}</li></ol>
+      <p class="st-url"></p><p class="st-note">${esc(tr('The code works for 30 minutes, and only from your network.'))}</p></div></div>`;
   }
   async loadCode() {
     clearTimeout(this.codeT);
@@ -213,21 +215,21 @@ export class SettingsPanel {
       box.innerHTML = qrSVG(c.url, 380);
       this.root.querySelector('.st-url').textContent = c.url;
       this.codeT = setTimeout(() => { if (this.openNow && this.tab === 'phone') this.loadCode(); }, 25 * 60000);
-    } catch (e) { const box = this.root.querySelector('.st-qr'); if (box) box.textContent = 'Could not make a code: ' + e.message; }
+    } catch (e) { const box = this.root.querySelector('.st-qr'); if (box) box.textContent = tr('Could not make a code: {why}', { why: e.message }); }
   }
 
   tab_about() {
     const b = this.app.backend, s = config.settings;
     const rows = [
       ['MASS', VERSION],
-      ['Music Assistant', config.demo ? 'Demo library' : config.server || 'Not set'],
-      ['Player', (b.playerName || '—') + (player.online ? '' : ' (offline)')],
-      ['Settings kept', config.hasServer ? `On this ${esc((config.settings && config.settings.device) || 'Pi')} (settings.json)` : 'In config.js (start MASS with serve.py to change them here)'],
-      ['PIN', config.hasServer ? (s && s.pinSet ? 'On (change it in the phone setup)' : 'Off (set one in the phone setup)') : '—'],
+      ['Music Assistant', config.demo ? tr('Demo library') : config.server || tr('Not set')],
+      [tr('Player'), (b.playerName || '—') + (player.online ? '' : ' (' + tr('offline') + ')')],
+      [tr('Settings kept'), config.hasServer ? tr('On this {device} (settings.json)', { device: tr((config.settings && config.settings.device) || 'Pi') }) : tr('In config.js (start MASS with serve.py to change them here)')],
+      [tr('PIN'), config.hasServer ? (s && s.pinSet ? tr('On (change it in the phone setup)') : tr('Off (set one in the phone setup)')) : '—'],
     ];
     return `<div class="st-aboutbox"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
-      <div class="st-aboutcols"><div><h3>About this display</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <p class="st-note">MASS is digital produce from Beyond the Veg.<br>Free software under the GNU AGPL 3.0: the source is at github.com/MrEcosse/MASS.</p></div><div class="st-upd"></div></div></div>`;
+      <div class="st-aboutcols"><div><h3>${esc(tr('About this display'))}</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <p class="st-note">${esc(tr('MASS is digital produce from Beyond the Veg.'))}<br>${esc(tr('Free software under the GNU AGPL 3.0: the source is at {url}.', { url: 'github.com/MrEcosse/MASS' }))}</p></div><div class="st-upd"></div></div></div>`;
   }
 
   /* ---------- touches ---------- */
@@ -237,19 +239,17 @@ export class SettingsPanel {
     const now = Date.now(), NEED = 7;
     this.devTaps = now - (this.devAt || 0) < 1500 ? (this.devTaps || 0) + 1 : 1; this.devAt = now;
     const u = this.upd || {}, left = NEED - this.devTaps;
-    if (left > 0) { if (this.devTaps >= 3) this.app.toast(`${left} more tap${left === 1 ? '' : 's'} for the developer option`); return; }
+    if (left > 0) { if (this.devTaps >= 3) this.app.toast(tn(left, '{n} more tap for the developer option', '{n} more taps for the developer option')); return; }
     this.devTaps = 0;
-    if (u.branch) return this.app.toast(`This display already follows ${u.branch}`);
-    if (u.busy) return this.app.toast('MASS is updating');
-    if (!u.canUpdate) return this.app.toast("This copy of MASS wasn't installed with git, so it can't follow dev");
+    if (u.branch) return this.app.toast(tr('This display already follows {branch}', { branch: u.branch }));
+    if (u.busy) return this.app.toast(tr('MASS is updating'));
+    if (!u.canUpdate) return this.app.toast(tr("This copy of MASS wasn't installed with git, so it can't follow dev"));
     const box = this.root.querySelector('.st-upd'); if (!box) return;
-    box.innerHTML = `<h3>Follow the dev branch?</h3>
-      <p class="st-note warn"><b>Experimental.</b> dev is where new work is tried out before it is released. Things may break or
-        not work, and it can change several times a day.</p>
-      <p class="st-note">This display then follows dev instead of the releases, and doesn't update overnight: you update it here, with
-        Update from dev. MASS tries it first, and goes back by itself if it doesn't start. Come back with Back to the releases, here, at any time.</p>
-      <div class="st-upd-btns"><button class="st-btn" data-up="follow" data-branch="dev" data-confirm="Tap again to follow dev">Follow dev</button>
-        <button class="st-btn quiet" data-up="cancel">Cancel</button></div>`;
+    box.innerHTML = `<h3>${E_('Follow the dev branch?')}</h3>
+      <p class="st-note warn"><b>${E_('Experimental.')}</b> ${E_('dev is where new work is tried out before it is released. Things may break or not work, and it can change several times a day.')}</p>
+      <p class="st-note">${E_("This display then follows dev instead of the releases, and doesn't update overnight: you update it here, with Update from dev. MASS tries it first, and goes back by itself if it doesn't start. Come back with Back to the releases, here, at any time.")}</p>
+      <div class="st-upd-btns"><button class="st-btn" data-up="follow" data-branch="dev" data-confirm="${E_('Tap again to follow dev')}">${E_('Follow dev')}</button>
+        <button class="st-btn quiet" data-up="cancel">${E_('Cancel')}</button></div>`;
   }
 
   async click(e) {
@@ -273,7 +273,7 @@ export class SettingsPanel {
       }
       const box = this.root.querySelector('.st-upd');
       if (t.dataset.up === 'cancel') return this.loadUpdate(this.upd);
-      if (box && ['update', 'back', 'pull', 'follow'].includes(t.dataset.up)) box.innerHTML = '<p class="st-note big">Updating MASS… the display starts again by itself.</p>';
+      if (box && ['update', 'back', 'pull', 'follow'].includes(t.dataset.up)) box.innerHTML = `<p class="st-note big">${E_('Updating MASS… the display starts again by itself.')}</p>`;
       let u; try { u = await updateAct(t.dataset.up, t.dataset.branch ? { branch: t.dataset.branch } : undefined); } catch (err) { app.toast(err.message); return this.loadUpdate(); }
       if (u.error) app.toast(u.error);
       return this.loadUpdate(u);
@@ -290,7 +290,7 @@ export class SettingsPanel {
     if (t.dataset.section) {
       const id = t.dataset.section, cur = Object.assign({}, config.settings.sections);
       cur[id] = cur[id] === false;
-      if (SECTIONS.every(s => cur[s.id] === false)) { app.toast('At least one section stays on'); return; }
+      if (SECTIONS.every(s => cur[s.id] === false)) { app.toast(tr('At least one section stays on')); return; }
       await app.act(() => saveSettings({ sections: cur }));
       app.applySettings(); return this.render();
     }
@@ -299,10 +299,10 @@ export class SettingsPanel {
       app.applySettings(); return this.render();
     }
     if (t.dataset.scan) {
-      t.disabled = true; t.textContent = 'Scanning…';
+      t.disabled = true; t.textContent = tr('Scanning…');
       const r = await app.rescan(true).catch(e => { app.toast(String(e.message || e)); return null; });
-      if (r) app.toast(r.added.length ? 'New: ' + r.added.map(([s, n]) => n + ' ' + (n === 1 ? s.noun.replace(/s$/, '') : s.noun)).join(', ')
-        : r.waiting ? 'Found changes: they appear when you finish browsing' : r.removed ? 'Some items were removed' : r.failed ? "Couldn't read the whole library: try again" : 'Nothing new');
+      if (r) app.toast(r.added.length ? tr('New: {list}', { list: r.added.map(([s, n]) => tr('{n} {items}', { n, items: tr(s.noun) })).join(', ') })
+        : r.waiting ? tr('Found changes: they appear when you finish browsing') : r.removed ? tr('Some items were removed') : r.failed ? tr("Couldn't read the whole library: try again") : tr('Nothing new'));
       return this.render();
     }
     if (t.dataset.clear) {
@@ -322,14 +322,14 @@ export async function showFirstRun(stage) {
   const el = document.createElement('div');
   el.className = 'st on first';
   el.innerHTML = `<div class="st-phone"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector"><div class="st-qr"></div><div>
-    <h1>Set up MASS</h1>
-    <ol><li>On your phone, join the same Wi-Fi as this display.</li><li>Scan the code with the camera.</li>
-    <li>Paste your Music Assistant address and token. This display carries on by itself when it's done.</li></ol>
-    <p class="st-url"></p><p class="st-note">The code works for 30 minutes and is replaced before then. Only devices on your network can use it.</p></div></div>`;
+    <h1>${E_('Set up MASS')}</h1>
+    <ol><li>${E_('On your phone, join the same Wi-Fi as this display.')}</li><li>${E_('Scan the code with the camera.')}</li>
+    <li>${E_("Paste your Music Assistant address and token. This display carries on by itself when it's done.")}</li></ol>
+    <p class="st-url"></p><p class="st-note">${E_('The code works for 30 minutes and is replaced before then. Only devices on your network can use it.')}</p></div></div>`;
   stage.appendChild(el);
   const code = async () => {
     try { const c = await newSetupCode(); el.querySelector('.st-qr').innerHTML = qrSVG(c.url, 440); el.querySelector('.st-url').textContent = c.url; }
-    catch (e) { el.querySelector('.st-url').textContent = 'Could not make a setup code: ' + e.message; }
+    catch (e) { el.querySelector('.st-url').textContent = tr('Could not make a setup code: {why}', { why: e.message }); }
   };
   await code();
   setInterval(code, 25 * 60000);

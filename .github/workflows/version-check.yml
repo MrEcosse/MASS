@@ -23,3 +23,5 @@ jobs:
         run: python3 tools/check_version.py $TAG
       - name: MASS starts
         run: python3 serve.py --selftest
+      - name: The translations fit the code
+        run: python3 tools/lang.py check

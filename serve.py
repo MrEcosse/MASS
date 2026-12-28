@@ -38,6 +38,7 @@ DEFAULTS = {
     'player': None,                                      # the player this display controls
     'sections': {},                                      # section id -> False to hide it (missing = shown)
     'browseSeconds': 30,
+    'lang': 'en',                                        # the display's language: en, or a lang/<code>.json (docs/guide/translating.md)
     'radioPresets': None,                                # what the radio keys hold (set by the display)
     'pin': None,                                         # {'salt', 'hash'} when the settings are locked
     'ha': {'server': '', 'token': ''},                   # Home Assistant, only for amps controlled by infrared
@@ -122,6 +123,7 @@ class Store:
         d = self.for_display()
         d['ma'] = {'server': self.data['ma'].get('server', ''), 'tokenSet': bool(self.data['ma'].get('token'))}
         d['report'] = self.report
+        d['languages'] = languages()
         try: d['piPlayer'] = (ROOT / 'pi-player.txt').read_text().strip()[:100]   # pi/install.sh --player: this Pi's own player
         except OSError: d['piPlayer'] = ''
         return d
@@ -163,6 +165,10 @@ class Store:
             except (TypeError, ValueError): return 'Bad browse time'
             if not 5 <= b <= 600: return 'The browse time should be between 5 and 600 seconds'
             d['browseSeconds'] = b
+        if 'lang' in patch:
+            c = str(patch['lang'] or 'en')
+            if c != 'en' and c not in languages(): return 'MASS has no translation into that language'
+            d['lang'] = c
         if 'room' in patch:
             if not from_phone: return 'The Room page is set up on the phone'
             rm = patch['room']
@@ -641,6 +647,16 @@ def room_act(ha, room, data):
         if k == 'hvac_mode' and v not in ('off', 'heat', 'auto', 'heat_cool', 'cool', 'dry', 'fan_only'): raise HAError('Bad mode')
         body[k] = v
     ha_request(ha, 'POST', f'/api/services/{dom}/{service}', body)
+
+
+def languages():
+    """The translations there are: {code: its own name for itself}, from lang/*.json (English is built in)."""
+    out = {}
+    for p in sorted((ROOT / 'lang').glob('*.json')):
+        if p.stem == 'template' or not re.match(r'^[a-z]{2,3}(-[A-Za-z]{2,4})?$', p.stem): continue
+        try: out[p.stem] = str(json.loads(p.read_text(encoding='utf-8')).get('_language') or p.stem)[:40]
+        except (OSError, ValueError): pass
+    return out
 
 
 def wharp_ready(w):

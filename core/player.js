@@ -12,6 +12,7 @@
 //   'online'          the player went offline or came back: { online, name }
 
 import { bus } from './bus.js';
+import { t } from './i18n.js';
 
 export const player = {
   item: null,        // the media item loaded on the player (from any section), or null
@@ -79,7 +80,7 @@ export function chapterAt(children, sec) {
 /* ---------- actions ---------- */
 function changed(prev) { bus.emit('player-changed', { prev }); bus.emit('player'); }
 
-const offline = () => new Error((player.name || 'The player') + ' is offline');
+const offline = () => new Error(t('{name} is offline', { name: player.name || t('The player') }));
 
 // an item's list, without waiting long: a slow service's list arrives later and is filled in then.
 // wait: how long it is worth waiting (podcasts and audiobooks need theirs to play; albums and playlists don't)
