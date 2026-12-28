@@ -56,6 +56,14 @@ def main():
                 opts = {'executable_path': os.environ['MASS_CHROMIUM']} if os.environ.get('MASS_CHROMIUM') else {}
                 browser = pw.chromium.launch(**opts)
                 page = browser.new_page()
+                def setup_response(route):
+                    response = route.fetch()
+                    data = response.json()
+                    data['report'] = {'players': [{'id': 'p1', 'name': 'Living room',
+                                                   'available': True, 'provider': 'Music Assistant'}],
+                                      'status': {'connected': True}, 'at': time.time()}
+                    route.fulfill(response=response, json=data)
+                page.route('**/api/setup?k=*', setup_response)
                 page.add_init_script("Object.defineProperty(navigator, 'languages', {get: () => ['zz']})")
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
@@ -66,6 +74,7 @@ def main():
                 assert page.locator('[data-i18n-slot="command"]').inner_text() == 'python3 serve.py --reset-pin'
                 assert page.locator('[data-i18n-slot="command"]').evaluate('(el) => el.parentElement.textContent') == 'python3 serve.py --reset-pin — test command'
                 assert page.locator('[data-i18n-slot="guide"]').get_attribute('href').endswith('translating.md')
+                assert page.locator('#vol-list [data-mode]').get_attribute('aria-label') == 'Volume for Living room'
                 assert page.locator('#save-ma').inner_text() == 'Save and connect'
                 assert page.locator('#sections input').first.get_attribute('aria-label') == 'Test show Albums'
                 page.on('dialog', lambda dialog: dialog.accept())

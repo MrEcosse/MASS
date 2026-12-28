@@ -41,9 +41,9 @@ localizeDocument(document);
       h += `<p class="hint">${rich('This display follows the {branch} branch, for testing: it updates to the latest work there, not to the releases (and not overnight).', { branch: '<b>' + esc(u.branch) + '</b>' })}</p>`;
       if (p.behind) h += `<p><b>${esc(tn(p.behind, '{n} new change on {branch}.', '{n} new changes on {branch}.', { branch: u.branch }))}</b></p><pre class="notes">${esc((p.changes || []).map(c => '- ' + c).join('\n'))}</pre>`
         + (p.dirty || p.ahead ? `<p class="hint warn">${rich('This copy has changes of its own, so update it with {command} on the {device}.', { command: '<code>git pull</code>', device: esc(state.device || 'Pi') })}</p>` : '');
-      else if (u.checked && !u.error) h += `<p class="hint">Up to date with ${esc(u.branch)}.</p>`;
+      else if (u.checked && !u.error) h += `<p class="hint">${esc(tr('Up to date with {branch}.', { branch: u.branch }))}</p>`;
     }
-    else if (u.available) h += `<p><b>MASS ${esc(u.latest.version)} is available.</b>${u.latest.url ? ` <a href="${esc(u.latest.url)}" target="_blank" rel="noopener">${esc(tr("More about it"))}</a>` : ''}</p>
+    else if (u.available) h += `<p><b>${esc(tr('MASS {version} is available.', { version: u.latest.version }))}</b>${u.latest.url ? ` <a href="${esc(u.latest.url)}" target="_blank" rel="noopener">${esc(tr("More about it"))}</a>` : ''}</p>
       <pre class="notes">${esc(u.latest.notes || '')}</pre>` + (u.canUpdate ? '<p class="hint">Updating starts the new version once first; if it doesn\'t work, MASS stays as it is, and if the display doesn\'t come back on it, MASS goes back by itself. Your settings are kept.</p>'
         : ("<p class=\"hint\">" + esc(tr("This copy of MASS wasn't installed with git, so it can't update itself: update it by hand (see the README).")) + "</p>"));
     else if (u.checked && !u.error) h += ("<p class=\"hint\">" + esc(tr("Up to date.")) + "</p>");
@@ -75,7 +75,7 @@ localizeDocument(document);
     else if (run === 'check') h += ("<p class=\"hint\">" + esc(tr("Looking for updates…")) + "</p>");
     else if (os.error) h += `<p class="hint warn">${esc(os.error)}</p>`;
     else if (os.count) h += `<p><b>${esc(tn(os.count, '{n} update available', '{n} updates available'))}</b></p><p class="hint">${esc(os.packages.slice(0, 12).join(', '))}${os.count > 12 ? ', …' : ''}</p>`;
-    else if (sy.checked) h += `<p class="hint">Up to date (checked ${esc(when(sy.checked))}).</p>`;
+    else if (sy.checked) h += `<p class="hint">${esc(tr('Up to date (checked {time}).', { time: when(sy.checked) }))}</p>`;
     else h += ("<p class=\"hint\">" + esc(tr("Not checked yet: tap Check now above.")) + "</p>");
     if (!run && os.count) h += ("<div class=\"row\"><button data-sys=\"os-upgrade\">" + esc(tr("Install updates")) + "</button></div>");
     h += `<label class="chk"><input type="checkbox" data-auto="os"><span>${esc(tr("Install {system}'s updates by themselves, overnight", { system: sy.osName || 'Raspberry Pi OS' }))}</span></label>`;
@@ -83,14 +83,14 @@ localizeDocument(document);
       h += ("<h3>" + esc(tr("Music player (Sendspin)")) + "</h3>");
       const newer = sp.latest && sp.installed && sp.latest !== sp.installed;
       if (run === 'sendspin') h += ("<p class=\"hint\">" + esc(tr("Updating the player…")) + "</p>");
-      else if (newer) h += `<p><b>Sendspin ${esc(sp.latest)} is available</b> (this ${DEV} has ${esc(sp.installed)})</p><div class="row"><button data-sys="player-update">${esc(tr("Update the player"))}</button></div>`;
+      else if (newer) h += `<p><b>${esc(tr('Sendspin {version} is available', { version: sp.latest }))}</b> ${esc(tr('(this {device} has {version})', { device: sy.device || 'Pi', version: sp.installed }))}</p><div class="row"><button data-sys="player-update">${esc(tr("Update the player"))}</button></div>`;
       else h += `<p class="hint">Sendspin ${esc(sp.installed || '?')}${sp.latest ? ': up to date' : ''}.</p>`;
       if (sp.error) h += `<p class="hint warn">${esc(sp.error)}</p>`;
       h += ("<label class=\"chk\"><input type=\"checkbox\" data-auto=\"sendspin\"><span>" + esc(tr("Update the player by itself, overnight")) + "</span></label>");
     }
     if (sy.reboot && !run) h += `<h3>${esc(tr("Restart needed"))}</h3><p class="hint">${esc(tr("Some updates only take effect after a restart (a new kernel, usually). The display is back in about a minute."))}</p><div class="row"><button data-sys="reboot">${esc(tr('Restart the {device}', { device: sy.device || 'Pi' }))}</button></div>`;
     if (sy.last && sy.last.message && !run) h += `<p class="hint${sy.last.ok ? '' : ' warn'}">${esc(when(sy.last.at))}: ${esc(sy.last.message)}</p>`;
-    if (sy.outdated) h += `<p class="hint warn">${esc(tr("MASS has a newer version of its system helper: run"))} <code>~/mass/pi/install.sh</code> again on the ${DEV}.</p>`;
+    if (sy.outdated) h += `<p class="hint warn">${rich('MASS has a newer version of its system helper: run {command} again on the {device}.', { command: '<code>~/mass/pi/install.sh</code>', device: DEV })}</p>`;
     box.innerHTML = h;
     box.querySelectorAll('[data-auto]').forEach(c => { c.checked = !!auto[c.dataset.auto]; c.onchange = autoChange; });
     box.querySelectorAll('[data-sys]').forEach(b => b.onclick = () => {
@@ -248,10 +248,10 @@ localizeDocument(document);
       playersSig = sig;
       const allowed = state.players.allowed, me = state.players.thisDevice, mine = players.find(p => pi && p.name === pi);
       $('player-hint').innerHTML = mine && me !== mine.id
-        ? `This ${esc(state.device || 'Pi')} plays music itself, as <b>${esc(pi)}</b>: choose "This device" beside it, then Save players.` : '';
+        ? `${rich('This {device} plays music itself, as {player}: choose "This device" beside it, then Save players.', { device: esc(state.device || 'Pi'), player: '<b>' + esc(pi) + '</b>' })}` : '';
       $('player-list').innerHTML = players.length ? players.map(p => `<div class="pl">
-          <input type="checkbox" data-allow="${esc(p.id)}" ${!allowed || allowed.includes(p.id) ? 'checked' : ''} aria-label="Use ${esc(p.name)}">
-          <div>${esc(p.name)}<small>${p === mine ? 'this ' + esc(state.device || 'Pi') + ' · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · offline'}${state.player === p.id ? ' · in use' : ''}</small></div>
+          <input type="checkbox" data-allow="${esc(p.id)}" ${!allowed || allowed.includes(p.id) ? 'checked' : ''} aria-label="${esc(tr('Use {name}', { name: p.name }))}">
+          <div>${esc(p.name)}<small>${p === mine ? esc(tr('this {device}', { device: state.device || 'Pi' })) + ' · ' : ''}${esc(p.provider || '')}${p.available ? '' : ' · ' + esc(tr('offline'))}${state.player === p.id ? ' · ' + esc(tr('in use')) : ''}</small></div>
           <label class="me"><input type="radio" name="me" value="${esc(p.id)}" ${me === p.id ? 'checked' : ''}>${esc(tr("This device"))}</label></div>`).join('')
         + `<div class="pl"><span></span><div class="hint" style="margin:0">${esc(tr("No player is this display's own"))}</div><label class="me"><input type="radio" name="me" value="" ${me ? '' : 'checked'}>${esc(tr("None"))}</label></div>`
         : ("<p class=\"hint\">" + esc(tr("The players appear here once the display has connected to Music Assistant.")) + "</p>");
@@ -269,7 +269,7 @@ localizeDocument(document);
       $('vol-list').innerHTML = players.length ? players.map(p => {
         const a = (state.volume || {})[p.id] || {}, ir = a.mode === 'ir', wh = wharpReady();
         return `<div class="vp" data-player="${esc(p.id)}" data-name="${esc(p.name)}">
-          <div class="top"><span>${esc(p.name)}</span><select data-mode aria-label="Volume for ${esc(p.name)}">
+          <div class="top"><span>${esc(p.name)}</span><select data-mode aria-label="${esc(tr('Volume for {name}', { name: p.name }))}">
             <option value="ma">${esc(tr("Music Assistant"))}</option>${wh ? `<option value="wharp" ${a.mode === 'wharp' ? 'selected' : ''}>${esc(tr("WHARP remote"))}</option>` : ''}${!wh || ir ? `<option value="ir" ${ir ? 'selected' : ''}>${esc(tr("IR amp"))}</option>` : ''}</select></div>
           <div class="ir" ${ir ? '' : 'hidden'}>
             ${field('up', a, tr('Volume up'))}${field('down', a, tr('Volume down'))}${field('mute', a, tr('Mute toggle (optional)'))}
@@ -434,12 +434,12 @@ localizeDocument(document);
     $('wharp-acts').innerHTML = acts.map(o => {
       const a = wharpPick.acts[o], ex = a.extras || [], keys = ex.map(x => `<code>${esc(x.key)}</code>`);
       const ph = { tv: 'e.g. HDMI 2', box: 'e.g. Netflix' }[a.layout] || 'e.g. Radio';
-      return `<div class="wa" data-act="${esc(o)}"><div class="top"><b>${esc(o)}</b><select data-layout aria-label="Controls for ${esc(o)}">
+      return `<div class="wa" data-act="${esc(o)}"><div class="top"><b>${esc(o)}</b><select data-layout aria-label="${esc(tr('Controls for {name}', { name: o }))}">
           ${LAYOUTS.map(([v, l]) => `<option value="${v}" ${a.layout === v ? 'selected' : ''}>${esc(tr(l))}</option>`).join('')}</select></div>
         ${a.layout === 'music' ? ("<p class=\"hint\">" + esc(tr("Chooses the activity, then goes back to the shelves: the music is played from MASS.")) + "</p>") : `
         ${ex.length ? `<div class="chips">${ex.map((x, i) => `<span class="chip">${esc(x.label)} <code data-key="${i}" title="Change the key">${esc(x.key)}</code><button data-del="${i}" aria-label="Remove ${esc(x.label)}">✕</button></span>`).join('')}</div>` : ''}
-        ${ex.length < 8 ? `<div class="add"><input type="text" maxlength="24" placeholder="Add a button, ${ph}" data-addfor="${esc(o)}" autocomplete="off"><button class="plain" data-add>${esc(tr("Add"))}</button></div>` : ''}
-        ${ex.length ? `<p class="status">In the ${esc(o)} Device Mapper, map ${keys.length > 1 ? keys.slice(0, -1).join(', ') + ' and ' + keys[keys.length - 1] : keys[0]} to what each button should do.</p>` : ''}`}</div>`;
+        ${ex.length < 8 ? `<div class="add"><input type="text" maxlength="24" placeholder="${esc(tr('Add a button, {example}', { example: ph }))}" data-addfor="${esc(o)}" autocomplete="off"><button class="plain" data-add>${esc(tr("Add"))}</button></div>` : ''}
+        ${ex.length ? `<p class="status">${rich('In the {activity} Device Mapper, map {keys} to what each button should do.', { activity: esc(o), keys: new Intl.ListFormat(phoneLocale, { style: 'long', type: 'conjunction' }).format(keys.map((_, i) => String(i))).replace(/\d+/g, i => keys[Number(i)]) })}</p>` : ''}`}</div>`;
     }).join('');
     if (keep) { const i = document.querySelector(`[data-addfor="${CSS.escape(keep)}"]`); if (i) i.focus(); }
   }
@@ -508,14 +508,14 @@ localizeDocument(document);
     const short = n => title && n.toLowerCase().startsWith(title + ' ') ? n.slice(title.length + 1) : n;   // as the display shows it
     for (const part of PARTS) {
       const all = roomEnts[part] || [], picked = roomPick[part], by = Object.fromEntries(all.map(x => [x.id, x]));
-      const list = [...picked.map(id => by[id] || { id, name: id + ' (not found)' }), ...all.filter(x => !picked.includes(x.id))]
+      const list = [...picked.map(id => by[id] || { id, name: tr('{id} (not found)', { id }) }), ...all.filter(x => !picked.includes(x.id))]
         .filter(x => picked.includes(x.id) || ((!area || x.area === area) && (!find || (x.name + ' ' + x.id).toLowerCase().includes(find))));
       const kind = part === 'climate' ? 'radio' : 'checkbox';
       $('room-' + part).innerHTML = (part === 'climate' ? `<label class="sw"><span>${esc(tr("None"))}</span><input type="radio" name="rc" data-part="climate" value="" ${picked.length ? '' : 'checked'}></label>` : '')
         + (list.length ? list.map(x => {
           const full = LIMIT[part] && picked.length >= LIMIT[part] && !picked.includes(x.id);   // that part is full: untick one first
           const row = `<label class="sw"><span>${esc(x.name)}<small>${esc(x.id)}</small></span><input type="${kind}" ${kind === 'radio' ? 'name="rc"' : ''} data-part="${part}" value="${esc(x.id)}" ${picked.includes(x.id) ? 'checked' : ''} ${full ? 'disabled' : ''}></label>`;
-          return picked.includes(x.id) ? `<div class="rnw">${row}<input class="rn" type="text" maxlength="30" data-name="${esc(x.id)}" value="${esc(roomNames[x.id] || '')}" placeholder="Name on the display: ${esc(short(x.name))}" aria-label="Name on the display for ${esc(x.name)}" autocomplete="off">${part === 'covers'
+          return picked.includes(x.id) ? `<div class="rnw">${row}<input class="rn" type="text" maxlength="30" data-name="${esc(x.id)}" value="${esc(roomNames[x.id] || '')}" placeholder="${esc(tr('Name on the display: {name}', { name: short(x.name) }))}" aria-label="${esc(tr('Name on the display for {name}', { name: x.name }))}" autocomplete="off">${part === 'covers'
             ? `<label class="chk rv"><input type="checkbox" data-inv="${esc(x.id)}" ${roomInv.includes(x.id) ? 'checked' : ''}> ${esc(tr("Reversed: Home Assistant says open when it is closed"))}</label>` : ''}</div>` : row;
         }).join('')
         : `<p class="hint">${area || find ? tr('Nothing of this kind here.') : tr('Nothing of this kind in Home Assistant.')}</p>`);
