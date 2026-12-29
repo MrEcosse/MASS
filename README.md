@@ -215,6 +215,8 @@ stutter an ESP32 Sendspin player had on the same network.
 A PC display: an Intel NUC5i3 (5th-generation Core i3, 4 GB) with Debian 13, set up by `pi/install.sh`, plays music
 from its headphone socket and runs MASS more smoothly than the Pi, and the bar display's touch screen works straight away (Dec 2026).
 The installer's PC set-up is tested in a pretend PC too (`tests/test_install.py`).
+Reported working by people using MASS: the **Corsair Xeneon Edge**, another 14.5-inch 2560x720 touch screen (Dec 2026);
+see [the display we use](docs/guide/pi-setup.md#also-reported-working-the-corsair-xeneon-edge) for how it differs.
 Not yet tested: a Mac.
 
 ## Licence and contributing
