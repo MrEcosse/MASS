@@ -402,7 +402,9 @@ export class Sources {
 
 /* ---------- the fittings ---------- */
 // the brass clock (also the sleeping screen's MASS clock): its face, and its hands set to a time
-export const brassClock = title => dial(false, title);
+// (its gradients get names of their own: SVG finds a url(#id) by its first match in the page, and the Sources page's
+// own clock may be there, hidden, where its gradients draw nothing)
+export const brassClock = title => dial(false, title).replace(/\bsr(Brass|Face|Knurl)\b/g, 'sf$1');
 export function setBrassClock(D, d) {
   const h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
   $(D, '.sr-h').setAttribute('transform', `rotate(${((h % 12) + m / 60) * 30} 200 200)`);

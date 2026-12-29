@@ -13,9 +13,11 @@ body[data-av=on] #modes{visibility:hidden}
 .pg-dots[hidden]{display:none}
 .pg-dots i{width:12px;height:12px;border-radius:50%;background:rgba(243,220,156,.28);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4)}
 .pg-dots i.on{background:#e6c77c}
-.pg-in-r{animation:pgInR .32s cubic-bezier(.2,.8,.2,1)}.pg-in-l{animation:pgInL .32s cubic-bezier(.2,.8,.2,1)}
-@keyframes pgInR{from{transform:translateX(90px);opacity:.2}}@keyframes pgInL{from{transform:translateX(-90px);opacity:.2}}
-@media (prefers-reduced-motion:reduce){.pg-in-r,.pg-in-l{animation:none}}
+/* (the page's contents slide in over its wall, which stays put, so the shelves never show through) */
+.pg-in-r>:not(.rm-wall):not(.rm-skirt):not(.pg-dots){animation:pgInR .32s cubic-bezier(.2,.8,.2,1)}
+.pg-in-l>:not(.rm-wall):not(.rm-skirt):not(.pg-dots){animation:pgInL .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes pgInR{from{translate:90px 0;opacity:0}}@keyframes pgInL{from{translate:-90px 0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.pg-in-r>*,.pg-in-l>*{animation:none}}
 body[data-party=on] #room,body[data-party=on] #roomBtn,body[data-party=on] #sources,body[data-party=on] #sourcesBtn{display:none}
 /* the switch icon: a lozenge as big as the section tabs, and a little bigger again to the finger */
 #roomBtn,#sourcesBtn{position:relative;width:64px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink);

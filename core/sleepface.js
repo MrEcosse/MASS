@@ -49,7 +49,9 @@ function build() {
   el.classList.add('sf-' + o.clock);
   const face = o.clock === 'mass' ? brassClock(title) : o.clock === 'analog' ? analog()
     : '<div class="sf-time"></div><div class="sf-date"></div>';
-  el.innerHTML = `<div class="sf-box"><div class="sf-clock">${face}</div>${o.weather ? '<div class="sf-wx"></div>' : ''}</div>`;
+  // the MASS clock hangs on the Room page's green wall, over its skirting board; the plain ones are on black
+  const wall = o.clock === 'mass' ? '<div class="rm-wall"></div><div class="rm-skirt"></div>' : '';
+  el.innerHTML = `${wall}<div class="sf-box"><div class="sf-clock">${face}</div>${o.weather ? '<div class="sf-wx"></div>' : ''}</div>`;
   if (o.clock !== 'digital') el.querySelector('.sf-clock').insertAdjacentHTML('beforeend', '<div class="sf-date"></div>');
 }
 
