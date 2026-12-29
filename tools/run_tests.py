@@ -14,7 +14,7 @@ TESTS = ROOT / 'tests'
 # name, the mock's options (None: no mock), the test's own arguments after the port
 E2E = [
     ('e2e_albums', [], []),
-    ('e2e_avpages', [], []),
+    ('e2e_avpages', ['players'], []),
     ('e2e_drag', [], []),
     ('e2e_empty', ['audiobooks', 'podcasts'], []),
     ('e2e_lang', [], []),
@@ -30,6 +30,7 @@ E2E = [
     ('e2e_sections', [], []),
     ('e2e_settings', ['players'], []),
     ('e2e_sleep', [], []),
+    ('e2e_sleepface', [], []),
     ('e2e_sources', [], []),
     ('e2e_volume', [], []),
     ('e2e_warmup', [], []),

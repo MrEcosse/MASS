@@ -1,6 +1,8 @@
 """End-to-end tests of the Sources and Room pages together, with WHARP: one button for both, a swipe (or a dot) between
 them, and a source of its own (the TV) keeping the display on its controls, without the shelves' tabs, until Music is
-chosen, here or elsewhere. Start the mock first (python3 tests/mock_ma.py 8097), then: python3 tests/e2e_avpages.py 8097
+chosen, here or elsewhere. A Music activity linked to a player: choosing it goes to that player, and playing on that
+player starts the activity first (but never over the TV). Start the mock with more players first
+(python3 tests/mock_ma.py 8097 players), then: python3 tests/e2e_avpages.py 8097
 (it starts serve.py on port 9361 and tests/mock_ha.py on port 9362)"""
 import asyncio, json, pathlib, subprocess, sys, tempfile, time, urllib.request
 from playwright.async_api import async_playwright
@@ -15,9 +17,12 @@ time.sleep(1.5)
 def post(u,b): return json.load(urllib.request.urlopen(urllib.request.Request(u,data=json.dumps(b).encode(),headers={'Content-Type':'application/json'})))
 CODE=post(APP+'api/pair',{})['code']
 W={'selector':'input_select.wharp_activity','script':'script.wharp_send_key_lounge','left':'clock',
- 'acts':{'TV':{'layout':'tv'},'Fire TV':{'layout':'box'},'Play a CD':{'layout':'disc'},'Vinyl':{'layout':'volume'},'Music':{'layout':'music'}}}
+ 'acts':{'TV':{'layout':'tv'},'Fire TV':{'layout':'box'},'Play a CD':{'layout':'disc'},'Vinyl':{'layout':'volume'},'Music':{'layout':'music','player':'kitchen'}}}
 post(APP+f'api/setup?k={CODE}',{'wharp':W,'room':{'title':'Living Room','climate':['climate.living_room'],'switches':[],'covers':[],'scenes':['scene.evening','scene.movie_night']}})
 ok=True
+def calls(): return [(c['path'][len('/api/services/'):], c['data']) for c in json.load(urllib.request.urlopen(HA + '/_calls'))]
+def chose(o): return ('input_select/select_option', {'entity_id': 'input_select.wharp_activity', 'option': o}) in calls()
+OPEN = '.shelf.active .book.open '
 def check(l,c,x=''):
   global ok; ok&=bool(c); print(('PASS ' if c else 'FAIL ')+l,x)
 async def main():
@@ -51,6 +56,28 @@ async def main():
     check('Fire TV chosen elsewhere: its controls come up by themselves', await ds('sources')=='on' and await ds('av')=='on')
     post(HA+'/_set',{'entity_id':'input_select.wharp_activity','state':'Music'}); await pg.wait_for_timeout(5000)
     check('Music chosen elsewhere: back to the shelves', await ds('sources')=='' and await ds('av')=='')
+    q = lambda: pg.evaluate("window.MASS.backend.queueId")
+    check('...and Music, linked to the Kitchen, put the display on the Kitchen', await q() == 'kitchen', await q())
+    # everything off; playing on the Kitchen from the shelves starts Music first
+    post(HA+'/_set',{'entity_id':'input_select.wharp_activity','state':'Off'}); post(HA+'/_reset',{}); await pg.wait_for_timeout(1000)
+    await pg.wait_for_function("!document.body.dataset.sources && !document.body.dataset.room")
+    await pg.evaluate("window.__toasts=[]; new MutationObserver(()=>window.__toasts.push(document.getElementById('toast').textContent)).observe(document.getElementById('toast'),{childList:true,characterData:true,subtree:true})")
+    await pg.locator('.shelf.active .book').nth(3).click(); await pg.wait_for_timeout(1500)
+    await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(2500)
+    check('all off, play on the linked player: the Music activity starts', chose('Music'), calls())
+    await pg.locator(OPEN + '.b-play').click(); await pg.wait_for_timeout(1500)   # pause
+    # the TV on: playing doesn't switch it off, it says so
+    post(HA+'/_set',{'entity_id':'input_select.wharp_activity','state':'TV'}); post(HA+'/_reset',{})
+    await pg.evaluate("window.MASS.sources.got({ok:true, options: window.MASS.sources.st.options, off: window.MASS.sources.st.off, state:'TV'})")
+    await pg.evaluate("import('./core/player.js').then(m => m.toggle())"); await pg.wait_for_timeout(2500)
+    check('the TV on: playing on it doesn\'t switch the TV off', not chose('Music'), calls())
+    check('...and says so', any('TV is on' in x for x in await pg.evaluate("window.__toasts")), '')
+    # a player with no link: nothing to start
+    post(HA+'/_set',{'entity_id':'input_select.wharp_activity','state':'Off'}); post(HA+'/_reset',{})
+    await pg.evaluate("window.MASS.sources.got({ok:true, options: window.MASS.sources.st.options, off: window.MASS.sources.st.off, state:'Off'})")
+    await pg.evaluate("window.MASS.backend.setPlayer('player1')"); await pg.wait_for_timeout(1500)
+    await pg.evaluate("import('./core/player.js').then(m => m.toggle())"); await pg.wait_for_timeout(2500)
+    check('a player with no link (Living Room): no activity is started', not chose('Music'), calls())
     check('no page errors', not errs, errs)
     await b.close()
 try: asyncio.run(main())

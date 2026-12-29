@@ -16,6 +16,7 @@
 import { bus } from '../core/bus.js';
 import { config, wharpState, wharpKey, wharpSource, roomState, roomAct } from '../core/config.js';
 import { esc } from '../core/util.js';
+import { hooks as playHooks } from '../core/player.js';
 import { t as tr, mark, locale } from '../core/i18n.js';   // (tr: t is taken in dial())
 
 const POLL_MS = 2000;
@@ -50,6 +51,7 @@ export class Sources {
   // roomPage: the Room page. With both set up, one button in the strip opens them, and a swipe goes between them
   constructor(stage, strip, roomPage) {
     this.roomPage = roomPage;
+    playHooks.beforePlay = () => this.beforePlay();
     this.shown = false; this.st = null; this.held = null; this.scenes = {}; this.sig = ''; this.ang = 0;
     const el = this.el = document.createElement('div');
     el.id = 'sources'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tr('Sources'));
@@ -200,7 +202,10 @@ export class Sources {
       if (!first && was !== undefined && !this.held) {
         const R = this.roomPage;
         if (this.av && !this.shown && !(R && R.shown)) this.show();
-        else if (this.shown && !this.isOff(now) && this.act(now).layout === 'music') { clearTimeout(this.backT); this.backT = setTimeout(() => this.hide(), 2200); }
+        else if (!this.isOff(now) && this.act(now).layout === 'music') {
+          this.follow(now);
+          if (this.shown) { clearTimeout(this.backT); this.backT = setTimeout(() => this.hide(), 2200); }
+        }
       }
     }
     this.renderScenes();
@@ -210,7 +215,27 @@ export class Sources {
   isOff(o) { return !o || (this.st && o === this.st.off) || !(this.st && this.st.options.includes(o)); }
   // the activities, Off last
   list() { const o = (this.st && this.st.options) || [], off = this.st && this.st.off; return o.filter(x => x !== off).concat(off ? [off] : []); }
-  act(o) { const a = (this.w.acts || {})[o]; return { layout: a ? a.layout : guessLayout(o), extras: a ? a.extras || [] : [] }; }
+  act(o) { const a = (this.w.acts || {})[o]; return { layout: a ? a.layout : guessLayout(o), extras: a ? a.extras || [] : [], player: (a && a.player) || null }; }
+  // the Music activity a player is linked to (the first, if more than one)
+  musicFor(id) { return id ? this.list().find(o => !this.isOff(o) && this.act(o).layout === 'music' && this.act(o).player === id) : null; }
+  // a Music activity chosen (here or elsewhere): the display goes to its player
+  follow(o) { const id = this.act(o).player; if (id) bus.emit('usePlayer', id); }
+  // music is about to start on the display's player: if that player is linked to a Music activity that isn't on, start
+  // it (WHARP switches the amp on and to its input). Never over a source of its own, such as the TV: say so instead
+  async beforePlay() {
+    if (!this.usable) return;
+    const be = window.MASS && window.MASS.backend, o = this.musicFor(be && be.queueId);
+    if (!o) return;
+    const j = await wharpState(); if (!j.ok) return;
+    const now = j.state;   // what is on now (not what was last chosen here, which may still be on its way)
+    if (now !== (this.held && this.held.option)) this.held = null;
+    this.got(j);
+    if (now === o) return;
+    if (!this.isOff(now) && this.act(now).layout !== 'music') { bus.emit('toast', tr('{source} is on: choose {music} to hear it here', { source: now, music: o })); return; }
+    this.held = { option: o, until: Date.now() + 8000 };
+    this.shownAct = o; this.renderAct(); this.setAv();
+    try { await wharpSource(o); } catch (e) { this.held = null; bus.emit('toast', e.message); }
+  }
   name(id) { const own = (this.room.names || {})[id]; if (own) return own; const s = this.scenes[id]; return (s && s.attributes.friendly_name) || id.split('.')[1].replace(/_/g, ' '); }
 
   /* ---------- building the wall ---------- */
@@ -299,13 +324,7 @@ export class Sources {
   tick() {
     clearTimeout(this.tickT);
     const D = $(this.el, '.sr-clock');
-    if (D) {
-      const d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
-      $(D, '.sr-h').setAttribute('transform', `rotate(${((h % 12) + m / 60) * 30} 200 200)`);
-      $(D, '.sr-m').setAttribute('transform', `rotate(${(m + s / 60) * 6} 200 200)`);
-      $(D, '.sr-s').setAttribute('transform', `rotate(${s * 6} 200 200)`);
-      $(D, '.sr-date').textContent = d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '').toUpperCase();
-    }
+    if (D) setBrassClock(D, new Date());
     if (this.shown) this.tickT = setTimeout(() => this.tick(), 1000 - Date.now() % 1000 + 5);
   }
 
@@ -337,13 +356,16 @@ export class Sources {
 
   /* ---------- touch ---------- */
   async choose(o) {
-    if (o === this.current()) return;
+    if (o === this.current()) {   // Music again: back to the shelves, on its player
+      if (!this.isOff(o) && this.act(o).layout === 'music') { this.follow(o); this.hide(); }
+      return;
+    }
     this.held = { option: o, until: Date.now() + 8000 };
     this.shownAct = o; this.renderAct(); this.spin(); this.setAv();
     try { await wharpSource(o); }
     catch (e) { this.held = null; bus.emit('toast', e.message); this.poll(); return; }
     // Music: the shelves are where it's chosen, so go back to them once the drum has settled
-    if (!this.isOff(o) && this.act(o).layout === 'music') this.backT = setTimeout(() => this.hide(), 2200);
+    if (!this.isOff(o) && this.act(o).layout === 'music') { this.follow(o); this.backT = setTimeout(() => this.hide(), 2200); }
   }
   async press(k, el) {
     if (el) { el.classList.add('prs'); setTimeout(() => el.classList.remove('prs'), 180); }
@@ -379,6 +401,15 @@ export class Sources {
 }
 
 /* ---------- the fittings ---------- */
+// the brass clock (also the sleeping screen's MASS clock): its face, and its hands set to a time
+export const brassClock = title => dial(false, title);
+export function setBrassClock(D, d) {
+  const h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+  $(D, '.sr-h').setAttribute('transform', `rotate(${((h % 12) + m / 60) * 30} 200 200)`);
+  $(D, '.sr-m').setAttribute('transform', `rotate(${(m + s / 60) * 6} 200 200)`);
+  $(D, '.sr-s').setAttribute('transform', `rotate(${s * 6} 200 200)`);
+  $(D, '.sr-date').textContent = d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '').toUpperCase();
+}
 const screws = () => '<b class="sr-scr tl"></b><b class="sr-scr tr"></b><b class="sr-scr bl"></b><b class="sr-scr br"></b>';
 const LO = 10, HI = 30, statAng = t => 135 + (Math.max(LO, Math.min(HI, t)) - LO) / (HI - LO) * 270;
 // the clock, on the thermostat's brass bezel; or the thermostat itself, to read (it is set on the Room page)

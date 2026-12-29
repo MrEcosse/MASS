@@ -95,8 +95,14 @@ async function listSoon(item, wait = 2500) {
   return Promise.race([p.catch(() => []), new Promise(r => setTimeout(() => r(null), wait))]).then(v => v || []);
 }
 
+// before music starts on this display's player: the Sources page starts the room's Music activity, if that player is
+// linked to one (so WHARP switches the amp on and to its input). It doesn't hold the music up.
+export const hooks = { beforePlay: null };
+const starting = () => { try { const p = hooks.beforePlay && hooks.beforePlay(); if (p && p.catch) p.catch(() => {}); } catch { /* never in the way */ } };
+
 export async function play(item, k = null) {
   if (!player.online) throw offline();
+  starting();
   const children = await listSoon(item, item.kind === 'album' || item.kind === 'playlist' ? 0 : 2500);
   const prev = player.item;
   player.item = item; player.children = children; player.stream = null; player.starting = true; player.quality = null;
@@ -123,6 +129,7 @@ export async function jump(k) {
   const it = player.item; if (!it) return;
   const c = player.children[k]; if (!c) return;
   if (it.kind === 'podcast') return play(it, k);
+  starting();
   player.index = k; player.playing = true;
   if (it.kind === 'audiobook') { sync(c.start || 0); bus.emit('player'); return backend.seek(player.elapsed); }
   sync(0); bus.emit('player');
@@ -161,6 +168,7 @@ export async function toggle() {
   if (!player.item) return;
   player.playing = !player.playing; want = player.playing; wantUntil = Date.now() + 6000;
   if (!want) sync(player.elapsed);   // the time stops here
+  else starting();
   bus.emit('player');
   return backend.toggle().catch(e => { wantUntil = 0; throw e; });
 }
@@ -274,6 +282,7 @@ export function rowsFor(item, children) {
 export async function jumpQueue(q) {
   if (!player.item) return;
   if (player.queue) player.queue.index = q;
+  starting();
   player.playing = true; sync(0); bus.emit('player');
   return backend.playIndex(q);
 }

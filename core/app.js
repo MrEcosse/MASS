@@ -168,6 +168,13 @@ pick.addEventListener('click', e => {
   act(async () => { await backend.setPlayer(id); if (config.hasServer) await saveSettings({ player: id }); });
 });
 addEventListener('pointerdown', e => { if (pick.classList.contains('on') && !e.target.closest('#playerPick,#playerBtn')) pick.classList.remove('on'); }, true);
+// the Sources page chose a Music activity linked to a player: the display goes to that player (if it may use it)
+bus.on('usePlayer', id => {
+  if (!backend || id === backend.queueId || party.on) return;
+  const ok = backend.allowed ? backend.allowed() : [];
+  if (!ok.some(p => p.id === id)) return;
+  act(async () => { await backend.setPlayer(id); if (config.hasServer) await saveSettings({ player: id }); });
+});
 
 /* ---------- the now playing button ---------- */
 function updatePill() {

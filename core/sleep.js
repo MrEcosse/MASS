@@ -7,12 +7,14 @@
 // ?sleep=<seconds> overrides the time, for trying it out.
 // With the screen switched off the desktop gives a touch to no window, so this page can't hear it: serve.py listens
 // to the touch screen itself, switches the screen back on, and answers the page's GET api/screen/wait.
-// While asleep, music that starts (with awakePlaying) wakes it too, and a party never lets it sleep.
+// While asleep, music that starts (with awakePlaying) wakes it too, and a party never lets it sleep. On the black (or
+// dimmed) screen it can show the time and the weather: core/sleepface.js.
 
 import { bus } from './bus.js';
 import { config, QP, screenPower, screenWait, diag } from './config.js';
 import { player } from './player.js';
 import { party } from './party.js';
+import { sleepFace } from './sleepface.js';
 
 let lastTouch = Date.now(), asleep = false, el = null;
 
@@ -26,6 +28,7 @@ const opts = () => {
 function sleep() {
   if (asleep) return;
   asleep = true; document.body.dataset.asleep = 'on'; el.classList.add('on');
+  sleepFace(el, true);   // the clock (and weather), if the phone asks for them
   bus.emit('sleep', true);
   // switch it off once it has faded to black, then wait for serve.py to hear a touch
   const { mode } = opts();
@@ -47,6 +50,7 @@ export function wake(byServer = false) {
   lastTouch = Date.now();
   if (!asleep) return;
   asleep = false; delete document.body.dataset.asleep; el.classList.remove('on');
+  sleepFace(el, false);
   if (opts().server && !byServer) screenPower(true).catch(() => {});   // (serve.py has switched it on already when it heard the touch)
   bus.emit('sleep', false);
 }

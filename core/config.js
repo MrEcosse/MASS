@@ -85,6 +85,8 @@ export const roomState = () => call('room/state');
 export const roomAct = body => call('room/act', body);
 // the Sources page: a WHARP remote, through MASS's server (the room's Activity Selector, and keys through its Send Key script)
 export const wharpState = () => call('wharp/state');
+// the weather for the sleeping screen (the Home Assistant weather entity chosen on the phone)
+export const weatherNow = () => call('weather');
 export const wharpKey = key => call('wharp/key', { key });
 export const wharpSource = option => call('wharp/source', { option });
 // the screen's power, for sleep (serve.py switches it with wlopm where it can)
