@@ -45,7 +45,7 @@ setup page show them when it is available.
 **The sleeping screen** ([phone setup](docs/guide/phone-setup.md))
 - It can show the time, or the time and the weather, instead of black: a MASS (brass), analog or digital clock, and a
   Home Assistant weather entity's temperature, sky and today's high and low. Dim, and moved a little each minute.
-  The MASS clock hangs on the Room page's green wall, in its brass and type.
+  The MASS clock hangs on the Room page's green wall (without its skirting board), in its brass and type.
 
 **Updates from dev**
 - After **Update from dev** (or following dev), the display now reloads on the new code by itself. It used to reload
