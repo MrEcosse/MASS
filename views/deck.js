@@ -166,7 +166,7 @@ export class DeckView {
       <span class="dk-model">STEREO CASSETTE DECK · MS-2560</span>
       <div class="dk-led"><i></i><span class="dk-lbl">${esc(T('Play'))}</span></div>
       <div class="dk-col"><span class="dk-lbl">${esc(T('Eject'))}</span><button class="dk-eject" data-act="eject" aria-label="${esc(T('Eject'))}">⏏</button>
-        <span class="dk-lbl dk-one" style="margin-top:16px">Rec · Off · Play</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">Power</span><div class="dk-pw"></div></div>
+        <span class="dk-lbl dk-one" style="margin-top:16px">${esc(T('Rec · Off · Play'))}</span><div class="dk-sw"></div><span class="dk-lbl" style="margin-top:12px">${esc(T('Power'))}</span><div class="dk-pw"></div></div>
       <div class="dk-door"><div class="dk-window empty"><div class="dk-cass"></div><div class="dk-tint"></div></div><div class="dk-motto dk-lbl">Chromium Logic Control</div></div>
       <div class="dk-keys">
         <button data-act="pause" aria-label="${esc(T('Pause'))}"><b></b><span>${esc(T('PAUSE'))}</span></button>
@@ -177,14 +177,14 @@ export class DeckView {
         <button data-act="shuffle" class="dk-shuf" aria-label="${esc(T('Shuffle'))}" aria-pressed="false"><b><u></u></b><span>${esc(T('SHUFFLE'))}</span></button>
       </div>
       <div class="dk-right">
-        <div><div class="dk-lbl">Tape counter</div><div class="dk-cq"><div class="dk-counter" style="margin-top:6px"></div><div class="dk-q"></div></div></div>
-        <div><div class="dk-lbl">Tape</div><div class="dk-tapes" style="margin-top:6px"><span><u></u>NORMAL</span><span class="on"><u></u>CHROMIUM</span><span><u></u>METAL</span></div>
-          <div class="dk-fine" style="margin-top:6px">Optimised for Chromium.<br>Other browsers may hiss.</div></div>
+        <div><div class="dk-lbl">${esc(T('Tape counter'))}</div><div class="dk-cq"><div class="dk-counter" style="margin-top:6px"></div><div class="dk-q"></div></div></div>
+        <div><div class="dk-lbl">${esc(T('Tape'))}</div><div class="dk-tapes" style="margin-top:6px"><span><u></u>NORMAL</span><span class="on"><u></u>CHROMIUM</span><span><u></u>METAL</span></div>
+          <div class="dk-fine" style="margin-top:6px">${esc(T('Optimised for Chromium.'))}<br>${esc(T('Other browsers may hiss.'))}</div></div>
         <div class="dk-vu"><div>${VU_FACE}<i class="nl"></i><span>L</span></div><div>${VU_FACE}<i class="nr"></i><span>R</span></div></div>
         <div class="dk-vol"><button class="dk-lbl dk-mute" data-act="mute" aria-label="${esc(T('Mute'))}">${esc(T('Level'))}</button><input type="range" min="0" max="100" value="${player.volume}" aria-label="${esc(T('Volume'))}"></div>
       </div>
     </div>
-    <div class="dk-inlay blank"><div class="ih"><span class="spec"></span></div><i class="art"></i><span class="side">A</span><span class="shuf">shuffled!</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
+    <div class="dk-inlay blank"><div class="ih"><span class="spec"></span></div><i class="art"></i><span class="side">A</span><span class="shuf">${esc(T('shuffled!'))}</span><h1></h1><div class="who"></div><ol></ol><div class="hint"></div></div>
     <div class="dk-rack"></div>`;
     const q = s => this.root.querySelector(s);
     this.r = { volBox: q('.dk-vol'), mute: q('.dk-mute'), win: q('.dk-window'), cass: q('.dk-cass'), counter: q('.dk-counter'), nl: q('.nl'), nr: q('.nr'), vol: q('.dk-vol input'),
@@ -497,7 +497,7 @@ export class DeckView {
     if (!this.r) return;
     const ir = irMode(), box = this.r.volBox;
     box.classList.toggle('jog', ir); box.classList.toggle('muted', !ir && player.muted);
-    this.r.mute.textContent = ir ? (hasIrMute() ? 'Mute' : 'Level') : player.muted ? 'Muted' : 'Level';
+    this.r.mute.textContent = T(ir ? (hasIrMute() ? 'Mute' : 'Level') : player.muted ? 'Muted' : 'Level');
     this.r.mute.setAttribute('aria-label', ir ? T('Mute or unmute the amp') : player.muted ? T('Unmute') : T('Mute'));
     this.r.vol.setAttribute('aria-label', ir ? T('Volume: push left to turn down, right to turn up') : T('Volume'));
     if (!ir) this.r.vol.value = player.volume; else if (!this.jogT) this.r.vol.value = 50;

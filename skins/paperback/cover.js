@@ -1,5 +1,6 @@
 // Paperback skin (audiobooks): a framed portrait cover with author, title and an ornament.
 import { esc, svgURI, wrapWords } from '../../core/util.js';
+import { t as tr } from '../../core/i18n.js';
 
 export function cover(a) {
   const [bg, fg, ac] = a.pal, lines = wrapWords(a.title, 14).slice(0, 4), fs = lines.length > 3 ? 46 : lines.length > 2 ? 54 : 64;
@@ -11,7 +12,7 @@ export function cover(a) {
   <line x1="240" y1="122" x2="360" y2="122" stroke="${ac}" stroke-width="2"/>
   ${lines.map((l, i) => `<text x="300" y="${(300 - (lines.length - 1) * fs * .55 + i * fs * 1.1) | 0}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${fs}" fill="${fg}">${esc(l)}</text>`).join('')}
   <circle cx="300" cy="470" r="30" fill="none" stroke="${ac}" stroke-width="3"/><circle cx="300" cy="470" r="9" fill="${ac}"/>
-  <text x="300" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="15" letter-spacing="6" fill="${fg}" opacity=".8">UNABRIDGED</text></svg>`);
+  <text x="300" y="540" text-anchor="middle" font-family="Georgia,serif" font-size="15" letter-spacing="6" fill="${fg}" opacity=".8">${esc(tr('UNABRIDGED'))}</text></svg>`);
 }
 
 export function catalogue(a) {

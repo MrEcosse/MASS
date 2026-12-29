@@ -15,7 +15,7 @@
 
 import { bus } from '../core/bus.js';
 import { party, partyElapsed } from '../core/party.js';
-import { fmt, hash, lum, hexToRgb, toHex } from '../core/util.js';
+import { fmt, hash, lum, hexToRgb, toHex, esc } from '../core/util.js';
 import { t } from '../core/i18n.js';
 import { qrSVG } from './settings.js';
 import { loadPalette, cachedPalette, rememberPalette, palKey, PALS } from './look.js';
@@ -148,16 +148,16 @@ export class Jukebox {
   <div class="jb-cap" style="left:2370px;top:22px"><i></i></div><div class="jb-cap" style="left:2370px;top:598px"><i></i></div>
   <div class="jb-band" style="left:122px;width:48px"><b></b><b></b></div><div class="jb-band" style="left:624px;width:66px"><b></b><b></b></div>
   <div class="jb-band" style="left:1648px;width:56px"><b></b><b></b></div><div class="jb-band" style="left:2340px;width:54px"><b></b><b></b></div>
-  <div class="jb-panel jb-coin jb-chrome"><div class="in"><h3>Scan to pick a song</h3><div class="jb-slot"></div>
+  <div class="jb-panel jb-coin jb-chrome"><div class="in"><h3>${esc(t('Scan to pick a song'))}</h3><div class="jb-slot"></div>
    <div class="jb-qr"><div class="jb-code"></div><div class="jb-glint"></div></div><div class="jb-name"></div><div class="jb-note"></div></div></div>
   <div class="jb-mech">${mechanism()}</div>
   <div class="jb-prog">
-   <div class="jb-card"><div class="sw jb-nl"><small>Now playing</small><h1 class="jb-t"></h1><h2 class="jb-a"></h2></div></div>
+   <div class="jb-card"><div class="sw jb-nl"><small>${esc(t('Now playing'))}</small><h1 class="jb-t"></h1><h2 class="jb-a"></h2></div></div>
    <div class="jb-lamps"><i></i><i></i><i></i></div>
    <div class="jb-card r"><div class="sw jb-nr"><div class="jb-alb"></div><span class="jb-by none"></span></div>
     <div class="jb-bar"><i></i></div><div class="jb-times"><span class="jb-el">0:00</span><span class="jb-len"></span></div></div>
   </div>
-  <div class="jb-panel jb-sel jb-chrome"><div class="in"><h3>Coming up</h3><div class="jb-list"><p class="jb-empty" hidden>Nothing waiting yet.<br>Scan the code and pick the next song.</p></div></div></div>
+  <div class="jb-panel jb-sel jb-chrome"><div class="in"><h3>${esc(t('Coming up'))}</h3><div class="jb-list"><p class="jb-empty" hidden>${esc(t('Nothing waiting yet.'))}<br>${esc(t('Scan the code and pick the next song.'))}</p></div></div></div>
  </div>`;
     stage.appendChild(el);
     this.rec = $(el, '.jb-rec'); this.disc = $(el, '.jb-disc'); this.arm = $(el, '.jb-arm'); this.lift = $(el, '.jb-lift');

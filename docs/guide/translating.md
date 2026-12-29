@@ -89,9 +89,19 @@ you. Please say which language and region it's for, and whether it's complete.
 | Language | File | By |
 |---|---|---|
 | Svenska (Swedish) | `lang/sv.json` | Daniel Nylander ([yeager](https://github.com/yeager)); the phrases listed under `_review` still want a Swedish speaker's check |
+| Deutsch (German) | `lang/de.json` | **AI draft**: corrections welcome |
+| Español (Spanish) | `lang/es.json` | **AI draft**: corrections welcome |
+| Français (French) | `lang/fr.json` | **AI draft**: corrections welcome |
 
-A key that starts with `_` is a note, not a phrase: `_language` is the name shown on the phone, and others (such as
-`_credit` or `_review`) are kept as they are by `update`.
+**AI drafts.** German, Spanish and French are starting points written by an AI (Claude) from MASS's code, so each phrase
+was translated knowing what it does on the display. No one who speaks them has checked them yet, so some will read
+oddly or be wrong. The phone shows them as *Deutsch (draft)* and so on, and English is always there to go back to.
+To help, open the file, correct what you find (every phrase is listed under `_review`; take a phrase off the list once
+you've checked it), and send it in as below. Once someone who speaks the language has been through it, remove
+`"_draft": true` and put your name in `_credit`.
+
+A key that starts with `_` is a note, not a phrase: `_language` is the name shown on the phone (`_draft` adds
+"(draft)" after it), and others (such as `_credit` or `_review`) are kept as they are by `update`.
 
 What can be translated:
 
