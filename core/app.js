@@ -388,7 +388,7 @@ async function boot() {
   lastScan = Date.now();
   if (!panel) panel = new SettingsPanel(stage, $('strip'), app);
   if (!jukebox) { loadSkinCSS('jukebox'); jukebox = new Jukebox(stage, ctx); startParty(backend); }
-  if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); sources = new Sources(stage, $('strip')); }
+  if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); sources = new Sources(stage, $('strip'), room); }
   if (!sleeping) { sleeping = true; startSleep(stage); }
   report();
   if (config.hasServer && !followT) followT = setInterval(follow, 3000);

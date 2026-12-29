@@ -43,8 +43,13 @@ const LABEL = { previous: mark('prev'), rewind: mark('back'), play_pause: mark('
 const NAV = { menu: mark('menu'), home: mark('home'), back: mark('back'), guide: mark('guide') };
 const REPEAT = new Set(['volume_up', 'volume_down', 'up', 'down', 'left', 'right', 'channel_up', 'channel_down']);   // held: repeats
 
+const WATCH_MS = 15000;   // closed, it still asks now and then which activity is on, so a TV switched on elsewhere brings it up
+const SWIPE = 140;        // a sideways swipe this long (in stage pixels) goes between the Sources and Room pages
+
 export class Sources {
-  constructor(stage, strip) {
+  // roomPage: the Room page. With both set up, one button in the strip opens them, and a swipe goes between them
+  constructor(stage, strip, roomPage) {
+    this.roomPage = roomPage;
     this.shown = false; this.st = null; this.held = null; this.scenes = {}; this.sig = ''; this.ang = 0;
     const el = this.el = document.createElement('div');
     el.id = 'sources'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tr('Sources'));
@@ -52,40 +57,123 @@ export class Sources {
     const b = this.btn = document.createElement('button');
     b.id = 'sourcesBtn'; b.setAttribute('aria-label', tr('Sources: the TV and the rest of the AV system')); b.innerHTML = ICON; b.hidden = true;
     strip.querySelector('#status').prepend(b);
-    b.addEventListener('click', () => this.shown ? this.hide() : this.show());
+    b.addEventListener('click', () => this.button());
     el.addEventListener('pointerdown', e => { this.lastT = Date.now(); this.down(e); });
     el.addEventListener('click', e => this.click(e));
-    bus.on('room', on => { if (on) this.hide(); });
+    bus.on('room', on => {
+      if (on) this.hide(true);
+      else if (this.av && !this.shown) this.show();   // the Room page closed while the TV is on: back to its controls
+      this.dots();
+    });
+    for (const page of [el, roomPage && roomPage.el].filter(Boolean)) {
+      page.addEventListener('pointerdown', e => this.swipe(e, page), true);
+      page.addEventListener('click', e => {
+        if (Date.now() - (this.swiped || 0) < 400) { e.stopPropagation(); e.preventDefault(); return; }
+        const i = e.target.closest('.pg-dots [data-pg]'); if (i) { e.stopPropagation(); this.go(i.dataset.pg); }
+      }, true);
+    }
     this.update();
   }
 
   get w() { return (config.settings && config.settings.wharp) || {}; }
   get room() { return (config.settings && config.settings.room) || {}; }
   get usable() { const s = config.settings; return !!(config.hasServer && s && s.ha && s.ha.tokenSet && this.w.selector && this.w.script); }
+  // both pages set up: one button for the two
+  get both() { return !!(this.usable && this.roomPage && this.roomPage.usable); }
+  // a source of its own is on (not Off, not Music): the display stays on its controls, without the shelves' tabs
+  get av() { const o = this.current(); return !!(this.usable && this.st && !this.isOff(o) && this.act(o).layout !== 'music'); }
+  setAv() {
+    const on = this.av;
+    if (on === (document.body.dataset.av === 'on')) return;
+    if (on) document.body.dataset.av = 'on'; else delete document.body.dataset.av;
+    bus.emit('av', on);
+  }
   update() {
     this.btn.hidden = !this.usable;
+    if (this.roomPage) this.roomPage.btn.hidden = this.both || !this.roomPage.usable;
+    this.btn.setAttribute('aria-label', this.both ? tr('Sources and the room') : tr('Sources: the TV and the rest of the AV system'));
+    this.dots();
     if (!this.usable && this.shown) this.hide();
+    if (!this.usable) { this.st = null; this.setAv(); }
+    this.watch();
     const sig = JSON.stringify([this.w, this.room.title, this.room.scenes, this.room.climate, this.room.names]);
     if (sig !== this.sig) { this.sig = sig; this.opts = null; if (this.st) this.build(); }
   }
 
   show() {
     if (!this.usable || this.shown) return;
-    if (window.MASS && window.MASS.room) window.MASS.room.hide();
+    if (this.roomPage && this.roomPage.shown) this.roomPage.hide();
     this.shown = true; this.lastT = Date.now(); document.body.dataset.sources = 'on'; this.btn.classList.add('on');
-    this.tick(); this.poll();
+    clearTimeout(this.watchT);
+    this.tick(); this.poll(); this.dots();
     bus.emit('sources', true);
   }
-  hide() {
+  // toRoom: the Room page is opening in its place (with both set up, the button stays lit)
+  hide(toRoom = false) {
     if (!this.shown) return;
-    this.shown = false; delete document.body.dataset.sources; this.btn.classList.remove('on');
+    this.shown = false; delete document.body.dataset.sources;
+    this.btn.classList.toggle('on', toRoom && this.both);
     clearTimeout(this.pollT); clearTimeout(this.tickT); clearTimeout(this.backT); cancelAnimationFrame(this.raf);
     bus.emit('sources', false);
+    this.watch();
+  }
+  // the strip's button: opens Sources (from the Room page too, with both set up); pressed on Sources, back to the
+  // shelves, except while a source of its own is on, when there are no shelves to go back to
+  button() {
+    if (!this.shown) { this.show(); return; }
+    if (!this.av) this.hide();
+  }
+  // with both set up: Sources and Room side by side, a swipe (or a dot) goes from one to the other
+  go(page) {
+    if (!this.both) return;
+    const R = this.roomPage;
+    if (page === 'room' && !R.shown) { R.show(); this.slide(R.el, 1); }
+    else if (page === 'sources' && !this.shown) { this.show(); this.slide(this.el, -1); }
+  }
+  slide(el, dir) { el.classList.remove('pg-in-l', 'pg-in-r'); void el.offsetWidth; el.classList.add(dir > 0 ? 'pg-in-r' : 'pg-in-l'); }
+  dots() {
+    const on = this.both, R = this.roomPage;
+    // (each page rebuilds itself now and then, so the dots are put back when missing)
+    for (const page of [this.el, R && R.el].filter(Boolean)) if (!page.querySelector(':scope > .pg-dots')) {
+      const d = document.createElement('div'); d.className = 'pg-dots'; d.setAttribute('aria-hidden', 'true');
+      d.innerHTML = '<i data-pg="sources"></i><i data-pg="room"></i>'; page.appendChild(d);
+    }
+    for (const d of document.querySelectorAll('.pg-dots')) {
+      d.hidden = !on;
+      for (const i of d.children) i.classList.toggle('on', i.dataset.pg === 'room' ? !!(R && R.shown) : this.shown);
+    }
+    if (R) R.btn.classList.toggle('on', R.shown && !on);
+    if (on) this.btn.classList.toggle('on', this.shown || !!(R && R.shown));
+  }
+  // a sideways swipe across either page, starting anywhere but on something that drags itself
+  swipe(e, page) {
+    if (!this.both || e.target.closest('.rm-dial,.rm-dim,.rm-frame,input,[data-k]')) return;
+    const x0 = e.clientX, y0 = e.clientY, scale = page.getBoundingClientRect().width / page.offsetWidth || 1;
+    const up = ev => {
+      removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);
+      const dx = (ev.clientX - x0) / scale, dy = (ev.clientY - y0) / scale;
+      if (Math.abs(dx) < SWIPE || Math.abs(dy) > Math.abs(dx) * .6) return;
+      // swipe left: on to the Room page; swipe right: back to Sources
+      if (dx < 0 && page === this.el) this.go('room');
+      else if (dx > 0 && page !== this.el) this.go('sources');
+      else return;
+      this.swiped = Date.now();   // the click that ends the swipe presses nothing
+    };
+    addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  }
+  // closed: ask now and then which activity is on, so the display follows a source chosen elsewhere
+  watch() {
+    clearTimeout(this.watchT);
+    if (!this.usable || this.shown) return;
+    this.watchT = setTimeout(async () => {
+      try { const j = await wharpState(); if (j.ok) this.got(j); } catch { /* asked again next time */ }
+      this.watch();
+    }, this.st ? WATCH_MS : 1500);
   }
   async poll() {
     clearTimeout(this.pollT);
     if (!this.shown) return;
-    if (Date.now() - this.lastT > IDLE_CLOSE_MS) { this.hide(); return; }
+    if (Date.now() - this.lastT > IDLE_CLOSE_MS && !this.av) { this.hide(); return; }
     try {
       const want = (this.room.scenes || []).length || (this.w.left === 'stat' && (this.room.climate || []).length);
       const [j, r] = await Promise.all([wharpState(), want ? roomState().catch(() => null) : null]);
@@ -105,8 +193,18 @@ export class Sources {
     if (opts !== this.opts) { this.opts = opts; this.build(); }
     if (this.held && (Date.now() > this.held.until || j.state === this.held.option)) this.held = null;
     const now = this.current();
-    if (now !== this.shownAct) { const was = this.shownAct; this.shownAct = now; this.renderAct(); if (!first && was !== undefined) this.spin(); else this.setDrum(this.target()); }
+    if (now !== this.shownAct) {
+      const was = this.shownAct; this.shownAct = now; this.renderAct();
+      if (!first && was !== undefined) this.spin(); else this.setDrum(this.target());
+      // chosen elsewhere (a remote, Home Assistant): a source of its own brings its controls up; Music goes to the shelves
+      if (!first && was !== undefined && !this.held) {
+        const R = this.roomPage;
+        if (this.av && !this.shown && !(R && R.shown)) this.show();
+        else if (this.shown && !this.isOff(now) && this.act(now).layout === 'music') { clearTimeout(this.backT); this.backT = setTimeout(() => this.hide(), 2200); }
+      }
+    }
     this.renderScenes();
+    this.setAv();
   }
   current() { return this.held ? this.held.option : this.st && this.st.state; }
   isOff(o) { return !o || (this.st && o === this.st.off) || !(this.st && this.st.options.includes(o)); }
@@ -138,6 +236,7 @@ export class Sources {
       ${sc.length ? `<div class="sr-crease" style="left:2030px"></div>
       <div class="sr-sec sr-scenes"><div class="rm-cap">${esc(tr('Scenes & scripts'))}</div><div class="sr-scl">${sc.slice(0, 5).map(id => `<div class="rm-pb" data-id="${esc(id)}" role="button"><div class="rm-pbb"></div><div><b></b><small></small></div></div>`).join('')}</div></div>` : ''}`;
     this.el.classList.toggle('no-scenes', !sc.length);
+    this.dots();
     this.drum = $(this.el, '.sr-drum');
     this.shownAct = undefined;
     if (this.st) { this.shownAct = this.current(); this.renderAct(); this.setDrum(this.ang = this.target()); this.renderScenes(); }
@@ -170,12 +269,13 @@ export class Sources {
     else lower = placard(/vinyl|record|turntable/i.test(o) ? tr('On the turntable') : o, tr('Volume and mute are above'));
     const more = extras.length ? `<div class="sr-rule"></div><div class="sr-eng sr-mcap">${esc(layout === 'tv' ? tr('Inputs and apps on the TV') : layout === 'box' ? tr('Apps on {source}', { source: o }) : tr('More'))}</div>
       <div class="sr-apps">${extras.map(x => `<div class="sr-app" data-k="${esc(x.key)}" role="button">${esc(x.label)}</div>`).join('')}</div>` : '';
-    C.innerHTML = `<div class="rm-cap">${esc(tr('Controls · {source}', { source: o }))}</div><div class="sr-plate">${screws()}<div class="sr-face">
+    // the plate is the same height with or without extra buttons; without them, the controls get the room (a bigger D-pad)
+    C.innerHTML = `<div class="rm-cap">${esc(tr('Controls · {source}', { source: o }))}</div><div class="sr-plate">${screws()}<div class="sr-face sr-on ${extras.length ? '' : 'roomy'}">
       <div class="sr-vol"><div class="sr-bk" data-k="volume_down" role="button" aria-label="${esc(tr('Quieter'))}"><i>−</i></div>
         <div class="sr-mute" data-k="mute" role="button" aria-label="${esc(tr('Mute'))}"><i class="sr-lamp"></i><b>${esc(tr('MUTE'))}</b></div>
         <div class="sr-bk" data-k="volume_up" role="button" aria-label="${esc(tr('Louder'))}"><i>+</i></div></div>
       <div class="sr-row sr-vl"><span class="sr-eng">${esc(tr('Quieter'))}</span><span class="sr-eng">${esc(tr('Volume'))}</span><span class="sr-eng">${esc(tr('Louder'))}</span></div>
-      <div class="sr-rule"></div>${lower}${more}</div></div>`;
+      <div class="sr-rule"></div><div class="sr-lower">${lower}</div>${more}</div></div>`;
   }
 
   renderScenes() {
@@ -239,7 +339,7 @@ export class Sources {
   async choose(o) {
     if (o === this.current()) return;
     this.held = { option: o, until: Date.now() + 8000 };
-    this.shownAct = o; this.renderAct(); this.spin();
+    this.shownAct = o; this.renderAct(); this.spin(); this.setAv();
     try { await wharpSource(o); }
     catch (e) { this.held = null; bus.emit('toast', e.message); this.poll(); return; }
     // Music: the shelves are where it's chosen, so go back to them once the drum has settled
