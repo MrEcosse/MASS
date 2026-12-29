@@ -664,11 +664,14 @@ def room_act(ha, room, data):
 
 
 def languages():
-    """The translations there are: {code: its own name for itself}, from lang/*.json (English is built in)."""
+    """The translations there are: {code: its own name for itself}, from lang/*.json (English is built in). A draft
+    (\"_draft\": true, such as an AI draft no one who speaks it has checked yet) says so after its name."""
     out = {}
     for p in sorted((ROOT / 'lang').glob('*.json')):
         if p.stem == 'template' or not re.match(r'^[a-z]{2,3}(-[A-Za-z]{2,4})?$', p.stem): continue
-        try: out[p.stem] = str(json.loads(p.read_text(encoding='utf-8')).get('_language') or p.stem)[:40]
+        try:
+            d = json.loads(p.read_text(encoding='utf-8'))
+            out[p.stem] = str(d.get('_language') or p.stem)[:40] + (' (draft)' if d.get('_draft') else '')
         except (OSError, ValueError): pass
     return out
 

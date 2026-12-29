@@ -41,6 +41,7 @@ async def main():
         check('English to start with', (await pg.locator('#modes button').first.inner_text()).strip().upper() == 'ALBUMS')
         st = json.load(urllib.request.urlopen(APP + f'api/setup?k={CODE}'))
         check('the phone is told which translations there are', st.get('languages', {}).get('zz') == 'Zedish', st.get('languages'))
+        check('...and an AI draft says so after its name', all(v.endswith('(draft)') for k, v in st.get('languages', {}).items() if k in ('de', 'es', 'fr')), st.get('languages'))
         try: post(APP + f'api/setup?k={CODE}', {'lang': 'xx'}); bad = False
         except urllib.error.HTTPError: bad = True
         check('a language with no file is refused', bad)

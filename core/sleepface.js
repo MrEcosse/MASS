@@ -14,7 +14,7 @@ import { brassClock, setBrassClock } from '../views/sources.js';
 const WEATHER_MS = 10 * 60 * 1000, MOVE_MS = 60 * 1000;
 // Home Assistant's weather conditions, in words
 const SKY = {
-  'clear-night': mark('Clear'), cloudy: mark('Cloudy'), exceptional: mark('Unusual weather'), fog: mark('Fog'), hail: mark('Hail'),
+  'clear-night': mark('Clear sky'), cloudy: mark('Cloudy'), exceptional: mark('Unusual weather'), fog: mark('Fog'), hail: mark('Hail'),
   lightning: mark('Thunder'), 'lightning-rainy': mark('Thunder and rain'), partlycloudy: mark('Partly cloudy'), pouring: mark('Heavy rain'),
   rainy: mark('Rain'), snowy: mark('Snow'), 'snowy-rainy': mark('Sleet'), sunny: mark('Sunny'), windy: mark('Windy'), 'windy-variant': mark('Windy'),
 };

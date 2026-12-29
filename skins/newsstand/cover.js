@@ -2,6 +2,7 @@
 // next like magazines on a newsagent's stand. The front shows a masthead, the show's artwork, the
 // host, and a price-sticker with the number of episodes.
 import { esc } from '../../core/util.js';
+import { t as tr } from '../../core/i18n.js';
 import { cover as abstractArt } from '../cd/cover.js';
 import { cover as magazineCover } from '../magazine/cover.js';
 
@@ -42,6 +43,6 @@ export function tile(a, imgURL) {
 export function tag(a) {
   const eps = (a.children && a.children.length) || a.total || 0;
   const unplayed = a.children && a.children.some(c => c.played) ? a.children.filter(c => !c.played).length : 0;
-  const t = unplayed ? `${unplayed}<small>NEW</small>` : eps ? `${eps}<small>EPS</small>` : '';
+  const t = unplayed ? `${unplayed}<small>${esc(tr('NEW'))}</small>` : eps ? `${eps}<small>${esc(tr('EPS'))}</small>` : '';
   return t ? `<div class="t-tag">${t}</div>` : '';
 }

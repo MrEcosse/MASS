@@ -319,7 +319,7 @@ const dimmer = () => `<div class="rm-pl rm-dim" role="button"><b class="rm-scr t
 const pushButton = id => `<div class="rm-pb" data-id="${esc(id)}" role="button"><div class="rm-pbb"></div><div><b></b><small></small></div></div>`;
 function windowHTML(curtain, canPos) {
   const inner = curtain ? '<div class="rm-cur l"></div><div class="rm-cur r"></div><div class="rm-rail"></div>' : '<div class="rm-blind"><i></i></div>';
-  const ctrls = canPos ? `<div class="rm-hint">${curtain ? 'drag the curtains' : 'drag the blind'}</div>`
+  const ctrls = canPos ? `<div class="rm-hint">${esc(curtain ? t('drag the curtains') : t('drag the blind'))}</div>`
     : `<div class="rm-btns3"><i data-cv="open" role="button" aria-label="${esc(t('Open'))}">▲</i><i data-cv="stop" role="button" aria-label="${esc(t('Stop'))}">■</i><i data-cv="close" role="button" aria-label="${esc(t('Close'))}">▼</i></div>`;
   return `<div class="rm-frame"><div class="rm-sky"></div><div class="rm-bars"></div>${inner}</div><div class="rm-wn"><b></b><span></span></div>${ctrls}`;
 }

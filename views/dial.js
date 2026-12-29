@@ -123,14 +123,14 @@ export class DialView {
       </div></div>
       <div class="d-rail"><span>MASS</span></div>
       <div class="d-panel">
-        <div class="d-knob kv"><div class="kn"><i></i></div><em>Volume</em></div>
+        <div class="d-knob kv"><div class="kn"><i></i></div><em>${esc(tr('Volume'))}</em></div>
         <div class="d-glass"><div class="d-scroll"><div class="d-inner" style="width:${W}px">
           <div class="d-t t1" style="background-position-x:${DPAD}px"></div>
           <div class="d-t t2" style="background-position-x:${DPAD}px"></div>
           <div class="d-t t3" style="background-position-x:${DPAD + PPM / 2}px"></div>${nums}${sts}</div></div>
           <div class="d-needle"></div><div class="d-empty"></div></div>
         <div class="d-keys">${keys}</div>
-        <div class="d-knob kt"><div class="kn"><i></i></div><em>Tuning</em></div>
+        <div class="d-knob kt"><div class="kn"><i></i></div><em>${esc(tr('Tuning'))}</em></div>
       </div></div></div>`;
     const q = s => this.root.querySelector(s);
     this.scroll = q('.d-scroll');
@@ -220,7 +220,7 @@ export class DialView {
       const q = here && on && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
       this.r.eye.innerHTML = esc((here ? (on ? tr('On air') : tr('Switched off')) : tr('Tuning in…')) + ' · ' + tr(L.genre)) + q;
       const st = player.stream;
-      if (here && on && st && st.title) this.r.now.innerHTML = `<b>${esc(st.title)}</b>${st.live ? '<em>Live</em>' : esc(st.artist || '')}`;
+      if (here && on && st && st.title) this.r.now.innerHTML = `<b>${esc(st.title)}</b>${st.live ? `<em>${esc(tr('Live'))}</em>` : esc(st.artist || '')}`;
       else if (here && on) this.r.now.textContent = tr('On air');
       else if (here) this.r.now.textContent = tr('Press a station key to switch on');
       else this.r.now.textContent = tr('Hold here to tune in, or tap the logo');

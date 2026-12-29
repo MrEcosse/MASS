@@ -14,10 +14,15 @@ setup page show them when it is available.
 - The display can be translated: every phrase goes through `t()` (`core/i18n.js`), and a translation is one file,
   `lang/<code>.json`, pairing each English phrase with its translation. Anything not translated stays English.
 - Choose the language on the phone page (Display › Language on the display), once there is a translation.
-- `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (357 so far), and
+- `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (378 so far), and
   the GitHub check keeps it up to date. The phone setup page comes next.
 - **Swedish** (`lang/sv.json`), from Daniel Nylander's (yeager) translation in #130. Phrases added to MASS since
   then were drafted to match and are listed under `_review` for a Swedish speaker to check.
+- **German, Spanish and French** as AI drafts (`lang/de.json`, `es.json`, `fr.json`): starting points for people who speak
+  them to correct. The phone lists them as *(draft)*; a file with `"_draft": true` is shown that way.
+- Labels that weren't translatable yet now are: on the tape deck (Rec · Off · Play, Power, Tape counter, Tape and its
+  fine print), the radio's Tuning knob and Live, the jukebox's headings, the Room page's "drag the curtains", and the
+  covers' Audio edition, New, Eps and Unabridged.
 
 **The Sources page: a WHARP remote** ([guide](docs/guide/sources.md))
 - With [WHARP](https://github.com/MrEcosse/wharp) running the room's AV system, the display can be another remote for it,

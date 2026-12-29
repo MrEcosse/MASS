@@ -153,7 +153,7 @@ const pick = $('playerPick');
 function showPicker() {
   const list = backend && backend.allowed ? backend.allowed() : [];
   pick.innerHTML = list.map(p => `<button role="menuitemradio" aria-checked="${p.id === backend.queueId}" data-player="${p.id.replace(/"/g, '&quot;')}" class="${p.id === backend.queueId ? 'on' : ''}${p.available ? '' : ' off'}">`
-    + `<b></b><span></span></button>`).join('') || '<p>No players to choose from</p>';
+    + `<b></b><span></span></button>`).join('') || `<p>${esc(t('No players to choose from.'))}</p>`;
   [...pick.querySelectorAll('button')].forEach((el, i) => {
     el.querySelector('b').textContent = backend.nameOf(list[i]);
     el.querySelector('span').textContent = list[i].available ? (list[i].id === backend.queueId ? t('In use') : '') : t('Offline');
