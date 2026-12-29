@@ -33,12 +33,14 @@ setup page show them when it is available.
 - **Music and its player:** each Music activity plays on a chosen player (phone: *Plays on*). Choosing it puts the display
   on that player; playing on that player from the shelves starts the activity first, so the amp comes on (never over the
   TV: it says so instead).
-- **One button with the Room page:** with both set up, the strip has one button; swipe (or tap the dots) between them.
+- **One button with the Room page:** with both set up, the strip has one button; swipe (or tap the dots) between them. A
+  page's contents slide in over its wall, so the shelves never show through.
 - The controls plate is one height with or without extra buttons (then the D-pad is bigger), and the D-pad is centred.
 
 **The sleeping screen** ([phone setup](docs/guide/phone-setup.md))
 - It can show the time, or the time and the weather, instead of black: a MASS (brass), analog or digital clock, and a
   Home Assistant weather entity's temperature, sky and today's high and low. Dim, and moved a little each minute.
+  The MASS clock hangs on the Room page's green wall, in its brass and type.
 
 **Tests**
 - `tools/run_tests.py` runs every test with the pretend Music Assistant set up the way each one needs, and catches a

@@ -139,3 +139,11 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 #sleep .sf-now{font-family:var(--body);font-weight:300;font-size:120px;line-height:1}
 #sleep .sf-sky b{display:block;font-family:var(--mono);font-weight:400;font-size:30px;letter-spacing:.08em;text-transform:uppercase}
 #sleep .sf-sky small{display:block;margin-top:10px;font-family:var(--mono);font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:#9b968c}
+/* the MASS clock: the Room page's wall, brass and type (the thermostat's serif for the temperature); dimmed less, as
+   the wall itself is dark */
+#sleep .sf-mass{opacity:.8;--eng:#e9dcc0;--cap:#cdb98f}
+#sleep .sf-mass .rm-wall,#sleep .sf-mass .rm-skirt{z-index:0}
+#sleep .sf-mass .sf-box{z-index:1}
+#sleep .sf-mass .sf-now{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:118px;color:#f1e4c4}
+#sleep .sf-mass .sf-sky b{font-family:'Barlow Condensed';font-weight:600;font-size:34px;letter-spacing:.1em;color:var(--eng)}
+#sleep .sf-mass .sf-sky small{font-family:'DM Mono';font-size:18px;letter-spacing:.2em;color:var(--cap)}
