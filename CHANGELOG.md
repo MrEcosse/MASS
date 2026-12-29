@@ -5,6 +5,11 @@ setup page show them when it is available.
 
 ## Unreleased (on dev)
 
+**Screens**
+- The Corsair Xeneon Edge, another 14.5-inch 2560x720 touch screen, is reported working by people using MASS. The Pi
+  setup guide now says how it differs from the LESOWN (full-size HDMI, USB-C DP-Alt Mode, no speakers) and which cables
+  it needs.
+
 **Translations** ([guide](docs/guide/translating.md))
 - The display can be translated: every phrase goes through `t()` (`core/i18n.js`), and a translation is one file,
   `lang/<code>.json`, pairing each English phrase with its translation. Anything not translated stays English.
