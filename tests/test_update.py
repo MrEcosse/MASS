@@ -124,9 +124,16 @@ try:
     r = post('/api/update', {'action': 'pull'})
     check('  a copy with changes made on the Pi is left alone', 'changes made on the Pi' in (r.get('error') or ''), r)
     sh('git', 'checkout', '-q', '--', 'README.md', cwd=mass)
+    old_build = get('/api/rev')['build']
     r = post('/api/update', {'action': 'pull'})
     time.sleep(2); came = wait_version(ver, 20)
-    if came: post('/api/report', {'players': [], 'status': {}, 'version': ver})
+    new_build = get('/api/rev')['build'] if came else None
+    check('  after Update from dev, the server says it is on new code (the display reloads for it): the version is the same',
+          bool(old_build and new_build and new_build != old_build), (old_build, new_build))
+    if came: post('/api/report', {'players': [], 'status': {}, 'version': ver, 'build': old_build})
+    time.sleep(0.5)
+    check('  a display still on the old page doesn\'t count as the update working', state().get('status') == 'pending', state())
+    if came: post('/api/report', {'players': [], 'status': {}, 'version': ver, 'build': new_build})
     time.sleep(1)
     check('Update from dev: brought up to date (a git pull) and restarted', not r.get('error') and came
           and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'dev', cwd=work) and state().get('status') == 'ok', (r, state()))
@@ -162,14 +169,14 @@ try:
     check('  the display didn\'t come back on it: back by itself, on main where it was', br() == 'main'
           and sh('git', 'rev-parse', 'HEAD', cwd=mass) == base and state().get('status') == 'rolled-back', (br(), state()))
     r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
-    time.sleep(2); wait_version(ver, 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': ver}); time.sleep(1)
+    time.sleep(2); wait_version(ver, 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': ver, 'build': get('/api/rev')['build']}); time.sleep(1)
     st = get('/api/update')
     check('  and again, with the display coming back: done, following dev, no "Go back" (Back to the releases instead)',
           br() == 'dev' and state().get('status') == 'ok' and st['branch'] == 'dev' and st['back'] is None, (br(), state(), st.get('back')))
     r = post('/api/update', {'action': 'follow', 'branch': 'dev'})
     check('  following dev already: says so', 'Already following dev' in (r.get('error') or ''), r)
     r = post('/api/update', {'action': 'follow', 'branch': 'main'})
-    time.sleep(2); wait_version('9.9.9', 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': '9.9.9'}); time.sleep(1)
+    time.sleep(2); wait_version('9.9.9', 20); time.sleep(1); post('/api/report', {'players': [], 'status': {}, 'version': '9.9.9', 'build': get('/api/rev')['build']}); time.sleep(1)
     check('Back to the releases: on main as GitHub has it, and done', not r.get('error') and br() == 'main'
           and sh('git', 'rev-parse', 'HEAD', cwd=mass) == sh('git', 'rev-parse', 'main', cwd=work) and state().get('status') == 'ok'
           and get('/api/update')['branch'] is None, (r, br(), state()))

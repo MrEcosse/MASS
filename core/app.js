@@ -11,6 +11,9 @@
 
 import { config, QP, loadSettings, reportToServer, serverRev, saveSettings, diag } from './config.js';
 import { VERSION } from './version.js';
+// the commit of the code this page was loaded with (MASS's server says, with the settings it gives the display at the start)
+let loadedBuild;
+const BUILD = () => { if (loadedBuild === undefined && config.settings) loadedBuild = config.settings.build || null; return loadedBuild || null; };
 import { bus } from './bus.js';
 import { norm, esc } from './util.js';
 import { player, attachBackend, stop, isLoaded } from './player.js';
@@ -348,7 +351,7 @@ async function boot() {
   await splashPlayed();
   if (!splashDone && splashEl) splashEl.classList.add('loading');   // the animation has played: the MASS logo while MASS loads
   if (!backend) {
-    await loadSettings();
+    await loadSettings(); BUILD();   // (note the code this page has, before anything newer can arrive)
     await loadLanguage((config.settings && config.settings.lang) || config.lang);   // its language (lang/<code>.json), before any words
     for (const [sel, attr, text] of [['#nowpill', 'aria-label', mark('Show what is playing')], ['#playerBtn', 'aria-label', mark('Choose the player')],
       ['#playerPick', 'aria-label', mark('Players')], ['#partyTag span', '', mark('Party')]]) {   // the words in index.html
@@ -364,7 +367,7 @@ async function boot() {
   try { await backend.connect(); }
   catch (err) {
     const why = String(err && err.message || err);
-    reportToServer({ players: [], status: { connected: false, error: why }, version: VERSION });
+    reportToServer({ players: [], status: { connected: false, error: why }, version: VERSION, build: BUILD() });
     await endSplash();
     showMsg(t("Can't reach Music Assistant"), why + '\n\n' + t('Trying again in a few seconds.') + (config.hasServer ? ' ' + t('(Hold the gear to change the setup.)') : ''));
     if (!panel && config.hasServer) panel = new SettingsPanel(stage, $('strip'), app);
@@ -416,7 +419,7 @@ function report() {
   if (!backend || !config.hasServer) return;
   reportToServer({ players: (backend.players || []).map(p => ({ id: p.id, name: p.name, available: p.available, provider: p.provider })),
     status: { connected: true, player: backend.queueId, online: player.online, user: backend.user || null,
-      server: (backend.info && backend.info.server_version) || null }, version: VERSION });
+      server: (backend.info && backend.info.server_version) || null }, version: VERSION, build: BUILD() });
 }
 bus.on('players', () => { report(); if (panel) panel.refresh(); showStatus(); if (pick.classList.contains('on')) showPicker(); });
 bus.on('online', () => report());
@@ -435,6 +438,14 @@ async function follow() {
   let r; try { r = await serverRev(); } catch (e) { return; }
   // MASS itself was updated (or went back): start again on the new version's files
   if (r.version && r.version !== VERSION) { diag(`MASS changed from ${VERSION} to ${r.version}: reloading`); location.reload(); return; }
+  // updated from a branch (dev): the version is the same, the code isn't
+  if (r.build && BUILD() && r.build !== BUILD()) {
+    let tried = null; try { tried = sessionStorage.getItem('mass-reloaded-for'); } catch { /* no storage: reload anyway */ }
+    if (tried !== r.build) {   // (once for the same new code, so it can never go round and round)
+      try { sessionStorage.setItem('mass-reloaded-for', r.build); } catch { /* fine */ }
+      diag(`MASS changed from ${BUILD()} to ${r.build}: reloading`); location.reload(); return;
+    }
+  }
   const g = document.getElementById('gear'); if (g) g.classList.toggle('update', !!(r.update || r.restart));   // a newer MASS is out, or the Pi needs a restart
   const rev = r.rev;
   if (rev === config.settings.rev) return;

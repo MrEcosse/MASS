@@ -47,6 +47,12 @@ setup page show them when it is available.
   Home Assistant weather entity's temperature, sky and today's high and low. Dim, and moved a little each minute.
   The MASS clock hangs on the Room page's green wall, in its brass and type.
 
+**Updates from dev**
+- After **Update from dev** (or following dev), the display now reloads on the new code by itself. It used to reload
+  only when the version number changed, which an update from a branch usually doesn't do, so it carried on with the
+  old page until restarted. The server tells the display which commit it is on (`build`), and an update from a branch
+  only counts as working once the display has come back on the new code.
+
 **Tests**
 - `tools/run_tests.py` runs every test with the pretend Music Assistant set up the way each one needs, and catches a
   failed check even where a test exits with 0.
