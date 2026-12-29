@@ -35,6 +35,7 @@ class Updater:
         self.root, self.state_path, self.enabled, self.diag = pathlib.Path(root), pathlib.Path(state_path), enabled, diag
         self.auto, self.system = auto, system       # auto(): the settings' updates.auto; system: System (below), or None
         self.version = version_of(self.root)
+        self.build = self.head()     # the commit this server started on: an update from a branch keeps the version, not this
         self.latest, self.checked, self.error, self.busy = None, 0, None, None
         self.tried_path = self.state_path.with_name('update.night')   # the night MASS last updated itself (or tried to):
                                                     # kept in a file, as updating (and going back) restarts the server
@@ -316,9 +317,17 @@ class Updater:
             self.restart_fn()
         threading.Thread(target=guard, daemon=True).start()
 
-    def display_says(self, version):
-        """The display reported in, running `version`: an update it was waiting for has worked."""
+    def head(self):
+        """This copy's commit (short), or None when it isn't a git copy."""
+        try: return (self.git('rev-parse', '--short=12', 'HEAD', check=False) or '').strip() or None
+        except Exception: return None
+
+    def display_says(self, version, build=None):
+        """The display reported in, running `version` (and the code of commit `build`): an update it was waiting for has
+        worked. After an update from a branch the version is often the same, so there the commit has to match too: a
+        page still showing the old code doesn't count."""
         st = self.state()
+        if st.get('kind') in ('pull', 'follow') and self.build and build != self.build: return
         if st.get('status') == 'pending' and version == self.version == st.get('to_version'):
             self.save({**st, 'status': 'ok', 'at': time.time()})
             self.diag([f'update: the display is back on {self.version}: done'])

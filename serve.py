@@ -115,6 +115,7 @@ class Store:
         d['pinSet'] = bool(self.data.get('pin'))
         d['ha'] = {'server': self.data['ha'].get('server', ''), 'tokenSet': bool(self.data['ha'].get('token'))}   # the token stays here
         d['rev'] = self.rev
+        d['build'] = UPDATER.build if UPDATER else None   # the commit the server is on: the display reloads when it changes
         d['device'] = updates.System.machine()['device']   # what to call this computer: Pi or PC
         d['configured'] = bool(self.data['ma'].get('server') and self.data['ma'].get('token'))
         return d
@@ -890,7 +891,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({'error': err}, 400) if err else self.send_json(s.for_display())
             if path == '/api/report':      # the display says which players there are, and whether it is connected
                 s.report = {'players': data.get('players') or [], 'status': data.get('status'), 'at': time.time()}
-                if data.get('version'): UPDATER.display_says(str(data['version']))
+                if data.get('version'): UPDATER.display_says(str(data['version']), str(data.get('build') or '') or None)
                 return self.send_json({'rev': s.rev})
             if path == '/api/diag':        # the display's notes on what Music Assistant told it, for working out problems
                 diag_write([str(x)[:2000] for x in (data.get('lines') or [])[:50]])
@@ -954,7 +955,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif path == '/api/rev':   # (and which version the server is on: after an update, the display reloads)
                 up = UPDATER.status()
                 news = (up.get('pull') or {}).get('behind')   # on dev: new changes there count as an update, for the gear's dot
-                return self.send_json({'rev': s.rev, 'version': up['version'], 'update': up['available'] and up['latest']['version'] or (news and up['branch']), 'busy': up['busy'],
+                return self.send_json({'rev': s.rev, 'version': up['version'], 'build': UPDATER.build, 'update': up['available'] and up['latest']['version'] or (news and up['branch']), 'busy': up['busy'],
                                        'restart': bool((up.get('system') or {}).get('reboot'))})
             elif path == '/api/update': return self.send_json(UPDATER.status())
             else: return self.send_json({'error': 'Not found'}, 404)
