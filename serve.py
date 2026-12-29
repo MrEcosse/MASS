@@ -46,7 +46,7 @@ DEFAULTS = {
     'party': True,                                       # show the jukebox while Music Assistant's Party plugin runs a party
     'updates': {'check': False},                         # ask GitHub once a day whether there is a newer MASS (updates.py)
     # the screen sleeps after this long untouched (0 = never): black, black with the backlight down (dim), or switched off
-    'sleep': {'minutes': 0, 'awakePlaying': True, 'mode': 'dim'},
+    'sleep': {'minutes': 0, 'awakePlaying': True, 'mode': 'dim', 'show': 'nothing', 'clock': 'mass', 'weather': ''},   # show: on the black screen (nothing, clock, weather: clock and weather)
     'room': {'title': '', 'climate': [], 'switches': [], 'scenes': [], 'covers': [], 'names': {}, 'area': '', 'inverted': []},   # the Room page's Home Assistant entities
     # the Sources page: a WHARP remote (github.com/MrEcosse/wharp). The room's Activity Selector (input_select) and its
     # WHARP - Send Key script; per activity, its layout and extra buttons; a clock or the thermostat on the left
@@ -54,6 +54,7 @@ DEFAULTS = {
 }
 # what an IR amp's volume up / down / mute can be: a script, or a button
 ENTITY = re.compile(r'^(script|button|input_button)\.[a-z0-9_]+$')
+WEATHER = re.compile(r'^weather\.[a-z0-9_]+$')
 # the Room page: which kinds of Home Assistant entity go in which part, and what the display may do to each.
 # The display can only touch the entities chosen on the phone, with only these services.
 ROOM_PARTS = {'climate': ('climate',), 'switches': ('light', 'switch', 'input_boolean', 'fan'),
@@ -230,6 +231,16 @@ class Store:
             if 'mode' in sl:
                 if sl['mode'] not in ('black', 'dim', 'off'): return 'Bad sleep mode'
                 out['mode'] = sl['mode']
+            if 'show' in sl:
+                if sl['show'] not in ('nothing', 'clock', 'weather'): return 'Bad sleep screen'
+                out['show'] = sl['show']
+            if 'clock' in sl:
+                if sl['clock'] not in ('mass', 'analog', 'digital'): return 'Bad clock'
+                out['clock'] = sl['clock']
+            if 'weather' in sl:
+                e = str(sl['weather'] or '').strip()
+                if e and not WEATHER.match(e): return f'"{e}" is not a weather entity (like weather.home)'
+                out['weather'] = e
             out.pop('power', None)   # (before 3 Dec 2026: power on/off, now mode)
             d['sleep'] = out
         if 'ha' in patch:
@@ -297,7 +308,10 @@ class Store:
                     if key in keys: return f'{name}: {key} is used twice'
                     keys.add(key); extras.append({'label': label, 'key': key})
                 if len(extras) > WHARP_MAX_EXTRAS: return f'Up to {WHARP_MAX_EXTRAS} extra buttons for each activity'
-                new[name] = {'layout': a['layout'], 'extras': extras}
+                # a Music activity's player: picking it plays on that player, and playing on it starts the activity
+                pl = a.get('player')
+                if pl is not None and (not isinstance(pl, str) or len(pl) > 200): return 'Bad player'
+                new[name] = {'layout': a['layout'], 'extras': extras, **({'player': pl} if a['layout'] == 'music' and pl else {})}
             out['acts'] = new
         self.data['wharp'] = out
         return None
@@ -688,6 +702,28 @@ def wharp_source(ha, w, option):
     ha_request(ha, 'POST', '/api/services/input_select/select_option', {'entity_id': w['selector'], 'option': option})
 
 
+def weather_entities(ha):
+    """Home Assistant's weather entities (Met.no's weather.forecast_home, say), for the sleeping screen's weather."""
+    states = ha_request(ha, 'GET', '/api/states', timeout=10) or []
+    out = [{'id': x['entity_id'], 'name': (x.get('attributes') or {}).get('friendly_name') or x['entity_id']}
+           for x in states if isinstance(x, dict) and WEATHER.match(str(x.get('entity_id', '')))]
+    return sorted(out, key=lambda x: x['name'].lower())
+
+
+def weather_state(ha, e):
+    """The weather now, and today's high and low if Home Assistant has a daily forecast, for the sleeping screen."""
+    if not WEATHER.match(e or ''): raise HAError('No weather chosen')
+    x = ha_request(ha, 'GET', '/api/states/' + e, timeout=10) or {}
+    a = x.get('attributes') or {}
+    out = {'condition': x.get('state'), 'temperature': a.get('temperature'), 'unit': a.get('temperature_unit') or '°'}
+    try:
+        r = ha_request(ha, 'POST', '/api/services/weather/get_forecasts?return_response', {'entity_id': e, 'type': 'daily'}, timeout=10) or {}
+        day = (((r.get('service_response') or {}).get(e) or {}).get('forecast') or [None])[0]
+        if day: out.update({'high': day.get('temperature'), 'low': day.get('templow')})
+    except HAError: pass   # (no daily forecast: just the weather now)
+    return out
+
+
 def wharp_entities(ha):
     """What the phone can choose from for the WHARP remote: Activity Selectors (dropdown helpers, with their options) and
     scripts (WHARP's own first)."""
@@ -910,6 +946,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             elif not self.local(): return self.refuse()
             elif path == '/api/room/state': ha, room = dict(s.data['ha']), dict(s.data.get('room') or {})
             elif path == '/api/wharp/state': ha, w = dict(s.data['ha']), dict(s.data.get('wharp') or {})
+            elif path == '/api/weather': ha, wx = dict(s.data['ha']), (s.data.get('sleep') or {}).get('weather') or ''
             elif path == '/api/settings': return self.send_json(s.for_display())
             elif path == '/api/rev':   # (and which version the server is on: after an update, the display reloads)
                 up = UPDATER.status()
@@ -924,12 +961,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == '/api/wharp/state':
             try: return self.send_json({'ok': True, **wharp_state(ha, w)})
             except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
+        if path == '/api/weather':
+            try: return self.send_json({'ok': True, **weather_state(ha, wx)})
+            except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
         # /api/setup/ha: does Home Assistant answer, and which scripts and buttons does it have (outside the lock: it waits);
         # with ?room=1, also what the Room page can have
         try:
             out = {'ok': True, 'entities': ha_entities(ha)}
             if (q.get('room') or [''])[0]: out['room'] = room_entities(ha)
             if (q.get('wharp') or [''])[0]: out['wharp'] = wharp_entities(ha)
+            if (q.get('weather') or [''])[0]: out['weather'] = weather_entities(ha)
             return self.send_json(out)
         except HAError as e: return self.send_json({'ok': False, 'error': str(e)})
 

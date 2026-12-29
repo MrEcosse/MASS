@@ -143,6 +143,20 @@
       <option value="off">Switched off</option>
     </select>
     <p class="hint">Turning the backlight down needs <code>ddcutil</code> on the Pi or PC (<code>pi/install.sh</code> puts it there); without it, or on a screen that doesn't allow it, it is just black. <b>Switched off</b> saves the most power, but some screens switch their touch off with it, and then only a key or a mouse click wakes them: try it before relying on it.</p>
+    <div id="sleep-face-box">
+      <label for="sleep-show">On the sleeping screen</label>
+      <select id="sleep-show"><option value="nothing">Nothing (black)</option><option value="clock">The time</option><option value="weather">The time and the weather</option></select>
+      <div id="sleep-clock-box">
+        <label for="sleep-clock">Clock</label>
+        <select id="sleep-clock"><option value="mass">MASS (brass, as on the Sources page)</option><option value="analog">Analog (plain)</option><option value="digital">Digital (plain)</option></select>
+      </div>
+      <div id="sleep-wx-box">
+        <label for="sleep-wx">Weather from Home Assistant</label>
+        <select id="sleep-wx"><option value="">Choose a weather entity</option></select>
+        <p class="hint" id="sleep-wx-hint">Home Assistant's own forecast (Met.no, set up with Home Assistant, is usually <code>weather.forecast_home</code>). Needs Home Assistant set up, under Home Assistant.</p>
+      </div>
+      <p class="hint">Kept dim, and moved a little every minute, so nothing burns into the screen. Not shown when the screen is switched off.</p>
+    </div>
     <h3 id="party-h">Party mode</h3>
     <label class="chk"><input type="checkbox" id="party"><span>Show the jukebox during a party (Music Assistant's Party plugin, while guest access is on). While it shows, the display can't be used for anything else: switch guest access off in Music Assistant to end the party, or untick this.</span></label>
     <div class="row"><button id="save-display">Save</button><span class="saved" id="saved-display">Saved</span></div>
@@ -279,7 +293,7 @@
   const code = new URLSearchParams(location.search).get('k') || '';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', haErr = '', haOk = false, entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [], wharpEnts = null, wharpPick = null, wharpSig = '';
+  let state = null, built = false, playersSig = '', volSig = '', timer = 0, haChecked = '', haErr = '', haOk = false, entities = [], roomEnts = null, roomPick = null, roomSig = '', roomNames = {}, roomInv = [], wharpEnts = null, wharpPick = null, wharpSig = '', sleepWx = '', weatherEnts = [];
 
   async function api(body) {
     const r = await fetch('/api/setup?k=' + encodeURIComponent(code), body === undefined ? { cache: 'no-store' }
@@ -409,6 +423,10 @@
       const sl = state.sleep || {};
       $('sleep').value = String(sl.minutes || 0); $('sleep-playing').checked = sl.awakePlaying !== false; $('sleep-mode').value = ['black', 'dim', 'off'].includes(sl.mode) ? sl.mode : 'dim';
       if ($('sleep').selectedIndex < 0) $('sleep').value = '0';
+      $('sleep-show').value = ['nothing', 'clock', 'weather'].includes(sl.show) ? sl.show : 'nothing';
+      $('sleep-clock').value = ['mass', 'analog', 'digital'].includes(sl.clock) ? sl.clock : 'mass';
+      sleepWx = sl.weather || ''; fillWeather(); sleepFaceBoxes();
+      $('sleep-show').onchange = $('sleep-mode').onchange = sleepFaceBoxes;
       $('sections').innerHTML = SECTIONS.map(([id, label]) => `<div class="sw"><span>${label}</span><input type="checkbox" data-section="${id}" aria-label="Show ${label}"></div>`).join('');
       document.querySelectorAll('[data-section]').forEach(c => { c.checked = !(state.sections && state.sections[c.dataset.section] === false); });
       $('save-ma').onclick = () => {
@@ -428,7 +446,8 @@
         const sections = {}; document.querySelectorAll('[data-section]').forEach(c => { sections[c.dataset.section] = c.checked; });
         if (!Object.values(sections).some(Boolean)) return alert('Leave at least one section on');
         save('display', { sections, browseSeconds: +$('browse').value, party: $('party').checked, lang: $('lang').value || 'en',
-          sleep: { minutes: +$('sleep').value, awakePlaying: $('sleep-playing').checked, mode: $('sleep-mode').value } });
+          sleep: { minutes: +$('sleep').value, awakePlaying: $('sleep-playing').checked, mode: $('sleep-mode').value,
+                   show: $('sleep-show').value, clock: $('sleep-clock').value, weather: $('sleep-show').value === 'weather' ? $('sleep-wx').value : sleepWx } });
       };
       $('save-pin').onclick = () => { const p = $('pin').value.trim(); if (!/^\d{4,8}$/.test(p)) return alert('A PIN is 4 to 8 digits'); save('pin', { pin: p }).then(() => { $('pin').value = ''; }); };
       $('clear-pin').onclick = () => save('pin', { pin: '' });
@@ -556,13 +575,14 @@
     const haSig = state.ha.server + state.ha.tokenSet;
     if (state.ha.tokenSet && haChecked !== haSig) {
       haChecked = haSig; haErr = ''; haOk = false; $('ha-status').className = 'status'; $('ha-status').textContent = 'Checking Home Assistant…';
-      fetch('/api/setup/ha?room=1&wharp=1&k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
+      fetch('/api/setup/ha?room=1&wharp=1&weather=1&k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
         const el = $('ha-status');
         if (j.ok) {
           entities = j.entities || [];
           $('ha-ents').innerHTML = entities.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
           roomEnts = j.room || null; roomSig = ''; renderRoom();
           wharpEnts = j.wharp || null; wharpSig = ''; renderWharp();
+          weatherEnts = j.weather || []; fillWeather();
           haOk = true; haSummary();
           el.className = 'status good'; el.textContent = `Connected · ${entities.length} scripts and buttons`;
         } else { el.className = 'status bad'; el.textContent = haErr = j.error || 'Home Assistant did not answer'; renderRoom(); renderWharp(); haSummary(); }
@@ -708,12 +728,37 @@
       const ph = { tv: 'e.g. HDMI 2', box: 'e.g. Netflix' }[a.layout] || 'e.g. Radio';
       return `<div class="wa" data-act="${esc(o)}"><div class="top"><b>${esc(o)}</b><select data-layout aria-label="Controls for ${esc(o)}">
           ${LAYOUTS.map(([v, l]) => `<option value="${v}" ${a.layout === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        ${a.layout === 'music' ? '<p class="hint">Chooses the activity, then goes back to the shelves: the music is played from MASS.</p>' : `
+        ${a.layout === 'music' ? musicRow(o, a) : `
         ${ex.length ? `<div class="chips">${ex.map((x, i) => `<span class="chip">${esc(x.label)} <code data-key="${i}" title="Change the key">${esc(x.key)}</code><button data-del="${i}" aria-label="Remove ${esc(x.label)}">✕</button></span>`).join('')}</div>` : ''}
         ${ex.length < 8 ? `<div class="add"><input type="text" maxlength="24" placeholder="Add a button, ${ph}" data-addfor="${esc(o)}" autocomplete="off"><button class="plain" data-add>Add</button></div>` : ''}
         ${ex.length ? `<p class="status">In the ${esc(o)} Device Mapper, map ${keys.length > 1 ? keys.slice(0, -1).join(', ') + ' and ' + keys[keys.length - 1] : keys[0]} to what each button should do.</p>` : ''}`}</div>`;
     }).join('');
     if (keep) { const i = document.querySelector(`[data-addfor="${CSS.escape(keep)}"]`); if (i) i.focus(); }
+  }
+  // a Music activity plays on one player: choosing the activity switches the display to it, and playing on it from the
+  // shelves starts the activity first (so the amp comes on). Saved for every Music activity, so it's never a guess
+  function musicPlayers() { return ((state.report || {}).players || []).filter(p => !state.players.allowed || state.players.allowed.includes(p.id)); }
+  function musicRow(o, a) {
+    const ps = musicPlayers();
+    if (!a.player || !ps.some(p => p.id === a.player)) a.player = (ps.find(p => p.id === state.players.thisDevice) || ps.find(p => p.id === state.player) || ps[0] || {}).id || null;
+    const hint = '<p class="hint">Choosing it goes back to the shelves, on this player. Playing on this player from the shelves starts the activity first, so the amp comes on.</p>';
+    if (ps.length < 2) return (a.player ? `<p class="status">Plays on ${esc((ps[0] || {}).name || '')}</p>` : '') + hint;
+    return `<div class="top"><span>Plays on</span><select data-plays aria-label="The player for ${esc(o)}">
+      ${ps.map(p => `<option value="${esc(p.id)}" ${a.player === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>${hint}`;
+  }
+  // the sleeping screen: the clock's style when there is a clock, the weather entity when there is weather; not with
+  // the screen switched off
+  function sleepFaceBoxes() {
+    const off = $('sleep-mode').value === 'off', show = $('sleep-show').value;
+    $('sleep-face-box').hidden = off;
+    $('sleep-clock-box').hidden = show === 'nothing';
+    $('sleep-wx-box').hidden = show !== 'weather';
+  }
+  function fillWeather() {
+    const have = weatherEnts.map(x => x.id), keep = $('sleep-wx').value || sleepWx;
+    const list = keep && !have.includes(keep) ? [{ id: keep, name: keep }, ...weatherEnts] : weatherEnts;
+    $('sleep-wx').innerHTML = '<option value="">Choose a weather entity</option>' + list.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+    $('sleep-wx').value = keep || (weatherEnts.length === 1 ? weatherEnts[0].id : '');
   }
   function wharpEvents() {
     $('wharp-sel').onchange = () => { wharpPick.selector = $('wharp-sel').value; renderActs(); };
@@ -727,7 +772,10 @@
       a.extras.push({ label, key }); renderActs();
       const again = W.querySelector(`[data-addfor="${CSS.escape(row.dataset.act)}"]`); if (again) again.focus();
     };
-    W.addEventListener('change', e => { if (e.target.dataset.layout !== undefined) { actOf(e.target).layout = e.target.value; renderActs(); } });
+    W.addEventListener('change', e => {
+      if (e.target.dataset.layout !== undefined) { actOf(e.target).layout = e.target.value; renderActs(); }
+      if (e.target.dataset.plays !== undefined) actOf(e.target).player = e.target.value;
+    });
     W.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.addfor) { e.preventDefault(); add(e.target.closest('[data-act]')); } });
     W.addEventListener('click', e => {
       const t = e.target, a = t.closest('[data-act]') && actOf(t);

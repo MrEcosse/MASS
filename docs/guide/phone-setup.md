@@ -108,6 +108,11 @@ Under the list, a line says how **volume** is done: through Music Assistant, unl
       `input` group, as Raspberry Pi OS's first user is). **But some screens switch their touch screen off with their
       power**, as the first bar display MASS was tried on does: then a touch can't wake it, and touch may not come back
       until the Pi is restarted. Try it before relying on it.
+  - **On the sleeping screen** (not when it is switched off): *Nothing* (black, to start with), *The time*, or *The time
+    and the weather*. Choose the **clock**: *MASS* (the brass one from the Sources page), *Analog* or *Digital* (both
+    plain). The **weather** is a Home Assistant weather entity (Met.no's `weather.forecast_home`, which Home Assistant
+    sets up, say): the temperature, the sky, and today's high and low. It needs Home Assistant set up. The clock is kept
+    dim and moves a little every minute, so nothing burns into the screen.
 
     Leave Raspberry Pi OS's own *Screen Blanking* (in `raspi-config`, Display Options) off, so the two don't fight.
 - **Party mode: Show the jukebox during a party:** while Music Assistant's Party plugin runs a party, the display shows the

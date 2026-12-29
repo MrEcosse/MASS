@@ -42,7 +42,8 @@ async def main():
         phone({'wharp': WHARP, 'room': {'title': 'Living Room', 'climate': ['climate.living_room'], 'switches': [], 'covers': [],
                                         'scenes': ['scene.evening', 'scene.movie_night', 'script.goodnight']}})
         await pg.wait_for_timeout(4000)
-        check('set up on the phone: the remote icon appears, before the Room icon', await pg.locator('#sourcesBtn').is_visible()
+        check('set up on the phone: the remote icon appears, before the Room icon (hidden: with both, one button)', await pg.locator('#sourcesBtn').is_visible()
+              and await pg.locator('#roomBtn').is_hidden()
               and await pg.evaluate("document.getElementById('sourcesBtn').nextElementSibling.id") == 'roomBtn')
         await pg.locator('#sourcesBtn').click(); await pg.wait_for_timeout(1500)
         S = '#sources'

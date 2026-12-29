@@ -26,6 +26,8 @@ STATES += [
     ent('input_select.wharp_activity', 'Off', friendly_name='WHARP Activity Selector',
         options=['Off', 'TV', 'Fire TV', 'Play a CD', 'Vinyl', 'Music']),
     ent('script.wharp_send_key_lounge', 'off', friendly_name='WHARP Send Key - Lounge'),
+    # the weather, for the sleeping screen (its daily forecast comes from weather.get_forecasts, below)
+    ent('weather.forecast_home', 'partlycloudy', friendly_name='Forecast Home', temperature=11.6, temperature_unit='°C'),
 ]
 BY = {x['entity_id']: x for x in STATES}
 # areas, over the websocket API: the lamps are in the living room through their device, the rest directly
@@ -104,6 +106,9 @@ class H(http.server.BaseHTTPRequestHandler):
         if not self.authed(): return
         if self.path.startswith('/api/services/'):
             domain, service = self.path[len('/api/services/'):].split('/', 1)
+            if service.startswith('get_forecasts'):   # (?return_response)
+                return self.reply({'changed_states': [], 'service_response': {data.get('entity_id'): {'forecast': [
+                    {'datetime': '2026-12-29T12:00:00+00:00', 'condition': 'rainy', 'temperature': 13.2, 'templow': 6.4}]}}})
             ent = data.get('entity_id') or f'{domain}.{service}'
             if ent not in [s['entity_id'] for s in STATES]: return self.reply({'message': 'not found'}, 400)
             if domain == 'script' and ent.startswith('script.amp'): time.sleep(0.15)   # an IR press takes a moment; the script returns when it has finished

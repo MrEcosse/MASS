@@ -14,7 +14,7 @@ setup page show them when it is available.
 - The display can be translated: every phrase goes through `t()` (`core/i18n.js`), and a translation is one file,
   `lang/<code>.json`, pairing each English phrase with its translation. Anything not translated stays English.
 - Choose the language on the phone page (Display › Language on the display), once there is a translation.
-- `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (341 so far), and
+- `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (357 so far), and
   the GitHub check keeps it up to date. The phone setup page comes next.
 - **Swedish** (`lang/sv.json`), from Daniel Nylander's (yeager) translation in #130. Phrases added to MASS since
   then were drafted to match and are listed under `_review` for a Swedish speaker to check.
@@ -28,6 +28,21 @@ setup page show them when it is available.
 - Set up on the phone, under Home Assistant set up → WHARP remote. Each activity's layout is guessed from its name;
   extra buttons get spare keys (`f12` downwards) to map in the activity's Device Mapper.
 - A player's volume on the shelves can go through WHARP too (Amp volume → WHARP remote).
+- **A source of its own stays up:** with the TV (or a streaming box, CD, vinyl) on, the display stays on its controls and
+  the shelves' tabs are hidden; choose Music to get them back. It follows a source chosen elsewhere too.
+- **Music and its player:** each Music activity plays on a chosen player (phone: *Plays on*). Choosing it puts the display
+  on that player; playing on that player from the shelves starts the activity first, so the amp comes on (never over the
+  TV: it says so instead).
+- **One button with the Room page:** with both set up, the strip has one button; swipe (or tap the dots) between them.
+- The controls plate is one height with or without extra buttons (then the D-pad is bigger), and the D-pad is centred.
+
+**The sleeping screen** ([phone setup](docs/guide/phone-setup.md))
+- It can show the time, or the time and the weather, instead of black: a MASS (brass), analog or digital clock, and a
+  Home Assistant weather entity's temperature, sky and today's high and low. Dim, and moved a little each minute.
+
+**Tests**
+- `tools/run_tests.py` runs every test with the pretend Music Assistant set up the way each one needs, and catches a
+  failed check even where a test exits with 0.
 
 ## 1.1.1 (28 Dec 2026)
 
