@@ -86,6 +86,15 @@ you. Please say which language and region it's for, and whether it's complete.
 
 ## What's translated so far
 
+| Language | File | By |
+|---|---|---|
+| Svenska (Swedish) | `lang/sv.json` | Daniel Nylander ([yeager](https://github.com/yeager)); the phrases listed under `_review` still want a Swedish speaker's check |
+
+A key that starts with `_` is a note, not a phrase: `_language` is the name shown on the phone, and others (such as
+`_credit` or `_review`) are kept as they are by `update`.
+
+What can be translated:
+
 The display: the shelves, the tape deck, the radio, the jukebox, the Room page, the Sources page, the settings panel
 and messages. The phone setup page is next; it will use the same files, so a translation will simply gain more phrases
 then (`update` adds them).
