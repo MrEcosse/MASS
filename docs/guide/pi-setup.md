@@ -68,6 +68,25 @@ What we found with it:
   (*Off* on the phone page) isn't recommended for this one: its touch controller disappears in power-saving and only
   comes back when the Pi is restarted.
 
+### Also reported working: the Corsair Xeneon Edge
+
+People using MASS have reported it working on the **Corsair Xeneon Edge** (CC-9011306-WW and its colour versions), a
+better-known 14.5-inch, 2560 x 720 touch screen at about **£220** (Dec 2026). We haven't tried one ourselves, so here's
+what's different on paper:
+
+- **Full-size HDMI** (HDMI 2.0) instead of mini-HDMI: a Pi needs a **micro-HDMI to HDMI** cable, and a PC with a
+  full-size HDMI socket uses an ordinary HDMI cable.
+- **USB-C with DisplayPort (DP-Alt Mode):** one cable for picture, touch and power, from a PC with a USB-C port that
+  carries a picture (Thunderbolt or USB4). A Pi's USB-C is only for its own power, so on a Pi use HDMI.
+- **Touch and power over USB:** with HDMI for the picture, a **USB-C to USB-A** cable from the Pi or PC's USB socket to
+  the screen carries its touch and powers it, as with the LESOWN. Corsair's iCUE software isn't needed: on HDMI or
+  USB-C it's an ordinary touch monitor.
+- **No speakers,** so `--player=HDMI` has nothing to play through: use the Pi or PC's own sound, a DAC or a USB DAC.
+- **A magnetic stand and back,** and a ¼-20 thread for mounting, rather than VESA.
+
+Whether MASS can dim it over HDMI when it sleeps, and whether its touch also shows up as a mouse, we don't know yet:
+the installer handles either way. If you use one, we'd love to hear how it goes (an issue on GitHub is ideal).
+
 **Building your own frame?** The same panel is also sold bare, as the screen with its driver board (and a touch
 controller board), with no case: handy for a custom frame or shelf, perhaps with the Pi inside it too. We haven't tried
 one yet. Check that it's 2560 x 720 with a USB touch controller, and has an HDMI input.
