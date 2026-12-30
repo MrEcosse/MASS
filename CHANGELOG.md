@@ -18,7 +18,7 @@ setup page show them when it is available.
   the GitHub check keeps it up to date. The phone setup page comes next.
 - **Swedish** (`lang/sv.json`), from Daniel Nylander's (yeager) translation in #130. Phrases added to MASS since
   then were drafted to match and are listed under `_review` for a Swedish speaker to check.
-- **German, Spanish and French** as AI drafts (`lang/de.json`, `es.json`, `fr.json`): starting points for people who speak
+- **German, Spanish, French and Italian** as AI drafts (`lang/de.json`, `es.json`, `fr.json`, `it.json`): starting points for people who speak
   them to correct. The phone lists them as *(draft)*; a file with `"_draft": true` is shown that way.
 - Labels that weren't translatable yet now are: on the tape deck (Rec · Off · Play, Power, Tape counter, Tape and its
   fine print), the radio's Tuning knob and Live, the jukebox's headings, the Room page's "drag the curtains", and the

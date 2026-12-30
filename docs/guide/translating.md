@@ -94,8 +94,9 @@ new language? Say so there first, so two people don't start the same one.
 | Deutsch (German) | `lang/de.json` | **AI draft**: corrections welcome |
 | Español (Spanish) | `lang/es.json` | **AI draft**: corrections welcome |
 | Français (French) | `lang/fr.json` | **AI draft**: corrections welcome |
+| Italiano (Italian) | `lang/it.json` | **AI draft**: corrections welcome |
 
-**AI drafts.** German, Spanish and French are starting points written by an AI (Claude) from MASS's code, so each phrase
+**AI drafts.** German, Spanish, French and Italian are starting points written by an AI (Claude) from MASS's code, so each phrase
 was translated knowing what it does on the display. No one who speaks them has checked them yet, so some will read
 oddly or be wrong. The phone shows them as *Deutsch (draft)* and so on, and English is always there to go back to.
 To help, open the file, correct what you find (every phrase is listed under `_review`; take a phrase off the list once
