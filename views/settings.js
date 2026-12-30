@@ -6,7 +6,7 @@
 // Opened by holding the gear in the bottom strip; locked by an optional PIN (set on the phone).
 
 import { esc } from '../core/util.js';
-import { config, saveSettings, newSetupCode, checkPin, settingsRev, updateStatus, updateAct, displayDetails } from '../core/config.js';
+import { config, saveSettings, newSetupCode, checkPin, settingsRev, updateStatus, updateAct, displayDetails, problemCode } from '../core/config.js';
 import { setSetting } from '../core/settings.js';
 import { player } from '../core/player.js';
 import { SECTIONS } from '../sections/index.js';
@@ -269,23 +269,27 @@ export class SettingsPanel {
     return `<div class="st-help">
       ${card('community', tr('Community'), tr('Questions, ideas and setups: the MASS discussions on GitHub'))}
       ${card('issues', tr('Problems'), tr('Known problems, and what is being fixed'))}
-      ${config.hasServer ? card('report', tr('Report a problem'), tr('Opens a new report with this display\'s details filled in')) : ''}
+      ${config.hasServer ? card('report', tr('Report a problem'), tr('Opens a page on your phone with this display\'s details to copy into a new report')) : ''}
       ${config.hasServer ? `<div class="st-details"><h3>${esc(tr('What the report includes'))}</h3><pre class="st-pre">…</pre>
         <p class="st-note">${esc(tr('No names, addresses, players, accounts or tokens. You can change it before sending.'))}</p></div>` : ''}
     </div>`;
   }
   async loadHelp() {
-    // (the report's address is long: the lightest error correction keeps its code coarse enough to scan off the screen)
-    const put = (id, url, ecc) => { const el = this.root.querySelector(`[data-qr="${id}"]`); if (el) el.innerHTML = qrSVG(url, el.offsetWidth || 300, ecc); };
+    const put = (id, url) => { const el = this.root.querySelector(`[data-qr="${id}"]`); if (el) el.innerHTML = qrSVG(url, el.offsetWidth || 300); };
     put('community', REPO + '/discussions'); put('issues', REPO + '/issues');
     if (!config.hasServer) return;
     try {
       const text = reportText(await displayDetails(), this.app.backend), enc = encodeURIComponent;
       if (this.tab !== 'help') return;
       this.root.querySelector('.st-pre').textContent = text;
-      // (the bug report form, with its fields filled in: GitHub fills a form's fields from the address, by their ids)
+      // the bug report form, with its fields filled in from the address (GitHub does that by the fields' ids, in a
+      // browser; the GitHub app tends to drop them, so the phone's page also has the details to copy)
       const ma = (this.app.backend && this.app.backend.info && this.app.backend.info.server_version) || '';
-      put('report', `${REPO}/issues/new?template=bug_report.yml&mass=${enc(buildLabel())}${ma ? '&ma=' + enc(ma) : ''}&display=${enc(text.split('\n').filter(l => !/^(MASS|MA) /.test(l) || !ma && /^MA /.test(l)).join('\n'))}`, 'L');   // (the version and MA have fields of their own)
+      const form = `${REPO}/issues/new?template=bug_report.yml&mass=${enc(buildLabel())}${ma ? '&ma=' + enc(ma) : ''}&display=${enc(text)}`;
+      // the QR code opens a page on this display's server, on the phone (over the home network, like the phone setup):
+      // the details to copy, and the form. (A short address, so a coarse code, easy to scan)
+      const c = await problemCode(text, form);
+      if (this.tab === 'help') put('report', c.url);
     } catch (e) { const p = this.root.querySelector('.st-pre'); if (p) p.textContent = tr('Could not make a code: {why}', { why: e.message }); }
   }
 

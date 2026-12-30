@@ -98,8 +98,8 @@
 
 /* Help: three QR codes for the phone, and what the report includes */
 .st-help{display:flex;gap:48px;align-items:flex-start}
-.st-helpcard{width:260px;flex:none;text-align:center}
-.st-helpcard:has([data-qr=report]){width:440px}
+.st-helpcard{width:300px;flex:none;text-align:center}
+.st-helpcard:has([data-qr=report]){width:300px}
 .st-helpcard h3{margin:16px 0 6px}
 .st-helpcard .st-note{margin:0;font-size:19px}
 .st-hqr{width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#fff}

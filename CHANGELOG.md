@@ -55,9 +55,11 @@ setup page show them when it is available.
 
 **Help and versions**
 - Settings has a **Help** tab with three QR codes for the phone: the MASS community (GitHub Discussions), the known
-  problems, and **Report a problem**, which opens the bug report form with the display's details filled in: what MASS,
-  computer (model, processor, memory, disk, temperature), system, browser and screen it is, and which parts are used.
-  Nothing that identifies the home (no names, addresses, players, accounts or tokens), and the tab shows what it shares.
+  problems, and **Report a problem**. That one opens a page on the phone (over the home network, like the phone setup,
+  with a read-only code of its own) with the display's details to copy, and a button for the bug report form, filled in
+  where GitHub allows (the GitHub app doesn't). The details: what MASS, computer (model, processor, memory, disk,
+  temperature), system, browser and screen it is, and which parts are used. Nothing that identifies the home (no names,
+  addresses, players, accounts or tokens), and the tab shows what it shares.
 - On a display that follows dev, About says which build: *1.1.1 · dev 29 Dec, 21:02 (2508de0)*.
 
 **Tests**

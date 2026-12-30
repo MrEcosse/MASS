@@ -322,6 +322,19 @@ class Store:
         self.code = {'code': secrets.token_urlsafe(9), 'expires': time.time() + CODE_LIFE}
         return self.code
 
+    # a problem report, for the phone (the Help tab's QR code): the display's details, kept here for a while under a code
+    # of their own (so it doesn't replace the phone setup's), and readable with it from the network, read-only
+    def new_problem(self, text, form):
+        self.problem = {'code': secrets.token_urlsafe(9), 'expires': time.time() + CODE_LIFE, 'text': str(text)[:4000], 'form': str(form)[:6000]}
+        return self.problem
+
+    def get_problem(self, code):
+        r = getattr(self, 'problem', None)
+        self.bad = [t for t in self.bad if time.time() - t < 600]
+        if len(self.bad) > 30: return None
+        if r and code and time.time() < r['expires'] and secrets.compare_digest(str(code), r['code']): return r
+        self.bad.append(time.time()); return None
+
     def check_code(self, code):
         now = time.time()
         self.bad = [t for t in self.bad if now - t < 600]
@@ -762,7 +775,7 @@ def is_local(addr):
 
 
 # what other computers may ask for: the phone setup page and its API (the API checks the code itself)
-PUBLIC = ('/setup', '/setup/', '/setup/index.html', '/api/setup')
+PUBLIC = ('/setup', '/setup/', '/setup/index.html', '/api/setup', '/report', '/setup/report.html', '/api/problem')
 # never served as files, to anyone
 PRIVATE_FILES = ('settings.json', 'settings.tmp', 'diag.log', 'backlight.txt', 'update.json', 'update.tmp', 'update.selftest.json', 'update.night')
 DIAG_MAX = 256 * 1024     # diag.log is cut back to its newer half past this
@@ -827,6 +840,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.refuse()
         if path in ('/setup', '/setup/'):
             self.path = '/setup/index.html'
+        if path == '/report': self.path = '/setup/report.html'
         return super().do_GET()
 
     def do_HEAD(self):
@@ -897,6 +911,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path == '/api/diag':        # the display's notes on what Music Assistant told it, for working out problems
                 diag_write([str(x)[:2000] for x in (data.get('lines') or [])[:50]])
                 return self.send_json({'ok': True})
+            if path == '/api/problem-code':   # the Help tab: the details, for the phone to copy into a report
+                form = str(data.get('form') or '')
+                if form and not form.startswith('https://github.com/MrEcosse/MASS/issues/new'): return self.send_json({'error': 'Bad form'}, 400)
+                r = s.new_problem(data.get('text') or '', form)
+                return self.send_json({'url': f"http://{lan_address()}:{self.port}/report?k={r['code']}", 'expires': r['expires']})
             if path == '/api/pair':
                 c = s.new_code()
                 return self.send_json({'code': c['code'], 'url': f"http://{lan_address()}:{self.port}/setup?k={c['code']}",
@@ -945,6 +964,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if path == '/api/setup':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
                 return self.send_json({**s.for_phone(), 'updateStatus': UPDATER.status()})
+            if path == '/api/problem':
+                r = s.get_problem(self.code_from(q))
+                if not r: return self.send_json({'error': 'This link has expired. Scan the QR code on the display again.'}, 401)
+                return self.send_json({'text': r['text'], 'form': r['form']})
             if path == '/api/setup/ha':
                 if not s.check_code(self.code_from(q)): return self.send_json({'error': 'This setup link has expired. Scan the QR code on the display again.'}, 401)
                 ha = dict(s.data['ha'])

@@ -162,6 +162,18 @@ try:
     check('the display gets the details for a problem report', st == 200 and d.get('version') and d.get('cores') and 'memMB' in d and d['uses']['ha'] is True, d)
     check('...with no address, token, name or the room\'s title in them', not any(x in flat for x in ('192.168', 'ha-secret', 'secret-token', 'Lounge', LAN, 'ma.local')), flat)
     check('from the network: the details are refused', req(LAN, '/api/details')[0] == 403)
+    # Report a problem: the display hands the details to the server under a read-only code of their own, for the phone
+    check('from the network: making a report code is refused', req(LAN, '/api/problem-code', {'text': 'x'})[0] == 403)
+    st, b = req(L, '/api/problem-code', {'text': 'MASS 9.9.9', 'form': 'https://github.com/MrEcosse/MASS/issues/new?template=bug_report.yml'})
+    pc = json.loads(b)
+    check('the display gets a short link for the phone', st == 200 and '/report?k=' in pc['url'], pc)
+    k = pc['url'].split('k=')[1]
+    check('from the network: the report page is served', req(LAN, '/report')[0] == 200)
+    st, b = req(LAN, f'/api/problem?k={k}')
+    check('...and with the code, the details and the form (read-only)', st == 200 and json.loads(b) == {'text': 'MASS 9.9.9', 'form': 'https://github.com/MrEcosse/MASS/issues/new?template=bug_report.yml'}, b)
+    check('...not without it', req(LAN, '/api/problem?k=wrong')[0] == 401)
+    check('...and the report code isn\'t a setup code', req(LAN, f'/api/setup?k={k}')[0] == 401)
+    check('a report can only link to MASS\'s own report form', req(L, '/api/problem-code', {'text': 'x', 'form': 'https://evil.example/'})[0] == 400)
     mode = oct((pathlib.Path(tmp) / 's.json').stat().st_mode & 0o777)
     check('the settings file is readable only by its owner', mode == '0o600', mode)
 finally:

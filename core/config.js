@@ -89,6 +89,8 @@ export const wharpState = () => call('wharp/state');
 export const weatherNow = () => call('weather');
 // what this computer and copy of MASS are, for a problem report (nothing that identifies the home)
 export const displayDetails = () => call('details');
+// a short-lived, read-only code for the phone to fetch them with (the Help tab's Report a problem QR code)
+export const problemCode = (text, form) => call('problem-code', { text, form });
 export const wharpKey = key => call('wharp/key', { key });
 export const wharpSource = option => call('wharp/source', { option });
 // the screen's power, for sleep (serve.py switches it with wlopm where it can)
