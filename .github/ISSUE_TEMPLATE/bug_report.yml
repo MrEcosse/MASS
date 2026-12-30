@@ -35,7 +35,8 @@ body:
       options:
         - Raspberry Pi 5, set up with pi/install.sh
         - Raspberry Pi, set up another way
-        - A PC (Windows, Mac or Linux)
+        - A PC set up with pi/install.sh
+        - A PC (Windows, Mac or Linux), set up another way
         - Something else (say below)
     validations:
       required: true
@@ -45,6 +46,14 @@ body:
       label: The screen
       description: Its size and resolution, and whether touch works.
       placeholder: "14.5in 2560x720 LESOWN bar display, touch"
+  - type: textarea
+    id: display
+    attributes:
+      label: This display's details
+      description: |
+        Filled in by the QR code on the display (hold the gear, then Help, then Report a problem): what MASS, computer,
+        browser and screen it is. It holds nothing that identifies your home.
+      render: text
   - type: dropdown
     id: section
     attributes:

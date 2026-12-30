@@ -156,6 +156,12 @@ try:
     check('the phone can remove the Home Assistant token', json.loads(req(L, '/api/settings')[1])['ha']['tokenSet'] is False)
     req(L, '/api/pair', {})
     check('a new code replaces the old one', req(LAN, f'/api/setup?k={code}')[0] == 401)
+    # the details for a problem report (the Help tab's QR code): this computer only, and nothing about the home
+    req(LAN, f'/api/setup?k={code}', {'ha': {'server': 'http://192.168.1.50:8123', 'token': 'ha-secret'}, 'room': {'title': "Simon's Lounge"}})
+    st, b = req(L, '/api/details'); d = json.loads(b); flat = json.dumps(d)
+    check('the display gets the details for a problem report', st == 200 and d.get('version') and d.get('cores') and 'memMB' in d and d['uses']['ha'] is True, d)
+    check('...with no address, token, name or the room\'s title in them', not any(x in flat for x in ('192.168', 'ha-secret', 'secret-token', 'Lounge', LAN, 'ma.local')), flat)
+    check('from the network: the details are refused', req(LAN, '/api/details')[0] == 403)
     mode = oct((pathlib.Path(tmp) / 's.json').stat().st_mode & 0o777)
     check('the settings file is readable only by its owner', mode == '0o600', mode)
 finally:
