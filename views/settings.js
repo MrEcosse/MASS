@@ -6,7 +6,7 @@
 // Opened by holding the gear in the bottom strip; locked by an optional PIN (set on the phone).
 
 import { esc } from '../core/util.js';
-import { config, saveSettings, newSetupCode, checkPin, settingsRev, updateStatus, updateAct } from '../core/config.js';
+import { config, saveSettings, newSetupCode, checkPin, settingsRev, updateStatus, updateAct, displayDetails } from '../core/config.js';
 import { setSetting } from '../core/settings.js';
 import { player } from '../core/player.js';
 import { SECTIONS } from '../sections/index.js';
@@ -17,11 +17,40 @@ import { t as tr, mark, tn, locale } from '../core/i18n.js';   // (tr: t is a bu
 const HOLD_MS = 700, IDLE_CLOSE_MS = 120000;
 const E_ = k => esc(tr(k));
 mark('Pi'); mark('PC');   // what the display calls the computer it runs on
-const TABS = [['player', mark('Player')], ['sections', mark('Sections')], ['radio', mark('Radio keys')], ['phone', mark('Phone setup')], ['about', mark('About')]];
+const TABS = [['player', mark('Player')], ['sections', mark('Sections')], ['radio', mark('Radio keys')], ['phone', mark('Phone setup')], ['help', mark('Help')], ['about', mark('About')]];
+const REPO = 'https://github.com/MrEcosse/MASS';
+
+// which MASS this is: the version, and on a branch (dev) which build of it, by its date and commit
+export function buildLabel() {
+  const s = config.settings || {}, bi = s.buildInfo || {};
+  if (!bi.branch) return VERSION;
+  const d = bi.date ? new Date(bi.date) : null;
+  const when = d && !isNaN(d) ? d.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  return `${VERSION} · ${bi.branch}${when ? ' ' + when : ''}${s.build ? ' (' + String(s.build).slice(0, 7) + ')' : ''}`;
+}
+
+// the details a problem report starts with: what MASS, computer, browser and screen this is, and which parts are used.
+// Nothing that identifies the home: no names, addresses, players, entities, tokens or accounts.
+export function reportText(d, b) {
+  // (kept short, as it travels in a QR code: a shorter address makes a coarser code, easier to scan off the screen)
+  const ua = navigator.userAgent, br = (ua.match(/(Chrome|Firefox|Safari)\/(\d+)/) || []).slice(1).join(' ') || '?';
+  const u = d.uses || {}, used = ['ha', 'room', 'wharp', 'pin'].filter(k => u[k]).map(k => ({ ha: 'HA', room: 'Room', wharp: 'WHARP', pin: 'PIN' })[k]);
+  const cpu = (d.cpu || '').replace(/\((R|TM)\)|CPU|Processor|@/gi, '').replace(/\s+/g, ' ').trim();
+  const lines = [
+    `MASS ${d.version}${d.branch ? ` ${d.branch} ${(d.build || '').slice(0, 7)} ${d.date ? d.date.slice(5, 16).replace('T', ' ') : ''}` : ''}`,
+    `${d.device}: ${[d.model, cpu].filter(Boolean).join(', ')} x${d.cores}`,
+    `RAM ${d.memMB}MB, ${d.memFreeMB} free${d.diskFreeGB != null ? `; disk ${d.diskFreeGB}GB free` : ''}${d.tempC != null ? `; ${d.tempC}C` : ''}${d.uptimeH != null ? `; up ${d.uptimeH}h` : ''}`,
+    `${d.os || '?'}; ${(d.kernel || '').split('-')[0]}`,
+    `${br}; ${screen.width}x${screen.height}${innerWidth !== screen.width || innerHeight !== screen.height ? ` (window ${innerWidth}x${innerHeight})` : ''}`,
+    `MA ${(b && b.info && b.info.server_version) || (config.demo ? 'demo' : '?')}`,
+    `${used.join(', ') || 'Music only'}; ${u.players || 'all'} players; ${u.lang}; sleep ${u.sleep}`,
+  ];
+  return lines.join('\n');
+}
 
 // a QR code as an SVG (dark on light, with a quiet zone, as phone cameras like it)
-export function qrSVG(text, px = 360) {
-  const q = qrcode(0, 'M'); q.addData(text); q.make();
+export function qrSVG(text, px = 360, ecc = 'M') {
+  const q = qrcode(0, ecc); q.addData(text); q.make();
   const n = q.getModuleCount(), m = 4, size = n + m * 2;
   let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m} ${y + m}h1v1h-1z`;
@@ -93,6 +122,7 @@ export class SettingsPanel {
     body.innerHTML = this['tab_' + this.tab]();
     if (this.tab === 'phone') this.loadCode();
     if (this.tab === 'about') this.loadUpdate();
+    if (this.tab === 'help') this.loadHelp();
   }
   // MASS's own updates, on the About tab (updates.py): what's new, update on a tap, go back
   async loadUpdate(u) {
@@ -221,7 +251,7 @@ export class SettingsPanel {
   tab_about() {
     const b = this.app.backend, s = config.settings;
     const rows = [
-      ['MASS', VERSION],
+      ['MASS', buildLabel()],
       ['Music Assistant', config.demo ? tr('Demo library') : config.server || tr('Not set')],
       [tr('Player'), (b.playerName || '—') + (player.online ? '' : ' (' + tr('offline') + ')')],
       [tr('Settings kept'), config.hasServer ? tr('On this {device} (settings.json)', { device: tr((config.settings && config.settings.device) || 'Pi') }) : tr('In config.js (start MASS with serve.py to change them here)')],
@@ -230,6 +260,33 @@ export class SettingsPanel {
     return `<div class="st-aboutbox"><img class="st-biglogo" src="assets/mass-logo.svg" alt="MASS: Music Assistant Shelf Selector">
       <div class="st-aboutcols"><div><h3>${esc(tr('About this display'))}</h3><dl class="st-about">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <p class="st-note">${esc(tr('MASS is digital produce from Beyond the Veg.'))}<br>${esc(tr('Free software under the GNU AGPL 3.0: the source is at {url}.', { url: 'github.com/MrEcosse/MASS' }))}</p></div><div class="st-upd"></div></div></div>`;
+  }
+
+  // Help: where to ask and report, as QR codes for the phone, and the details a report starts with (shown here too, so
+  // it's plain what the code shares)
+  tab_help() {
+    const card = (id, title, sub) => `<div class="st-helpcard"><div class="st-hqr" data-qr="${id}"></div><h3>${esc(title)}</h3><p class="st-note">${esc(sub)}</p></div>`;
+    return `<div class="st-help">
+      ${card('community', tr('Community'), tr('Questions, ideas and setups: the MASS discussions on GitHub'))}
+      ${card('issues', tr('Problems'), tr('Known problems, and what is being fixed'))}
+      ${config.hasServer ? card('report', tr('Report a problem'), tr('Opens a new report with this display\'s details filled in')) : ''}
+      ${config.hasServer ? `<div class="st-details"><h3>${esc(tr('What the report includes'))}</h3><pre class="st-pre">…</pre>
+        <p class="st-note">${esc(tr('No names, addresses, players, accounts or tokens. You can change it before sending.'))}</p></div>` : ''}
+    </div>`;
+  }
+  async loadHelp() {
+    // (the report's address is long: the lightest error correction keeps its code coarse enough to scan off the screen)
+    const put = (id, url, ecc) => { const el = this.root.querySelector(`[data-qr="${id}"]`); if (el) el.innerHTML = qrSVG(url, el.offsetWidth || 300, ecc); };
+    put('community', REPO + '/discussions'); put('issues', REPO + '/issues');
+    if (!config.hasServer) return;
+    try {
+      const text = reportText(await displayDetails(), this.app.backend), enc = encodeURIComponent;
+      if (this.tab !== 'help') return;
+      this.root.querySelector('.st-pre').textContent = text;
+      // (the bug report form, with its fields filled in: GitHub fills a form's fields from the address, by their ids)
+      const ma = (this.app.backend && this.app.backend.info && this.app.backend.info.server_version) || '';
+      put('report', `${REPO}/issues/new?template=bug_report.yml&mass=${enc(buildLabel())}${ma ? '&ma=' + enc(ma) : ''}&display=${enc(text.split('\n').filter(l => !/^(MASS|MA) /.test(l) || !ma && /^MA /.test(l)).join('\n'))}`, 'L');   // (the version and MA have fields of their own)
+    } catch (e) { const p = this.root.querySelector('.st-pre'); if (p) p.textContent = tr('Could not make a code: {why}', { why: e.message }); }
   }
 
   /* ---------- touches ---------- */

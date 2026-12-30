@@ -18,7 +18,8 @@ for the Pi read the PC (the display and the phone page say so themselves).
 
 ## Which version am I on?
 
-On the display, hold the gear (top right) and open **About**: the first line says *MASS 1.0.0*, say. The phone setup
+On the display, hold the gear (top right) and open **About**: the first line says *MASS 1.0.0*, say. On a display that
+follows dev, it also says which build of dev: its date and commit, such as *1.1.1 · dev 29 Dec, 21:02 (2508de0)*. The phone setup
 page says it too, under *Updates*: "This display runs MASS 1.0.0".
 
 ## Turning on Check for updates

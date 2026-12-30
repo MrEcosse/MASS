@@ -45,13 +45,20 @@ setup page show them when it is available.
 **The sleeping screen** ([phone setup](docs/guide/phone-setup.md))
 - It can show the time, or the time and the weather, instead of black: a MASS (brass), analog or digital clock, and a
   Home Assistant weather entity's temperature, sky and today's high and low. Dim, and moved a little each minute.
-  The MASS clock hangs on the Room page's green wall, in its brass and type.
+  The MASS clock hangs on the Room page's green wall (without its skirting board), in its brass and type.
 
 **Updates from dev**
 - After **Update from dev** (or following dev), the display now reloads on the new code by itself. It used to reload
   only when the version number changed, which an update from a branch usually doesn't do, so it carried on with the
   old page until restarted. The server tells the display which commit it is on (`build`), and an update from a branch
   only counts as working once the display has come back on the new code.
+
+**Help and versions**
+- Settings has a **Help** tab with three QR codes for the phone: the MASS community (GitHub Discussions), the known
+  problems, and **Report a problem**, which opens the bug report form with the display's details filled in: what MASS,
+  computer (model, processor, memory, disk, temperature), system, browser and screen it is, and which parts are used.
+  Nothing that identifies the home (no names, addresses, players, accounts or tokens), and the tab shows what it shares.
+- On a display that follows dev, About says which build: *1.1.1 · dev 29 Dec, 21:02 (2508de0)*.
 
 **Tests**
 - `tools/run_tests.py` runs every test with the pretend Music Assistant set up the way each one needs, and catches a

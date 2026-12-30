@@ -116,6 +116,7 @@ class Store:
         d['ha'] = {'server': self.data['ha'].get('server', ''), 'tokenSet': bool(self.data['ha'].get('token'))}   # the token stays here
         d['rev'] = self.rev
         d['build'] = UPDATER.build if UPDATER else None   # the commit the server is on: the display reloads when it changes
+        d['buildInfo'] = {'branch': UPDATER.branch(), 'date': UPDATER.build_date} if UPDATER else None   # (About: which build of dev)
         d['device'] = updates.System.machine()['device']   # what to call this computer: Pi or PC
         d['configured'] = bool(self.data['ma'].get('server') and self.data['ma'].get('token'))
         return d
@@ -958,6 +959,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self.send_json({'rev': s.rev, 'version': up['version'], 'build': UPDATER.build, 'update': up['available'] and up['latest']['version'] or (news and up['branch']), 'busy': up['busy'],
                                        'restart': bool((up.get('system') or {}).get('reboot'))})
             elif path == '/api/update': return self.send_json(UPDATER.status())
+            elif path == '/api/details':   # for a problem report (the Help tab's QR code): nothing that identifies the home
+                sl, w = s.data.get('sleep') or {}, s.data.get('wharp') or {}
+                return self.send_json({'version': UPDATER.version, 'branch': UPDATER.branch(), 'build': UPDATER.build, 'date': UPDATER.build_date,
+                                       'device': updates.System.machine()['device'], **updates.System.details(),
+                                       'uses': {'ha': bool(s.data['ha'].get('server')), 'room': bool((s.data.get('room') or {}).get('title') or (s.data.get('room') or {}).get('scenes')),
+                                                'wharp': bool(w.get('selector')), 'pin': bool(s.data.get('pin')), 'lang': s.data.get('lang') or 'en',
+                                                'sleep': sl.get('mode'), 'players': len((s.data.get('players') or {}).get('allowed') or [])}})
             else: return self.send_json({'error': 'Not found'}, 404)
         if path == '/api/room/state':
             try: return self.send_json({'ok': True, 'states': room_state(ha, room)})

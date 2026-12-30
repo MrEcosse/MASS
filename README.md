@@ -47,6 +47,7 @@ episodes of a podcast you subscribe to.
 - [Tested / not tested](#tested--not-tested)
 - [For developers](docs/guide/developers.md): the code, the URL options and the tests
 - [Licence and contributing](#licence-and-contributing)
+- [The MASS community](https://github.com/MrEcosse/MASS/discussions): questions, ideas, and your setups
 
 ## What it does
 <p align="center"><img src="docs/media/sections-real.gif" alt="MASS on a real bar display: albums, playlists, podcasts, audiobooks and radio, a few seconds of each" width="960"></p>
@@ -228,7 +229,11 @@ In short: use it at home, adapt it and pass it on as you like. If you share a ch
 changed version over a network, you must make your source code available to them under the same licence. That keeps
 MASS, and anything built from it, open.
 
-**Contributions are welcome**: ideas and problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
+**Questions, ideas and setups** are welcome in the [MASS discussions](https://github.com/MrEcosse/MASS/discussions)
+(the community). On the display, hold the gear, then **Help**: QR codes for the discussions, the issues, and a
+problem report with the display's details filled in.
+
+**Contributions are welcome**: problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
 pull requests against the **`dev`** branch (`main` holds only released versions;
 [more](docs/guide/developers.md#branches-releases-and-updates)). By sending a pull request you agree that your contribution is licensed under the same licence as MASS.
 

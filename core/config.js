@@ -87,6 +87,8 @@ export const roomAct = body => call('room/act', body);
 export const wharpState = () => call('wharp/state');
 // the weather for the sleeping screen (the Home Assistant weather entity chosen on the phone)
 export const weatherNow = () => call('weather');
+// what this computer and copy of MASS are, for a problem report (nothing that identifies the home)
+export const displayDetails = () => call('details');
 export const wharpKey = key => call('wharp/key', { key });
 export const wharpSource = option => call('wharp/source', { option });
 // the screen's power, for sleep (serve.py switches it with wlopm where it can)

@@ -69,8 +69,10 @@ phrase's old translation is still there to copy from. `check` says when there's 
 
 ## Sending it in
 
-Open a pull request on GitHub with your `lang/<code>.json`, or attach the file to an issue if pull requests are new to
-you. Please say which language and region it's for, and whether it's complete.
+Attach your `lang/<code>.json` in the [Translations discussions](https://github.com/MrEcosse/MASS/discussions)
+(the pinned post there says how), or open a pull request to the `dev` branch. A few corrections in a reply there are
+just as welcome as a whole file. Please say which language and region it's for, and whether it's complete. Starting a
+new language? Say so there first, so two people don't start the same one.
 
 ## Tips
 
