@@ -11,7 +11,7 @@
 - Going back: the version before an update is remembered, and "Go back" returns to it.
 The state of an update is kept in update.json beside the settings.
 """
-import json, os, pathlib, re, subprocess, sys, threading, time, urllib.error, urllib.request
+import json, os, pathlib, platform, re, subprocess, sys, threading, time, urllib.error, urllib.request
 
 REPO = 'MrEcosse/MASS'
 RELEASES = os.environ.get('MASS_RELEASES_URL', f'https://api.github.com/repos/{REPO}/releases/latest')
@@ -35,6 +35,8 @@ class Updater:
         self.root, self.state_path, self.enabled, self.diag = pathlib.Path(root), pathlib.Path(state_path), enabled, diag
         self.auto, self.system = auto, system       # auto(): the settings' updates.auto; system: System (below), or None
         self.version = version_of(self.root)
+        self.build = self.head()     # the commit this server started on: an update from a branch keeps the version, not this
+        self.build_date = self.head_date()   # and when it was made (to tell builds of dev apart)
         self.latest, self.checked, self.error, self.busy = None, 0, None, None
         self.tried_path = self.state_path.with_name('update.night')   # the night MASS last updated itself (or tried to):
                                                     # kept in a file, as updating (and going back) restarts the server
@@ -316,9 +318,22 @@ class Updater:
             self.restart_fn()
         threading.Thread(target=guard, daemon=True).start()
 
-    def display_says(self, version):
-        """The display reported in, running `version`: an update it was waiting for has worked."""
+    def head(self):
+        """This copy's commit (short), or None when it isn't a git copy."""
+        try: return (self.git('rev-parse', '--short=12', 'HEAD', check=False) or '').strip() or None
+        except Exception: return None
+
+    def head_date(self):
+        """When this copy's commit was made (ISO 8601), or None."""
+        try: return (self.git('log', '-1', '--format=%cI', 'HEAD', check=False) or '').strip() or None
+        except Exception: return None
+
+    def display_says(self, version, build=None):
+        """The display reported in, running `version` (and the code of commit `build`): an update it was waiting for has
+        worked. After an update from a branch the version is often the same, so there the commit has to match too: a
+        page still showing the old code doesn't count."""
         st = self.state()
+        if st.get('kind') in ('pull', 'follow') and self.build and build != self.build: return
         if st.get('status') == 'pending' and version == self.version == st.get('to_version'):
             self.save({**st, 'status': 'ok', 'at': time.time()})
             self.diag([f'update: the display is back on {self.version}: done'])
@@ -370,6 +385,36 @@ class System:
                 if line.startswith('NAME='): name = line[5:].strip().strip('"').split(' ')[0]
         except OSError: pass
         return {'device': 'PC', 'osName': name or 'the system'}
+
+    @staticmethod
+    def details():
+        """What this computer is, for a problem report: its model, processor, memory, disk, system and temperature.
+        Nothing that identifies it or the home: no names, addresses, serial numbers or accounts."""
+        def read(p):
+            try: return pathlib.Path(p).read_text(errors='ignore').strip().strip('\x00')
+            except OSError: return ''
+        model = read('/proc/device-tree/model') or ' '.join(x for x in (read('/sys/class/dmi/id/sys_vendor'), read('/sys/class/dmi/id/product_name')) if x)
+        cpu, cores = '', 0
+        for line in read('/proc/cpuinfo').splitlines():
+            if line.startswith('model name') and not cpu: cpu = line.split(':', 1)[1].strip()
+            if line.startswith('processor'): cores += 1
+        mem = {}
+        for line in read('/proc/meminfo').splitlines():
+            k, _, v = line.partition(':')
+            if k in ('MemTotal', 'MemAvailable'): mem[k] = int(v.split()[0]) // 1024
+        osname = ''
+        for line in read('/etc/os-release').splitlines():
+            if line.startswith('PRETTY_NAME='): osname = line.split('=', 1)[1].strip('"')
+        out = {'model': model[:80], 'cpu': ' '.join(cpu.split())[:80], 'cores': cores or os.cpu_count(),
+               'memMB': mem.get('MemTotal'), 'memFreeMB': mem.get('MemAvailable'), 'os': osname[:60], 'kernel': platform.release()[:40],
+               'python': platform.python_version()}
+        try: st = os.statvfs('/'); out['diskFreeGB'] = round(st.f_bavail * st.f_frsize / 1e9, 1)
+        except OSError: pass
+        t = read('/sys/class/thermal/thermal_zone0/temp')
+        if t.isdigit(): out['tempC'] = round(int(t) / 1000)
+        up = read('/proc/uptime').split()
+        if up: out['uptimeH'] = round(float(up[0]) / 3600, 1)
+        return out
 
     @staticmethod
     def on_pi():

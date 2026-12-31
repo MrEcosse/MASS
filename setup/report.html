@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MASS: report a problem</title>
+<!-- The Help tab's QR code opens this, on the phone: the display's details (what MASS, computer, browser and screen it
+     is; nothing that identifies the home), to copy into a new report on GitHub. Read-only, with a code of its own. -->
+<style>
+  :root{--bg:#f6f3ee;--card:#fff;--ink:#1d1b18;--mute:#6f675d;--line:#e4ded5;--acc:#c27a12;--acc-ink:#fff;--bad:#b3261e;--good:#2e7d32;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root{--bg:#121110;--card:#1c1a17;--ink:#f2ede5;--mute:#a79e91;--line:#2f2a24;--acc:#f0a93e;--acc-ink:#1a1206;--bad:#ff8a80;--good:#81c784;color-scheme:dark}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px 48px}
+  main{max-width:560px;margin:0 auto}
+  h1{font-size:22px;margin:22px 0 4px}
+  p{margin:6px 0}
+  .mute{color:var(--mute);font-size:14px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+  h2{font-size:18px;margin:0 0 10px}
+  ol{margin:6px 0 0;padding-left:22px}
+  li{margin:6px 0}
+  textarea{width:100%;min-height:210px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  button,a.btn{font:inherit;font-weight:600;padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;cursor:pointer}
+  .primary,a.btn.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+  #done{color:var(--good);font-weight:600;min-height:1.4em}
+  .bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Report a problem with MASS</h1>
+  <p class="mute">The details below say what this display is, so the problem is quicker to find. They hold no names, addresses, players, accounts or tokens.</p>
+
+  <section>
+    <h2>1. Copy the display's details</h2>
+    <textarea id="text" readonly aria-label="The display's details">Loading…</textarea>
+    <div class="btns"><button class="primary" id="copy">Copy the details</button></div>
+    <p id="done" aria-live="polite"></p>
+  </section>
+
+  <section>
+    <h2>2. Open the report form on GitHub</h2>
+    <p>Fill in what happened. If <b>This display's details</b> isn't already filled in (the GitHub app often leaves it empty), paste the details there, or at the end of <b>What happened</b>.</p>
+    <div class="btns"><a class="btn primary" id="form" href="https://github.com/MrEcosse/MASS/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Open the report form</a></div>
+    <p class="mute">You'll need a GitHub account (free). Not sure it's a bug? Ask in the <a href="https://github.com/MrEcosse/MASS/discussions/categories/help" target="_blank" rel="noopener">MASS community</a> instead, and paste the details there.</p>
+  </section>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const code = new URLSearchParams(location.search).get('k') || '';
+  fetch('/api/problem?k=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(j => {
+    if (j.error) { $('text').value = ''; $('done').className = 'bad'; $('done').textContent = j.error; return; }
+    $('text').value = j.text;
+    if (j.form && j.form.startsWith('https://github.com/MrEcosse/MASS/issues/new')) $('form').href = j.form;
+  }).catch(() => { $('done').className = 'bad'; $('done').textContent = "Couldn't reach the display. Is this phone on the same Wi-Fi?"; });
+  // (the clipboard API needs https, which a home network page isn't: select and copy the old way too)
+  $('copy').addEventListener('click', async () => {
+    const t = $('text'); let ok = false;
+    try { await navigator.clipboard.writeText(t.value); ok = true; } catch { /* below */ }
+    if (!ok) { t.focus(); t.select(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand('copy'); } catch { ok = false; } }
+    $('done').className = ok ? '' : 'bad';
+    $('done').textContent = ok ? 'Copied. Now open the report form.' : 'Select the text above and copy it.';
+  });
+</script>
+</body>
+</html>

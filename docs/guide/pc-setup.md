@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · PC setup · [PC: other uses](pc-other-uses.md) · [Updates](updates.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · PC setup · [PC: other uses](pc-other-uses.md) · [Updates](updates.md) · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Sources](sources.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md) · [Translating](translating.md)
 
 # Setting up a PC display (an old Intel NUC, say)
 
@@ -76,6 +76,9 @@ over it as below, since MASS's installer expects Debian without a desktop.
     socket and come with a mini-HDMI to full-size HDMI cable, but many small PCs have no full-size HDMI socket: a NUC5,
     for one, has **mini-HDMI** and **mini DisplayPort**, so it needs a **mini-HDMI to mini-HDMI** cable (or mini
     DisplayPort to mini-HDMI). Look at the sockets on both before you start.
+  - **The Corsair Xeneon Edge**, which users have reported working, has a **full-size HDMI** socket, so an ordinary HDMI
+    cable (or the PC's socket to HDMI) does; or, from a PC whose USB-C carries a picture (Thunderbolt or USB4), a single
+    USB-C cable for picture, touch and power. See [also reported working](pi-setup.md#also-reported-working-the-corsair-xeneon-edge).
   - **Touch:** a **USB data cable** from the screen's touch (or USB-C) socket to one of the PC's USB sockets. Some
     screens also take their power this way, as [ours](pi-setup.md#the-display-we-use) does.
 - **A USB stick** of 2 GB or more, for installing Debian (it is wiped).

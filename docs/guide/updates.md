@@ -1,4 +1,4 @@
-[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · Updates · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md)
+[MASS](../../README.md) › [Contents](../../README.md#contents) · [Try it on a PC](try-on-a-pc.md) · [First sync](first-sync.md) · [Pi setup](pi-setup.md) · [PC setup](pc-setup.md) · [PC: other uses](pc-other-uses.md) · Updates · [Albums](albums.md) · [Playlists](playlists.md) · [Podcasts](podcasts.md) · [Audiobooks](audiobooks.md) · [Radio](radio.md) · [Party](party.md) · [Room page](room.md) · [Sources](sources.md) · [Phone setup](phone-setup.md) · [Privacy](privacy.md) · [Developers](developers.md) · [Translating](translating.md)
 
 # Updating MASS
 
@@ -18,7 +18,8 @@ for the Pi read the PC (the display and the phone page say so themselves).
 
 ## Which version am I on?
 
-On the display, hold the gear (top right) and open **About**: the first line says *MASS 1.0.0*, say. The phone setup
+On the display, hold the gear (top right) and open **About**: the first line says *MASS 1.0.0*, say. On a display that
+follows dev, it also says which build of dev: its date and commit, such as *1.1.1 · dev 29 Dec, 21:02 (2508de0)*. The phone setup
 page says it too, under *Updates*: "This display runs MASS 1.0.0".
 
 ## Turning on Check for updates

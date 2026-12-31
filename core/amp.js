@@ -1,7 +1,7 @@
 // Volume and mute, whichever way the player's amp is controlled.
 //
 // Most players: through Music Assistant (its volume and mute, with the level and mute state it reports).
-// A player whose amp only answers to infrared: MASS's server (serve.py) calls the volume up, volume down and mute
+// A player whose amp only answers to infrared (or that goes through a WHARP remote): MASS's server (serve.py) calls the volume up, volume down and mute
 // scripts chosen on the phone setup page, in Home Assistant. Then there is no level and no mute state to show,
 // only presses to send.
 //
@@ -13,6 +13,7 @@
 // Events on the bus: 'amp-step' (dir: 1 up, -1 down, 0 mute) each time a press is sent, for the views to show it.
 
 import { bus } from './bus.js';
+import { t } from './i18n.js';
 import { config } from './config.js';
 import { player, setMute } from './player.js';
 
@@ -20,10 +21,13 @@ const MAX_PENDING = 3;
 let currentId = () => null;
 export function attachAmp(getId) { currentId = getId; }
 
-// the IR amp set up for a player, or null (Music Assistant does its volume)
+// the IR amp set up for a player, or null (Music Assistant does its volume). A player whose volume goes through the
+// room's WHARP remote counts as one too: the server presses WHARP's volume_up, volume_down and mute keys for it.
 export function ampOf(id = currentId()) {
   const s = config.settings, a = s && s.volume && id ? s.volume[id] : null;
-  return config.hasServer && a && a.mode === 'ir' && s.ha && s.ha.tokenSet ? a : null;
+  if (!config.hasServer || !a || !s.ha || !s.ha.tokenSet) return null;
+  if (a.mode === 'wharp') return s.wharp && s.wharp.selector && s.wharp.script ? { mode: 'wharp', mute: true, steps: false } : null;
+  return a.mode === 'ir' ? a : null;
 }
 export const irMode = () => !!ampOf();
 export const hasIrMute = () => { const a = ampOf(); return !!(a && a.mute); };
@@ -49,7 +53,7 @@ async function pump() {
 async function send(action, steps = 1) {
   const r = await fetch('api/amp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
     body: JSON.stringify({ player: currentId(), action, steps }) });
-  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The amp did not answer'); }
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || t('The amp did not answer')); }
 }
 function complain(e) {
   if (Date.now() - lastError < 5000) return;    // once, not for every press of a held key
@@ -70,7 +74,7 @@ export function letGo() { pending = 0; }
 export function toggleMute() {
   const a = ampOf();
   if (!a) return setMute(!player.muted);
-  if (!a.mute) throw new Error('No mute is set up for this amp');
+  if (!a.mute) throw new Error(t('No mute is set up for this amp'));
   bus.emit('amp-step', 0);
   return send('mute').catch(e => { complain(e); });
 }

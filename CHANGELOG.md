@@ -3,6 +3,69 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## Unreleased (on dev)
+
+**Screens**
+- The Corsair Xeneon Edge, another 14.5-inch 2560x720 touch screen, is reported working by people using MASS. The Pi
+  setup guide now says how it differs from the LESOWN (full-size HDMI, USB-C DP-Alt Mode, no speakers) and which cables
+  it needs.
+
+**Translations** ([guide](docs/guide/translating.md))
+- The display can be translated: every phrase goes through `t()` (`core/i18n.js`), and a translation is one file,
+  `lang/<code>.json`, pairing each English phrase with its translation. Anything not translated stays English.
+- Choose the language on the phone page (Display › Language on the display), once there is a translation.
+- `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (378 so far), and
+  the GitHub check keeps it up to date. The phone setup page comes next.
+- **Swedish** (`lang/sv.json`), from Daniel Nylander's (yeager) translation in #130. Phrases added to MASS since
+  then were drafted to match and are listed under `_review` for a Swedish speaker to check.
+- **German, Spanish, French and Italian** as AI drafts (`lang/de.json`, `es.json`, `fr.json`, `it.json`): starting points for people who speak
+  them to correct. The phone lists them as *(draft)*; a file with `"_draft": true` is shown that way.
+- Labels that weren't translatable yet now are: on the tape deck (Rec · Off · Play, Power, Tape counter, Tape and its
+  fine print), the radio's Tuning knob and Live, the jukebox's headings, the Room page's "drag the curtains", and the
+  covers' Audio edition, New, Eps and Unabridged.
+
+**The Sources page: a WHARP remote** ([guide](docs/guide/sources.md))
+- With [WHARP](https://github.com/MrEcosse/wharp) running the room's AV system, the display can be another remote for it,
+  in the Room page's wall-plate look: a clock (or the thermostat), a roller window over a button per activity, one brass
+  plate of controls (volume and mute first, then a Smart TV, streaming box, disc player or volume-only layout, then the
+  activity's extra buttons), and the Room page's scenes. Choosing a source spins the roller.
+- MASS is purely a WHARP remote: it sets the Activity Selector and presses WHARP keys through the room's Send Key script.
+- Set up on the phone, under Home Assistant set up → WHARP remote. Each activity's layout is guessed from its name;
+  extra buttons get spare keys (`f12` downwards) to map in the activity's Device Mapper.
+- A player's volume on the shelves can go through WHARP too (Amp volume → WHARP remote).
+- **A source of its own stays up:** with the TV (or a streaming box, CD, vinyl) on, the display stays on its controls and
+  the shelves' tabs are hidden; choose Music to get them back. It follows a source chosen elsewhere too.
+- **Music and its player:** each Music activity plays on a chosen player (phone: *Plays on*). Choosing it puts the display
+  on that player; playing on that player from the shelves starts the activity first, so the amp comes on (never over the
+  TV: it says so instead).
+- **One button with the Room page:** with both set up, the strip has one button; swipe (or tap the dots) between them. A
+  page's contents slide in over its wall, so the shelves never show through.
+- The controls plate is one height with or without extra buttons (then the D-pad is bigger), and the D-pad is centred.
+
+**The sleeping screen** ([phone setup](docs/guide/phone-setup.md))
+- It can show the time, or the time and the weather, instead of black: a MASS (brass), analog or digital clock, and a
+  Home Assistant weather entity's temperature, sky and today's high and low. Dim, and moved a little each minute.
+  The MASS clock hangs on the Room page's green wall (without its skirting board), in its brass and type.
+
+**Updates from dev**
+- After **Update from dev** (or following dev), the display now reloads on the new code by itself. It used to reload
+  only when the version number changed, which an update from a branch usually doesn't do, so it carried on with the
+  old page until restarted. The server tells the display which commit it is on (`build`), and an update from a branch
+  only counts as working once the display has come back on the new code.
+
+**Help and versions**
+- Settings has a **Help** tab with three QR codes for the phone: the MASS community (GitHub Discussions), the known
+  problems, and **Report a problem**. That one opens a page on the phone (over the home network, like the phone setup,
+  with a read-only code of its own) with the display's details to copy, and a button for the bug report form, filled in
+  where GitHub allows (the GitHub app doesn't). The details: what MASS, computer (model, processor, memory, disk,
+  temperature), system, browser and screen it is, and which parts are used. Nothing that identifies the home (no names,
+  addresses, players, accounts or tokens), and the tab shows what it shares.
+- On a display that follows dev, About says which build: *1.1.1 · dev 29 Dec, 21:02 (2508de0)*.
+
+**Tests**
+- `tools/run_tests.py` runs every test with the pretend Music Assistant set up the way each one needs, and catches a
+  failed check even where a test exits with 0.
+
 ## 1.1.1 (28 Dec 2026)
 
 **Start-up, on a PC most of all**

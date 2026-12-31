@@ -15,7 +15,8 @@
 
 import { bus } from '../core/bus.js';
 import { party, partyElapsed } from '../core/party.js';
-import { fmt, hash, lum, hexToRgb, toHex } from '../core/util.js';
+import { fmt, hash, lum, hexToRgb, toHex, esc } from '../core/util.js';
+import { t } from '../core/i18n.js';
 import { qrSVG } from './settings.js';
 import { loadPalette, cachedPalette, rememberPalette, palKey, PALS } from './look.js';
 
@@ -140,23 +141,23 @@ export class Jukebox {
   constructor(stage, ctx) {
     this.ctx = ctx; this.shown = false;
     const el = this.el = document.createElement('div');
-    el.id = 'jukebox'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Party jukebox');
+    el.id = 'jukebox'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', t('Party jukebox'));
     el.innerHTML = `<div class="jb-cab">
   <div class="jb-tube l"><div class="jb-flow"></div>${bubbles(3)}</div><div class="jb-tube r"><div class="jb-flow"></div>${bubbles(911)}</div>
   <div class="jb-cap" style="left:32px;top:22px"><i></i></div><div class="jb-cap" style="left:32px;top:598px"><i></i></div>
   <div class="jb-cap" style="left:2370px;top:22px"><i></i></div><div class="jb-cap" style="left:2370px;top:598px"><i></i></div>
   <div class="jb-band" style="left:122px;width:48px"><b></b><b></b></div><div class="jb-band" style="left:624px;width:66px"><b></b><b></b></div>
   <div class="jb-band" style="left:1648px;width:56px"><b></b><b></b></div><div class="jb-band" style="left:2340px;width:54px"><b></b><b></b></div>
-  <div class="jb-panel jb-coin jb-chrome"><div class="in"><h3>Scan to pick a song</h3><div class="jb-slot"></div>
+  <div class="jb-panel jb-coin jb-chrome"><div class="in"><h3>${esc(t('Scan to pick a song'))}</h3><div class="jb-slot"></div>
    <div class="jb-qr"><div class="jb-code"></div><div class="jb-glint"></div></div><div class="jb-name"></div><div class="jb-note"></div></div></div>
   <div class="jb-mech">${mechanism()}</div>
   <div class="jb-prog">
-   <div class="jb-card"><div class="sw jb-nl"><small>Now playing</small><h1 class="jb-t"></h1><h2 class="jb-a"></h2></div></div>
+   <div class="jb-card"><div class="sw jb-nl"><small>${esc(t('Now playing'))}</small><h1 class="jb-t"></h1><h2 class="jb-a"></h2></div></div>
    <div class="jb-lamps"><i></i><i></i><i></i></div>
    <div class="jb-card r"><div class="sw jb-nr"><div class="jb-alb"></div><span class="jb-by none"></span></div>
     <div class="jb-bar"><i></i></div><div class="jb-times"><span class="jb-el">0:00</span><span class="jb-len"></span></div></div>
   </div>
-  <div class="jb-panel jb-sel jb-chrome"><div class="in"><h3>Coming up</h3><div class="jb-list"><p class="jb-empty" hidden>Nothing waiting yet.<br>Scan the code and pick the next song.</p></div></div></div>
+  <div class="jb-panel jb-sel jb-chrome"><div class="in"><h3>${esc(t('Coming up'))}</h3><div class="jb-list"><p class="jb-empty" hidden>${esc(t('Nothing waiting yet.'))}<br>${esc(t('Scan the code and pick the next song.'))}</p></div></div></div>
  </div>`;
     stage.appendChild(el);
     this.rec = $(el, '.jb-rec'); this.disc = $(el, '.jb-disc'); this.arm = $(el, '.jb-arm'); this.lift = $(el, '.jb-lift');
@@ -179,9 +180,9 @@ export class Jukebox {
   renderParty() {
     const c = party.config || {}, el = this.el;
     if (party.url && party.url !== this.url) { this.url = party.url; $(el, '.jb-code').innerHTML = qrSVG(party.url, 282); }
-    $(el, '.jb-name').textContent = c.party_name || 'Party';
+    $(el, '.jb-name').textContent = c.party_name || t('Party');
     const local = party.url && !/^https:/.test(party.url);
-    $(el, '.jb-note').textContent = (c.qr_text || 'Add a song from your phone') + (local ? ' · on the Wi-Fi' : '');
+    $(el, '.jb-note').textContent = (c.qr_text || t('Add a song from your phone')) + (local ? ' · ' + t('on the Wi-Fi') : '');
     const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : null;
     el.style.setProperty('--req', hex(c.request_badge_color) || '#2f8f5b');
     el.style.setProperty('--boost', hex(c.boost_badge_color) || '#e8812a');
@@ -237,12 +238,12 @@ export class Jukebox {
   }
   cards(song) {
     const el = this.el;
-    $(el, '.jb-t').textContent = song ? song.title : 'Nothing playing yet';
-    $(el, '.jb-a').textContent = song ? song.artist : 'Scan the code to pick the first song';
+    $(el, '.jb-t').textContent = song ? song.title : t('Nothing playing yet');
+    $(el, '.jb-a').textContent = song ? song.artist : t('Scan the code to pick the first song');
     $(el, '.jb-alb').textContent = song ? song.album || '' : '';
     const by = $(el, '.jb-by');
     by.className = 'jb-by ' + (!song ? 'none' : song.boosted ? 'boost' : song.guest ? 'req' : 'none');
-    by.textContent = song && song.boosted ? '▲ Boosted' : 'Requested';
+    by.textContent = song && song.boosted ? t('▲ Boosted') : t('Requested');
     by.parentNode.closest('.jb-card').classList.toggle('badged', !!(song && (song.boosted || song.guest)));
     fit($(el, '.jb-t'), 28, 19); fit($(el, '.jb-a'), 25, 17); fit($(el, '.jb-alb'), 24, 17);
     $(el, '.jb-len').textContent = song && song.dur ? fmt(song.dur) : '';
@@ -288,7 +289,7 @@ export class Jukebox {
         fit($(el, '.t'), 25, 18); fit($(el, '.a'), 23, 17);
       }
       const b = $(el, '.jb-badge'); b.className = 'jb-badge ' + (s.boosted ? 'boost' : s.guest ? 'req' : '');
-      b.textContent = s.boosted ? '▲ Boosted' : s.guest ? 'Requested' : '';
+      b.textContent = s.boosted ? t('▲ Boosted') : s.guest ? t('Requested') : '';
       $(el, '.jb-num b').textContent = i + 1;
       const was = el._i; el._i = i;
       el.classList.toggle('new', fresh && !first && s.guest);

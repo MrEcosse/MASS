@@ -95,3 +95,13 @@
 .st-sys .warn{color:#f0a93e;font-style:normal}
 .st-sys .st-btn{padding:6px 18px;font-size:18px}
 .st-note.warn{color:#f0a93e}
+
+/* Help: three QR codes for the phone, and what the report includes */
+.st-help{display:flex;gap:48px;align-items:flex-start}
+.st-helpcard{width:300px;flex:none;text-align:center}
+.st-helpcard:has([data-qr=report]){width:300px}
+.st-helpcard h3{margin:16px 0 6px}
+.st-helpcard .st-note{margin:0;font-size:19px}
+.st-hqr{width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#fff}
+.st-details{flex:1;min-width:0}
+.st-pre{margin:10px 0 12px;font-family:var(--mono);font-size:17px;line-height:1.55;white-space:pre-wrap;color:var(--ink);opacity:.85}

@@ -125,3 +125,25 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 /* screen sleep (core/sleep.js): black over everything; the first touch only wakes it */
 #sleep{position:fixed;inset:0;z-index:100000;background:#000;opacity:0;pointer-events:none;transition:opacity .4s}
 #sleep.on{opacity:1;pointer-events:auto;transition:opacity 1.5s}
+/* the sleeping screen's clock and weather (core/sleepface.js): dim, and moved a little each minute */
+#sleep .sf{position:absolute;inset:0;overflow:hidden;opacity:.62}
+#sleep .sf-box{position:absolute;left:0;top:0;display:flex;align-items:center;gap:56px;transition:transform 2s ease}
+#sleep .sf-clock{display:flex;flex-direction:column;align-items:center;gap:10px}
+#sleep .sf-mass .sr-dial{width:440px;height:440px}
+#sleep .sf-analog .sf-dial{width:420px;height:420px}
+#sleep .sf-date{font-family:var(--mono);font-size:22px;letter-spacing:.16em;text-transform:uppercase;color:#9b968c}
+#sleep .sf-mass .sf-date{display:none}
+#sleep .sf-time{font-family:var(--body);font-weight:300;font-size:200px;line-height:1;color:#e9e5dc;font-variant-numeric:tabular-nums}
+#sleep .sf-digital .sf-clock{align-items:flex-start}
+#sleep .sf-wx{display:flex;align-items:center;gap:26px;color:#e9e5dc}
+#sleep .sf-now{font-family:var(--body);font-weight:300;font-size:120px;line-height:1}
+#sleep .sf-sky b{display:block;font-family:var(--mono);font-weight:400;font-size:30px;letter-spacing:.08em;text-transform:uppercase}
+#sleep .sf-sky small{display:block;margin-top:10px;font-family:var(--mono);font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:#9b968c}
+/* the MASS clock: the Room page's wall, brass and type (the thermostat's serif for the temperature); dimmed less, as
+   the wall itself is dark */
+#sleep .sf-mass{opacity:.8;--eng:#e9dcc0;--cap:#cdb98f}
+#sleep .sf-mass .rm-wall{z-index:0;bottom:0}
+#sleep .sf-mass .sf-box{z-index:1}
+#sleep .sf-mass .sf-now{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:118px;color:#f1e4c4}
+#sleep .sf-mass .sf-sky b{font-family:'Barlow Condensed';font-weight:600;font-size:34px;letter-spacing:.1em;color:var(--eng)}
+#sleep .sf-mass .sf-sky small{font-family:'DM Mono';font-size:18px;letter-spacing:.2em;color:var(--cap)}

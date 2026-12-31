@@ -11,6 +11,9 @@ import { serviceOf, isOwnSource, tierBadge } from '../core/sources.js';
 import { styleItem, stageAccent, loadPalette, glyphOf, discOf, spineFontsReady, cachedPalette, rememberPalette, palKey } from './look.js';
 import { hash } from '../core/util.js';
 import { SKINS } from '../skins/index.js';
+import { t, mark } from '../core/i18n.js';
+// what a section's rows are called, in a sentence ("3 more tracks")
+mark('tracks'); mark('episodes'); mark('chapters');
 
 const SW = 50, GAP = 2, PAD = 48, OPEN_W = 1500;
 const GLIDE = 1500;   // the longest stretch of shelf that slides past when jumping a long way
@@ -128,8 +131,8 @@ export class ShelfView {
     else { fs = Math.max(14, Math.min(26 * k, 400 / (title.length * w + 1)));
       body = `<div class="s-t">${esc(title)}</div><div class="s-a">${esc(a.artist)}</div>`; }
     return `<div class="spine v${a.v}${a.bar ? ' topbar' : ''} ${this.skin.spineClass}" style="font-family:${fam};font-size:${fs.toFixed(1)}px">` +
-      `<div class="s-logo"${a.family ? ` title="${esc(a.family.label)}"` : ''}><svg viewBox="0 0 28 28" fill="currentColor">${glyphOf(a)}</svg></div>` +
-      (a._set ? `<div class="s-disc" aria-label="Disc ${a._disc || 1}">${a._disc || 1}</div>` : '') +
+      `<div class="s-logo"${a.family ? ` title="${esc(t(a.family.label))}"` : ''}><svg viewBox="0 0 28 28" fill="currentColor">${glyphOf(a)}</svg></div>` +
+      (a._set ? `<div class="s-disc" aria-label="${esc(t('Disc {n}', { n: a._disc || 1 }))}">${a._disc || 1}</div>` : '') +
       `<div class="s-body">${body}</div>` +
       this.footHTML(a) + `</div>`;
   }
@@ -309,7 +312,7 @@ export class ShelfView {
     this.items.forEach((a, i) => {
       const logo = this.books[i] && this.books[i].querySelector('.s-logo'); if (!logo) return;
       logo.querySelector('svg').innerHTML = glyphOf(a);
-      if (a.family) logo.title = a.family.label;
+      if (a.family) logo.title = t(a.family.label);
     });
   }
 
@@ -461,22 +464,22 @@ export class ShelfView {
     const total = kids.reduce((s, t) => s + (t.dur || 0), 0);
     info.style.setProperty('--ia', stageAccent(a.pal));
     // up to 12 tracks fit in two columns; a longer album lists them all, in two columns that scroll
-    const bits = []; if (a.year) bits.push(a.year); if (a.family) bits.push(a.family.label); if (kids.length) bits.push(kids.length + ' ' + sec.unit);
-    if (total) bits.push(total >= 7200 ? (total / 3600).toFixed(1) + ' hrs' : Math.round(total / 60) + ' min');
+    const bits = []; if (a.year) bits.push(a.year); if (a.family) bits.push(t(a.family.label)); if (kids.length) bits.push(t('{n} {unit}', { n: kids.length, unit: t(sec.unit) }));
+    if (total) bits.push(total >= 7200 ? t('{n} hrs', { n: (total / 3600).toFixed(1) }) : t('{n} min', { n: Math.round(total / 60) }));
     const pod = sec.kind === 'podcast';
     info.innerHTML =
       `<div class="ebrow"><p class="eyebrow"></p><span class="qslot"></span>` +
-      `<button class="close" data-act="close" aria-label="Shelve">${ICON.close}<span class="cl">Shelve</span></button></div>` +
+      `<button class="close" data-act="close" aria-label="${esc(t('Shelve'))}">${ICON.close}<span class="cl">${esc(t('Shelve'))}</span></button></div>` +
       `<h1>${esc(a.title)}</h1><h2>${esc(a.artist)}</h2>` +
       `<ol class="tracks"></ol>` +
       `<div class="transport"><div class="bar"><span class="el">0:00</span><div class="seek"><div class="rail"><div class="fill"><div class="knob"></div></div></div></div><span class="rem">0:00</span></div>` +
-      `<div class="btns"><button class="b-skip" data-act="prev" aria-label="${pod ? 'Back 15 seconds' : 'Previous'}">${pod ? ICON.back15 : ICON.prev}</button>` +
-      `<button class="b-play" data-act="toggle" aria-label="Play or pause">${ICON.play}</button>` +
-      `<button class="b-skip" data-act="next" aria-label="${pod ? 'Forward 30 seconds' : 'Next'}">${pod ? ICON.fwd30 : ICON.next}</button>` +
+      `<div class="btns"><button class="b-skip" data-act="prev" aria-label="${esc(pod ? t('Back 15 seconds') : t('Previous'))}">${pod ? ICON.back15 : ICON.prev}</button>` +
+      `<button class="b-play" data-act="toggle" aria-label="${esc(t('Play or pause'))}">${ICON.play}</button>` +
+      `<button class="b-skip" data-act="next" aria-label="${esc(pod ? t('Forward 30 seconds') : t('Next'))}">${pod ? ICON.fwd30 : ICON.next}</button>` +
       `<div class="hint"></div>` +
-      `<div class="vol"><button class="v-mute" data-act="mute" aria-label="Mute">${ICON.vol}</button>` +
-      `<input type="range" min="0" max="100" value="${player.volume}" aria-label="Volume">` +
-      `<button class="v-step" data-vstep="-1" aria-label="Volume down">${ICON.minus}</button><button class="v-step" data-vstep="1" aria-label="Volume up">${ICON.plus}</button></div>` +
+      `<div class="vol"><button class="v-mute" data-act="mute" aria-label="${esc(t('Mute'))}">${ICON.vol}</button>` +
+      `<input type="range" min="0" max="100" value="${player.volume}" aria-label="${esc(t('Volume'))}">` +
+      `<button class="v-step" data-vstep="-1" aria-label="${esc(t('Volume down'))}">${ICON.minus}</button><button class="v-step" data-vstep="1" aria-label="${esc(t('Volume up'))}">${ICON.plus}</button></div>` +
       // under the volume: where it comes from (Spotify, local files...)
       `<div class="from"></div></div></div>`;
     this.el = { root: info, fill: info.querySelector('.fill'), el: info.querySelector('.el'), rem: info.querySelector('.rem'),
@@ -497,7 +500,7 @@ export class ShelfView {
     l.className = 'tracks' + (sec.long ? ' long' : '') + (scroll ? ' scroll' : '') + (view.shuffled ? ' shuffled' : '');
     l.style.setProperty('--rows', Math.ceil(shown.length / 2));
     l.innerHTML = shown.map((t, k) => `<li class="row${t.played ? ' played' : ''}" ${view.shuffled ? `data-q="${t.q}"` : `data-track="${k}"`}><span class="n"><em>${view.shuffled ? k + 1 : t.n || k + 1}</em><i class="eq"><b></b><b></b><b></b></i></span><span class="tt">${esc(t.title)}</span><span class="d">${t.dur ? fmt(t.dur) : ''}</span></li>`).join('')
-      + (view.rows.length > lim ? `<li class="more">+ ${view.rows.length - lim} more ${sec.unit}</li>` : '')
+      + (view.rows.length > lim ? `<li class="more">${esc(t('+ {n} more {unit}', { n: view.rows.length - lim, unit: t(sec.unit) }))}</li>` : '')
       + (!view.rows.length ? `<li class="more">${this.emptyNote(a)}</li>` : '');
     e.rows = [...l.querySelectorAll('.row')];
     // the fade at the foot only while there is more to scroll to, so the last row is never covered
@@ -508,10 +511,11 @@ export class ShelfView {
   }
 
   emptyNote(a) {
-    const unit = this.section.unit, svc = a.sources && a.sources.length ? serviceOf(a.sources[0]).name : '';
-    if (a._waiting) return `Getting the ${unit}${svc ? ' from ' + esc(svc) : ''}… Music Assistant is waiting on the service, and they will appear here. Play works meanwhile.`;
-    if (a._failed) return `Music Assistant couldn't get the ${unit} (${esc(a._failed)}). Play may still work.`;
-    return `No ${unit} listed.`;
+    const unit = t(this.section.unit), svc = a.sources && a.sources.length ? serviceOf(a.sources[0]).name : '';
+    if (a._waiting) return esc(svc ? t('Getting the {unit} from {service}… Music Assistant is waiting on the service, and they will appear here. Play works meanwhile.', { unit, service: svc })
+      : t('Getting the {unit}… Music Assistant is waiting on the service, and they will appear here. Play works meanwhile.', { unit }));
+    if (a._failed) return esc(t("Music Assistant couldn't get the {unit} ({why}). Play may still work.", { unit, why: a._failed }));
+    return esc(t('No {unit} listed.', { unit }));
   }
 
   render() {
@@ -520,12 +524,12 @@ export class ShelfView {
     const view = this.fillRows(this.items[this.open]);
     e.root.classList.toggle('browse', !isPlay);
     e.root.classList.toggle('is-playing', isPlay && player.playing);
-    e.closeLbl.textContent = isPlay ? 'Stop & shelve' : 'Shelve';
+    e.closeLbl.textContent = isPlay ? t('Stop & shelve') : t('Shelve');
     this.renderFrom(isPlay);
     const qb = isPlay && player.quality ? tierBadge(player.quality.min, player.quality.max) : '';
     if (qb !== e.q) { e.q = qb; e.qslot.innerHTML = qb; }
     // the play button shows whether it plays; this line only says what the button can't: starting, shuffled
-    const state = isPlay && player.starting ? 'Starting…' : isPlay && !player.playing ? 'Paused' : isPlay && view.shuffled ? 'Shuffled' : '';
+    const state = isPlay && player.starting ? t('Starting…') : isPlay && !player.playing ? t('Paused') : isPlay && view.shuffled ? t('Shuffled') : '';
     e.eyebrow.textContent = (state ? state + ' · ' : '') + e.meta;
     if (isPlay) {
       e.rows.forEach((r, k) => { r.classList.toggle('now', k === view.now); r.classList.toggle('done', this.section.kind !== 'podcast' && k < view.now); });
@@ -552,7 +556,7 @@ export class ShelfView {
     if (!d) { e.from.innerHTML = ''; return; }
     const v = serviceOf(d), name = v.name || d;
     e.from.innerHTML = `<span class="qb" style="--qc:${v.colour[0]}" title="${esc(name)}"><i></i>${esc(name)}</span>`;
-    e.from.setAttribute('aria-label', 'From ' + name);
+    e.from.setAttribute('aria-label', t('From {service}', { service: name }));
   }
   renderTime() {
     if (this.open < 0 || !this.el) return;
@@ -570,11 +574,11 @@ export class ShelfView {
     const ir = irMode(), b = this.el.volBox;
     b.classList.toggle('ir', ir); b.classList.toggle('no-mute', ir && !hasIrMute());
     b.classList.toggle('muted', !ir && player.muted);
-    b.querySelector('.v-mute').setAttribute('aria-label', ir ? 'Mute or unmute the amp' : player.muted ? 'Unmute' : 'Mute');
+    b.querySelector('.v-mute').setAttribute('aria-label', ir ? t('Mute or unmute the amp') : player.muted ? t('Unmute') : t('Mute'));
   }
   hint(secondsLeft) {
     if (!this.el || this.open === this.playIdx()) return;
-    this.el.hint.innerHTML = (player.item ? 'Back to now playing' : 'Back to the shelf') + '<br>in ' + secondsLeft + 's';
+    this.el.hint.innerHTML = esc(player.item ? t('Back to now playing') : t('Back to the shelf')) + '<br>' + esc(t('in {n}s', { n: secondsLeft }));
   }
 
   /* ---------- following the player ---------- */
@@ -594,14 +598,14 @@ export class ShelfView {
 
   /* ---------- input ---------- */
   // held Play, or a track: play it now, next, or at the end of the queue (albums and playlists)
-  queueMenu(t) {
+  queueMenu(el) {
     if (this.open < 0 || !['album', 'playlist'].includes(this.section.kind)) return;
-    const a = this.items[this.open], isPlay = this.open === this.playIdx(), ctx = this.ctx, row = t.closest('.row');
+    const a = this.items[this.open], isPlay = this.open === this.playIdx(), ctx = this.ctx, row = el.closest('.row');
     const k = row ? +row.dataset.track : null, tr = row ? this.children[k] : null, name = tr ? tr.title : a.title;
-    ctx.menu(row || t, name, [
-      { label: 'Play now', sub: row ? 'From this track' : '', run: () => row && isPlay ? jump(k) : this.playOpen(k) },
-      { label: 'Play next', sub: 'After the track that is playing', run: () => enqueue(a, 'next', k).then(() => ctx.toast('Plays next: ' + name)) },
-      { label: 'Add to end of queue', run: () => enqueue(a, 'add', k).then(() => ctx.toast('Added to the queue: ' + name)) },
+    ctx.menu(row || el, name, [
+      { label: t('Play now'), sub: row ? t('From this track') : '', run: () => row && isPlay ? jump(k) : this.playOpen(k) },
+      { label: t('Play next'), sub: t('After the track that is playing'), run: () => enqueue(a, 'next', k).then(() => ctx.toast(t('Plays next: {name}', { name }))) },
+      { label: t('Add to end of queue'), run: () => enqueue(a, 'add', k).then(() => ctx.toast(t('Added to the queue: {name}', { name }))) },
     ]);
   }
   playOpen(k = null) { const a = this.items[this.open]; return play(a, k); }

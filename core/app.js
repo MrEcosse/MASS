@@ -11,8 +11,11 @@
 
 import { config, QP, loadSettings, reportToServer, serverRev, saveSettings, diag } from './config.js';
 import { VERSION } from './version.js';
+// the commit of the code this page was loaded with (MASS's server says, with the settings it gives the display at the start)
+let loadedBuild;
+const BUILD = () => { if (loadedBuild === undefined && config.settings) loadedBuild = config.settings.build || null; return loadedBuild || null; };
 import { bus } from './bus.js';
-import { norm } from './util.js';
+import { norm, esc } from './util.js';
 import { player, attachBackend, stop, isLoaded } from './player.js';
 import { attachAmp } from './amp.js';
 import { DemoBackend } from './backend-demo.js';
@@ -27,6 +30,8 @@ import { tierBadge } from './sources.js';
 import { SettingsPanel, showFirstRun } from '../views/settings.js';
 import { party, startParty, checkParty } from './party.js';
 import { Room } from '../views/room.js';
+import { Sources } from '../views/sources.js';
+import { t, mark, loadLanguage } from './i18n.js';
 import { startSleep } from './sleep.js';
 import { Jukebox } from '../views/jukebox.js';
 
@@ -72,7 +77,7 @@ setTimeout(() => { if (!splashDone) $('splashMsg').classList.toggle('on', !!$('s
 function showMsg(title, body) { msgEl.innerHTML = `<div><b></b><span></span></div>`; msgEl.querySelector('b').textContent = title; msgEl.querySelector('span').textContent = body || ''; msgEl.classList.add('on'); }
 function hideMsg() { msgEl.classList.remove('on'); }
 let toastTimer = 0;
-function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 3500); }
+function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 3500); }
 // the strip says nothing beside the player's name unless something is wrong (a connection problem)
 function setStatus(ok, text) { $('status').classList.toggle('bad', !ok); $('statusText').textContent = text || ''; }
 function setGlow(colour) { if (colour) { stage.style.setProperty('--glow', colour); glow.classList.add('on'); } else glow.classList.remove('on'); }
@@ -111,7 +116,7 @@ addEventListener('pointerdown', e => { if (menuEl.classList.contains('on') && !e
 
 const ctx = {
   stage, letters: $('letters'), backend: null, toast, touch, act, setGlow, menu, scale: () => scale,
-  emptyText: sec => config.demo ? 'Nothing here' : `No ${sec.label.toLowerCase()} in your Music Assistant library yet`,
+  emptyText: sec => config.demo ? t('Nothing here') : t(sec.empty),
 };
 
 /* ---------- sections and views ---------- */
@@ -151,10 +156,10 @@ const pick = $('playerPick');
 function showPicker() {
   const list = backend && backend.allowed ? backend.allowed() : [];
   pick.innerHTML = list.map(p => `<button role="menuitemradio" aria-checked="${p.id === backend.queueId}" data-player="${p.id.replace(/"/g, '&quot;')}" class="${p.id === backend.queueId ? 'on' : ''}${p.available ? '' : ' off'}">`
-    + `<b></b><span></span></button>`).join('') || '<p>No players to choose from</p>';
+    + `<b></b><span></span></button>`).join('') || `<p>${esc(t('No players to choose from.'))}</p>`;
   [...pick.querySelectorAll('button')].forEach((el, i) => {
     el.querySelector('b').textContent = backend.nameOf(list[i]);
-    el.querySelector('span').textContent = list[i].available ? (list[i].id === backend.queueId ? 'In use' : '') : 'Offline';
+    el.querySelector('span').textContent = list[i].available ? (list[i].id === backend.queueId ? t('In use') : '') : t('Offline');
   });
   pick.classList.add('on');
 }
@@ -166,6 +171,13 @@ pick.addEventListener('click', e => {
   act(async () => { await backend.setPlayer(id); if (config.hasServer) await saveSettings({ player: id }); });
 });
 addEventListener('pointerdown', e => { if (pick.classList.contains('on') && !e.target.closest('#playerPick,#playerBtn')) pick.classList.remove('on'); }, true);
+// the Sources page chose a Music activity linked to a player: the display goes to that player (if it may use it)
+bus.on('usePlayer', id => {
+  if (!backend || id === backend.queueId || party.on) return;
+  const ok = backend.allowed ? backend.allowed() : [];
+  if (!ok.some(p => p.id === id)) return;
+  act(async () => { await backend.setPlayer(id); if (config.hasServer) await saveSettings({ player: id }); });
+});
 
 /* ---------- the now playing button ---------- */
 function updatePill() {
@@ -210,8 +222,8 @@ let wasOffline = false;
 bus.on('online', ({ online, name }) => {
   showStatus();
   if (!views.size) return;   // still starting up: the status line says it
-  if (!online) toast(name + ' is offline. The shelves still work; playback comes back with the player.');
-  else if (wasOffline) toast(name + ' is back');
+  if (!online) toast(t('{name} is offline. The shelves still work; playback comes back with the player.', { name }));
+  else if (wasOffline) toast(t('{name} is back', { name }));
   wasOffline = !online;
 });
 bus.on('player-changed', ({ prev }) => {
@@ -238,7 +250,7 @@ setInterval(() => {
   } else v.hint(Math.max(0, Math.ceil((config.browseMs - idle) / 1000)));
 }, 1000);
 
-$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { touch(); if (room) room.hide(); setSection(b.dataset.m); } });
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { touch(); if (room) room.hide(); if (sources) sources.hide(); setSection(b.dataset.m); } });
 addEventListener('keydown', e => { if (active && !party.on) viewOf(active).key(e); });
 
 /* ---------- keeping up with the library ---------- */
@@ -311,12 +323,13 @@ function applyLibrary(sec, fresh, manual) {
 // timing out back to a shelf. It ends when guest access is switched off in Music Assistant (core/party.js).
 bus.on('party', () => {
   const on = party.on && !!jukebox;
-  $('partyTag').querySelector('span').textContent = 'Party' + (party.config && party.config.party_name ? ' · ' + party.config.party_name : '');
+  $('partyTag').querySelector('span').textContent = t('Party') + (party.config && party.config.party_name ? ' · ' + party.config.party_name : '');
   if (on === (document.body.dataset.party === 'on')) { showStatus(); return; }
   document.body.dataset.party = on ? 'on' : '';
   menuEl.classList.remove('on'); pick.classList.remove('on');
   if (panel && panel.close) panel.close();
   if (on && room) room.hide();
+  if (on && sources) sources.hide();
   if (on) { if (active) viewOf(active).deactivate(); jukebox.show(); setGlow(null); }
   else { jukebox.hide(); if (active) { viewOf(active).activate(); renderAll(); } }
   showStatus();
@@ -331,32 +344,38 @@ const visible = () => {
   return v.length ? v : SECTIONS.filter(s => s.id === 'albums');
 };
 function buildModes() {
-  $('modes').innerHTML = visible().map(s => `<button data-m="${s.id}">${s.label}</button>`).join('');
+  $('modes').innerHTML = visible().map(s => `<button data-m="${s.id}">${esc(t(s.label))}</button>`).join('');
 }
 
 async function boot() {
   await splashPlayed();
   if (!splashDone && splashEl) splashEl.classList.add('loading');   // the animation has played: the MASS logo while MASS loads
   if (!backend) {
-    await loadSettings();
+    await loadSettings(); BUILD();   // (note the code this page has, before anything newer can arrive)
+    await loadLanguage((config.settings && config.settings.lang) || config.lang);   // its language (lang/<code>.json), before any words
+    for (const [sel, attr, text] of [['#nowpill', 'aria-label', mark('Show what is playing')], ['#playerBtn', 'aria-label', mark('Choose the player')],
+      ['#playerPick', 'aria-label', mark('Players')], ['#partyTag span', '', mark('Party')]]) {   // the words in index.html
+      const el = document.querySelector(sel); if (el) { if (attr) el.setAttribute(attr, t(text)); else el.textContent = t(text); }
+    }
     // nothing set up yet: the QR code for the phone setup, until it is done
     if (config.firstRun) { await endSplash(); showFirstRun(stage); return; }
     makeBackend();
   }
-  if (splashDone) showMsg('Opening the shelf', config.demo ? 'Loading the demo library' : 'Connecting to Music Assistant…');
-  else splashSay(config.demo ? 'Loading the demo library' : 'Connecting to Music Assistant…');
+  const how = config.demo ? t('Loading the demo library') : t('Connecting to Music Assistant…');
+  if (splashDone) showMsg(t('Opening the shelf'), how);
+  else splashSay(how);
   try { await backend.connect(); }
   catch (err) {
     const why = String(err && err.message || err);
-    reportToServer({ players: [], status: { connected: false, error: why }, version: VERSION });
+    reportToServer({ players: [], status: { connected: false, error: why }, version: VERSION, build: BUILD() });
     await endSplash();
-    showMsg("Can't reach Music Assistant", why + '\n\nTrying again in a few seconds.' + (config.hasServer ? ' (Hold the gear to change the setup.)' : ''));
+    showMsg(t("Can't reach Music Assistant"), why + '\n\n' + t('Trying again in a few seconds.') + (config.hasServer ? ' ' + t('(Hold the gear to change the setup.)') : ''));
     if (!panel && config.hasServer) panel = new SettingsPanel(stage, $('strip'), app);
     setTimeout(boot, 5000); return;
   }
   for (const sec of SECTIONS) loadSkinCSS(sec.skin);
   // load every section (in parallel); one failing section doesn't stop the others
-  if (!splashDone) splashSay('Loading your library');
+  if (!splashDone) splashSay(t('Loading your library'));
   const results = await Promise.allSettled(SECTIONS.map(s => backend.loadLibrary(s.kind)));
   for (const sec of SECTIONS) if (!views.has(sec.id)) views.set(sec.id, new VIEWS[sec.view](sec, ctx));
   results.forEach((r, i) => {
@@ -379,17 +398,17 @@ async function boot() {
   lastScan = Date.now();
   if (!panel) panel = new SettingsPanel(stage, $('strip'), app);
   if (!jukebox) { loadSkinCSS('jukebox'); jukebox = new Jukebox(stage, ctx); startParty(backend); }
-  if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); }
+  if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); sources = new Sources(stage, $('strip'), room); }
   if (!sleeping) { sleeping = true; startSleep(stage); }
   report();
   if (config.hasServer && !followT) followT = setInterval(follow, 3000);
   wasOffline = !player.online;
-  if (!player.online) toast(backend.playerName + ' is offline. The shelves still work; playback comes back with the player.');
+  if (!player.online) toast(t('{name} is offline. The shelves still work; playback comes back with the player.', { name: backend.playerName }));
   openFromURL();
 }
 
 /* ---------- settings ---------- */
-let panel = null, followT = 0, jukebox = null, room = null, sleeping = false;
+let panel = null, followT = 0, jukebox = null, room = null, sources = null, sleeping = false;
 const app = {
   get backend() { return backend; }, views, toast, act, touch,
   applySettings,   // after the display's own settings change
@@ -400,7 +419,7 @@ function report() {
   if (!backend || !config.hasServer) return;
   reportToServer({ players: (backend.players || []).map(p => ({ id: p.id, name: p.name, available: p.available, provider: p.provider })),
     status: { connected: true, player: backend.queueId, online: player.online, user: backend.user || null,
-      server: (backend.info && backend.info.server_version) || null }, version: VERSION });
+      server: (backend.info && backend.info.server_version) || null }, version: VERSION, build: BUILD() });
 }
 bus.on('players', () => { report(); if (panel) panel.refresh(); showStatus(); if (pick.classList.contains('on')) showPicker(); });
 bus.on('online', () => report());
@@ -408,6 +427,7 @@ bus.on('online', () => report());
 function applySettings() {
   buildModes();
   if (room) room.update();
+  if (sources) sources.update();
   checkParty();
   bus.emit('volume');   // a player's amp may have changed between Music Assistant and IR
   if (active && !visible().includes(active)) { const first = visible()[0]; if (active) viewOf(active).deactivate(); active = null; setSection(first.id); }
@@ -418,12 +438,20 @@ async function follow() {
   let r; try { r = await serverRev(); } catch (e) { return; }
   // MASS itself was updated (or went back): start again on the new version's files
   if (r.version && r.version !== VERSION) { diag(`MASS changed from ${VERSION} to ${r.version}: reloading`); location.reload(); return; }
+  // updated from a branch (dev): the version is the same, the code isn't
+  if (r.build && BUILD() && r.build !== BUILD()) {
+    let tried = null; try { tried = sessionStorage.getItem('mass-reloaded-for'); } catch { /* no storage: reload anyway */ }
+    if (tried !== r.build) {   // (once for the same new code, so it can never go round and round)
+      try { sessionStorage.setItem('mass-reloaded-for', r.build); } catch { /* fine */ }
+      diag(`MASS changed from ${BUILD()} to ${r.build}: reloading`); location.reload(); return;
+    }
+  }
   const g = document.getElementById('gear'); if (g) g.classList.toggle('update', !!(r.update || r.restart));   // a newer MASS is out, or the Pi needs a restart
   const rev = r.rev;
   if (rev === config.settings.rev) return;
   const old = config.settings, oldScan = old.scanAt;
   let s; try { s = await fetch('api/settings', { cache: 'no-store' }).then(r => r.json()); } catch (e) { return; }
-  if (s.ma.server !== old.ma.server || s.ma.token !== old.ma.token) { location.reload(); return; }
+  if (s.ma.server !== old.ma.server || s.ma.token !== old.ma.token || (s.lang || 'en') !== (old.lang || 'en')) { location.reload(); return; }
   Object.assign(config.settings, s);
   if (s.scanAt && s.scanAt !== oldScan) rescan(true);   // "Scan for new items" on the phone
   if (!QP.has('browse')) config.browseMs = (s.browseSeconds || 30) * 1000;
@@ -460,6 +488,6 @@ window.massDebug = window.spineDebug = async q => {
   return { item: a.title, kind: a.kind, artist: a.artist, image: a.image, url, plainLoad: url ? await test(url, false) : 'no url', corsLoad: url ? await test(url, true) : 'no url' };
 };
 // for the automated tests
-window.MASS = { player, views, config, party, rescan, get jukebox() { return jukebox; }, get room() { return room; }, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
+window.MASS = { player, views, config, party, rescan, get jukebox() { return jukebox; }, get room() { return room; }, get sources() { return sources; }, get active() { return active && active.id; }, get backend() { return backend; }, setSection, stop };
 
 boot();

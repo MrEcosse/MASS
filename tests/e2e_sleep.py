@@ -49,7 +49,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None)
         code = post(APP + 'api/pair', {})['code']
-        check('the phone sets the sleep time', post(APP + f'api/setup?k={code}', {'sleep': {'minutes': 10, 'awakePlaying': True}})['sleep'] == {'minutes': 10, 'awakePlaying': True, 'mode': 'dim'})
+        check('the phone sets the sleep time', post(APP + f'api/setup?k={code}', {'sleep': {'minutes': 10, 'awakePlaying': True}})['sleep'] == {'minutes': 10, 'awakePlaying': True, 'mode': 'dim', 'show': 'nothing', 'clock': 'mass', 'weather': ''})
         try: post(APP + f'api/setup?k={code}', {'sleep': {'mode': 'sideways'}}); bad = False
         except urllib.error.HTTPError as e: bad = e.code == 400
         check('  a mode it doesn\'t know is refused', bad)

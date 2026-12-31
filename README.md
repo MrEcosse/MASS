@@ -2,6 +2,17 @@
 
 <p align="center"><img src="assets/mass-logo-readme.png" alt="MASS logo" width="533"></p>
 
+<p align="center">
+  <a href="https://github.com/MrEcosse/MASS/releases/latest"><img src="https://img.shields.io/github/v/release/MrEcosse/MASS?label=release&color=c27a12" alt="Latest release"></a>
+  <a href="https://github.com/MrEcosse/MASS/actions/workflows/version-check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MrEcosse/MASS/version-check.yml?branch=dev&label=checks" alt="Checks on dev"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MrEcosse/MASS?color=2f6f4f" alt="Licence: AGPL-3.0"></a>
+  <a href="https://music-assistant.io"><img src="https://img.shields.io/badge/Music%20Assistant-2.10%2B-1d4e89" alt="For Music Assistant 2.10 and later"></a>
+  <a href="#setting-up-the-display"><img src="https://img.shields.io/badge/runs%20on-Pi%205%20%7C%20mini%20PC-8a3b5c" alt="Runs on a Raspberry Pi 5 or a mini PC"></a>
+  <a href="docs/guide/translating.md"><img src="https://img.shields.io/badge/languages-6-4b6b8a" alt="In 6 languages"></a>
+  <a href="https://github.com/MrEcosse/MASS/discussions"><img src="https://img.shields.io/github/discussions/MrEcosse/MASS?label=community&color=6b5b95" alt="Community discussions"></a>
+  <a href="https://buymeacoffee.com/MrEcosse"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-support%20MASS-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+</p>
+
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, run by a
 Raspberry Pi 5 or a small PC (an old Intel NUC, say). Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
@@ -28,7 +39,8 @@ episodes of a podcast you subscribe to.
 **Using MASS**
 - [What it does](#what-it-does), with a page for each section: [Albums](docs/guide/albums.md) ·
   [Playlists](docs/guide/playlists.md) · [Podcasts](docs/guide/podcasts.md) · [Audiobooks](docs/guide/audiobooks.md) ·
-  [Radio](docs/guide/radio.md) · [Party mode](docs/guide/party.md) · [The Room page](docs/guide/room.md)
+  [Radio](docs/guide/radio.md) · [Party mode](docs/guide/party.md) · [The Room page](docs/guide/room.md) ·
+  [The Sources page](docs/guide/sources.md)
 - [How MASS works with Music Assistant](#how-mass-works-with-music-assistant)
 - [Volume, mute and amplifiers](#volume-mute-and-amplifiers)
 
@@ -46,6 +58,7 @@ episodes of a podcast you subscribe to.
 - [Tested / not tested](#tested--not-tested)
 - [For developers](docs/guide/developers.md): the code, the URL options and the tests
 - [Licence and contributing](#licence-and-contributing)
+- [The MASS community](https://github.com/MrEcosse/MASS/discussions): questions, ideas, and your setups
 
 ## What it does
 <p align="center"><img src="docs/media/sections-real.gif" alt="MASS on a real bar display: albums, playlists, podcasts, audiobooks and radio, a few seconds of each" width="960"></p>
@@ -73,6 +86,7 @@ Two more pages aren't tabs:
 |---|---|---|
 | <img src="docs/media/party-real.jpg" width="240" alt=""> | **[Party mode](docs/guide/party.md)** | When Music Assistant's Party plugin runs a party, MASS becomes a jukebox by itself: the guests' QR code, the song on a spinning 45, and what's next on title strips. |
 | <img src="docs/media/room-photo.jpg" width="240" alt=""> | **[The Room page](docs/guide/room.md)** | Optional, with Home Assistant: the room's heating, main lights, a scene or two and the curtains, as brass fittings on a wall. Opens from the switch icon beside the gear; set up on the phone. |
+| <img src="docs/media/sources-tv.jpg" width="240" alt=""> | **[The Sources page](docs/guide/sources.md)** | Optional, with [WHARP](https://github.com/MrEcosse/wharp): a remote for the room's TV and AV, in the same brass. Choose a source on a spinning roller, then volume, mute and the source's controls. Every key goes through WHARP. |
 
 And everywhere:
 - **One player, any section:** whatever the player is doing is shown wherever it came from. Switching tabs doesn't stop
@@ -213,6 +227,8 @@ stutter an ESP32 Sendspin player had on the same network.
 A PC display: an Intel NUC5i3 (5th-generation Core i3, 4 GB) with Debian 13, set up by `pi/install.sh`, plays music
 from its headphone socket and runs MASS more smoothly than the Pi, and the bar display's touch screen works straight away (Dec 2026).
 The installer's PC set-up is tested in a pretend PC too (`tests/test_install.py`).
+Reported working by people using MASS: the **Corsair Xeneon Edge**, another 14.5-inch 2560x720 touch screen (Dec 2026);
+see [the display we use](docs/guide/pi-setup.md#also-reported-working-the-corsair-xeneon-edge) for how it differs.
 Not yet tested: a Mac.
 
 ## Licence and contributing
@@ -224,7 +240,13 @@ In short: use it at home, adapt it and pass it on as you like. If you share a ch
 changed version over a network, you must make your source code available to them under the same licence. That keeps
 MASS, and anything built from it, open.
 
-**Contributions are welcome**: ideas and problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
+**Questions, ideas and setups** are welcome in the [MASS discussions](https://github.com/MrEcosse/MASS/discussions)
+(the community). On the display, hold the gear, then **Help**: QR codes for the discussions, the issues, and a
+problem report with the display's details filled in.
+
+**Enjoying MASS?** It's free, and always will be. If you'd like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/MrEcosse).
+
+**Contributions are welcome**: problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
 pull requests against the **`dev`** branch (`main` holds only released versions;
 [more](docs/guide/developers.md#branches-releases-and-updates)). By sending a pull request you agree that your contribution is licensed under the same licence as MASS.
 
