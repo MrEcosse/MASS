@@ -34,6 +34,7 @@ E2E = [
     ('e2e_sources', [], []),
     ('e2e_volume', [], []),
     ('e2e_warmup', [], []),
+    ('e2e_whatsnew', [], []),
 ]
 UNIT = ['test_serve', 'test_update', 'test_system', 'test_install', 'test_release']
 PORT = 8097

@@ -33,6 +33,7 @@ import { Room } from '../views/room.js';
 import { Sources } from '../views/sources.js';
 import { t, mark, loadLanguage } from './i18n.js';
 import { startSleep } from './sleep.js';
+import { whatsNew } from './whatsnew.js';
 import { Jukebox } from '../views/jukebox.js';
 
 const VIEWS = { shelf: ShelfView, dial: DialView, deck: DeckView };
@@ -401,6 +402,7 @@ async function boot() {
   if (!room && config.hasServer) { loadSkinCSS('wallplate'); room = new Room(stage, $('strip')); sources = new Sources(stage, $('strip'), room); }
   if (!sleeping) { sleeping = true; startSleep(stage); }
   report();
+  whatsNew(stage);   // after an update to a new version: what changed, once
   if (config.hasServer && !followT) followT = setInterval(follow, 3000);
   wasOffline = !player.online;
   if (!player.online) toast(t('{name} is offline. The shelves still work; playback comes back with the player.', { name: backend.playerName }));
