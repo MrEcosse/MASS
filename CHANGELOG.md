@@ -3,6 +3,13 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## Unreleased (on dev)
+
+**Sources page**
+- A Music activity with no player chosen (WHARP set up before 1.2.0 asked) goes with the display's own player, as the
+  phone suggests, so playing from the shelves with everything off starts it, and the room's other remotes follow.
+- The phone's *Plays on* says to choose the player the activity's amp or speaker plays (a soundbar, say).
+
 ## 1.2.0 (31 Dec 2026)
 
 MASS becomes a remote for the whole room: with [WHARP](https://github.com/MrEcosse/wharp), the new Sources page
