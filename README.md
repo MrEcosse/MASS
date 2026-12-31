@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MrEcosse/MASS?color=2f6f4f" alt="Licence: AGPL-3.0"></a>
   <a href="https://music-assistant.io"><img src="https://img.shields.io/badge/Music%20Assistant-2.10%2B-1d4e89" alt="For Music Assistant 2.10 and later"></a>
   <a href="#setting-up-the-display"><img src="https://img.shields.io/badge/runs%20on-Pi%205%20%7C%20mini%20PC-8a3b5c" alt="Runs on a Raspberry Pi 5 or a mini PC"></a>
-  <a href="docs/guide/translating.md"><img src="https://img.shields.io/badge/languages-5-4b6b8a" alt="In 5 languages"></a>
+  <a href="docs/guide/translating.md"><img src="https://img.shields.io/badge/languages-6-4b6b8a" alt="In 6 languages"></a>
   <a href="https://github.com/MrEcosse/MASS/discussions"><img src="https://img.shields.io/github/discussions/MrEcosse/MASS?label=community&color=6b5b95" alt="Community discussions"></a>
 </p>
 
