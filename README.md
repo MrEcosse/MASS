@@ -8,8 +8,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MrEcosse/MASS?color=2f6f4f" alt="Licence: AGPL-3.0"></a>
   <a href="https://music-assistant.io"><img src="https://img.shields.io/badge/Music%20Assistant-2.10%2B-1d4e89" alt="For Music Assistant 2.10 and later"></a>
   <a href="#setting-up-the-display"><img src="https://img.shields.io/badge/runs%20on-Pi%205%20%7C%20mini%20PC-8a3b5c" alt="Runs on a Raspberry Pi 5 or a mini PC"></a>
-  <a href="docs/guide/translating.md"><img src="https://img.shields.io/badge/languages-5-4b6b8a" alt="In 5 languages"></a>
+  <a href="docs/guide/translating.md"><img src="https://img.shields.io/badge/languages-6-4b6b8a" alt="In 6 languages"></a>
   <a href="https://github.com/MrEcosse/MASS/discussions"><img src="https://img.shields.io/github/discussions/MrEcosse/MASS?label=community&color=6b5b95" alt="Community discussions"></a>
+  <a href="https://buymeacoffee.com/MrEcosse"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-support%20MASS-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, run by a
@@ -242,6 +243,8 @@ MASS, and anything built from it, open.
 **Questions, ideas and setups** are welcome in the [MASS discussions](https://github.com/MrEcosse/MASS/discussions)
 (the community). On the display, hold the gear, then **Help**: QR codes for the discussions, the issues, and a
 problem report with the display's details filled in.
+
+**Enjoying MASS?** It's free, and always will be. If you'd like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/MrEcosse).
 
 **Contributions are welcome**: problems as [issues](https://github.com/MrEcosse/MASS/issues), and changes as
 pull requests against the **`dev`** branch (`main` holds only released versions;
