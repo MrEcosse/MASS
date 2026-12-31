@@ -168,6 +168,10 @@ class Store:
             except (TypeError, ValueError): return 'Bad browse time'
             if not 5 <= b <= 600: return 'The browse time should be between 5 and 600 seconds'
             d['browseSeconds'] = b
+        if 'seen' in patch:   # the version whose "What's new" the display has shown (core/whatsnew.js)
+            v = str(patch['seen'] or '')
+            if not re.match(r'^\d+\.\d+\.\d+$', v): return 'Bad version'
+            d['seen'] = v
         if 'lang' in patch:
             c = str(patch['lang'] or 'en')
             if c != 'en' and c not in languages(): return 'MASS has no translation into that language'

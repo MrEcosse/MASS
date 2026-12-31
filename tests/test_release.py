@@ -37,7 +37,7 @@ check('  dev level with main again, and back on dev', sh('git', 'rev-parse', 'or
       and g('rev-parse', '--abbrev-ref', 'HEAD').stdout.strip() == 'dev')
 
 r = sh('bash', 'tools/release.sh', '0.5.7', cwd=work, env=env, check_=False)
-check('nothing new written: refused, nothing changed', r.returncode and 'Next' in r.stderr and not g('tag', '-l', 'v0.5.7').stdout.strip(), r.stderr)
+check('nothing new written: refused, nothing changed', r.returncode and 'Unreleased (on dev)' in r.stderr and not g('tag', '-l', 'v0.5.7').stdout.strip(), r.stderr)
 g('switch', '-q', 'main')
 r = sh('bash', 'tools/release.sh', '0.5.7', cwd=work, env=env, check_=False)
 check('from main: refused (releases come from dev)', r.returncode and 'from dev' in r.stderr, r.stderr)
