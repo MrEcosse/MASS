@@ -2,6 +2,16 @@
 
 <p align="center"><img src="assets/mass-logo-readme.png" alt="MASS logo" width="533"></p>
 
+<p align="center">
+  <a href="https://github.com/MrEcosse/MASS/releases/latest"><img src="https://img.shields.io/github/v/release/MrEcosse/MASS?label=release&color=c27a12" alt="Latest release"></a>
+  <a href="https://github.com/MrEcosse/MASS/actions/workflows/version-check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MrEcosse/MASS/version-check.yml?branch=dev&label=checks" alt="Checks on dev"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/MrEcosse/MASS?color=2f6f4f" alt="Licence: AGPL-3.0"></a>
+  <a href="https://music-assistant.io"><img src="https://img.shields.io/badge/Music%20Assistant-2.10%2B-1d4e89" alt="For Music Assistant 2.10 and later"></a>
+  <a href="#setting-up-the-display"><img src="https://img.shields.io/badge/runs%20on-Pi%205%20%7C%20mini%20PC-8a3b5c" alt="Runs on a Raspberry Pi 5 or a mini PC"></a>
+  <a href="docs/guide/translating.md"><img src="https://img.shields.io/badge/languages-5-4b6b8a" alt="In 5 languages"></a>
+  <a href="https://github.com/MrEcosse/MASS/discussions"><img src="https://img.shields.io/github/discussions/MrEcosse/MASS?label=community&color=6b5b95" alt="Community discussions"></a>
+</p>
+
 A front end for [Music Assistant](https://music-assistant.io) on a 2560x720 bar touch display, run by a
 Raspberry Pi 5 or a small PC (an old Intel NUC, say). Your library is shown as things on a shelf: albums as CD spines, playlists as cassettes played in an 80s tape deck, podcasts as magazines on a newsstand rack,
 audiobooks as paperbacks, and radio stations on the dial of a valve radio.
