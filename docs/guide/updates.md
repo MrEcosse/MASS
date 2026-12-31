@@ -58,6 +58,8 @@ Tap **Update to …** on the display or the phone. Then:
    version doesn't start, MASS stays on the version you had and says why.
 3. MASS restarts on the new version, and the display **reloads by itself** a few seconds later. *About* shows the new
    version number.
+4. From 1.2.0 on, the display then shows **What's new**, once: a few lines about the new version, and a QR code for the
+   MASS community. Tap **Got it** to put it away. (Not on a new install, and not while a party is on.)
 
 Your settings (Music Assistant, players, the Room page, PIN and so on) are kept. You don't need to restart the Pi.
 

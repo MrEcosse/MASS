@@ -147,3 +147,14 @@ body[data-view=dial] #status,body[data-view=dial] #modes{position:relative;z-ind
 #sleep .sf-mass .sf-now{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:118px;color:#f1e4c4}
 #sleep .sf-mass .sf-sky b{font-family:'Barlow Condensed';font-weight:600;font-size:34px;letter-spacing:.1em;color:var(--eng)}
 #sleep .sf-mass .sf-sky small{font-family:'DM Mono';font-size:18px;letter-spacing:.2em;color:var(--cap)}
+
+/* "What's new" after an update (core/whatsnew.js): a card over the shelf, once */
+#whatsnew{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
+#whatsnew.on{opacity:1}
+#whatsnew .wn-card{display:flex;gap:56px;align-items:center;max-width:1500px;padding:40px 56px;border-radius:22px;background:#17151b;color:#f1ede6;box-shadow:0 30px 80px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.08)}
+#whatsnew h2{margin:0 0 18px;font-family:var(--body);font-weight:600;font-size:40px}
+#whatsnew ul{margin:0;padding:0 0 0 26px;font-family:var(--body);font-size:26px;line-height:1.55;color:#ddd6cb}
+#whatsnew .wn-ok{margin-top:26px;font:600 24px var(--body);padding:14px 34px;border-radius:999px;border:0;background:#e6c77c;color:#2a2214;cursor:pointer}
+#whatsnew .wn-qr{flex:none;width:200px;text-align:center}
+#whatsnew .wn-code{width:200px;height:200px;border-radius:12px;overflow:hidden;background:#fff}
+#whatsnew .wn-qr p{margin:12px 0 0;font-family:var(--body);font-size:18px;color:#b9b0a3}

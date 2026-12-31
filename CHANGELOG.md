@@ -3,26 +3,12 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
-## Unreleased (on dev)
+## 1.2.0 (31 Dec 2026)
 
-**Screens**
-- The Corsair Xeneon Edge, another 14.5-inch 2560x720 touch screen, is reported working by people using MASS. The Pi
-  setup guide now says how it differs from the LESOWN (full-size HDMI, USB-C DP-Alt Mode, no speakers) and which cables
-  it needs.
-
-**Translations** ([guide](docs/guide/translating.md))
-- The display can be translated: every phrase goes through `t()` (`core/i18n.js`), and a translation is one file,
-  `lang/<code>.json`, pairing each English phrase with its translation. Anything not translated stays English.
-- Choose the language on the phone page (Display › Language on the display), once there is a translation.
-- `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (378 so far), and
-  the GitHub check keeps it up to date. The phone setup page comes next.
-- **Swedish** (`lang/sv.json`), from Daniel Nylander's (yeager) translation in #130. Phrases added to MASS since
-  then were drafted to match and are listed under `_review` for a Swedish speaker to check.
-- **German, Spanish, French and Italian** as AI drafts (`lang/de.json`, `es.json`, `fr.json`, `it.json`): starting points for people who speak
-  them to correct. The phone lists them as *(draft)*; a file with `"_draft": true` is shown that way.
-- Labels that weren't translatable yet now are: on the tape deck (Rec · Off · Play, Power, Tape counter, Tape and its
-  fine print), the radio's Tuning knob and Live, the jukebox's headings, the Room page's "drag the curtains", and the
-  covers' Audio edition, New, Eps and Unabridged.
+MASS becomes a remote for the whole room: with [WHARP](https://github.com/MrEcosse/wharp), the new Sources page
+controls the TV, streaming box, CD and vinyl from the same display, in the Room page's brass. Also: a clock (and the
+weather) on the sleeping screen, the display in six languages, a Help tab with QR codes for the community and for
+reporting a problem, and a "What's new" card after each update from now on.
 
 **The Sources page: a WHARP remote** ([guide](docs/guide/sources.md))
 - With [WHARP](https://github.com/MrEcosse/wharp) running the room's AV system, the display can be another remote for it,
@@ -47,11 +33,23 @@ setup page show them when it is available.
   Home Assistant weather entity's temperature, sky and today's high and low. Dim, and moved a little each minute.
   The MASS clock hangs on the Room page's green wall (without its skirting board), in its brass and type.
 
-**Updates from dev**
-- After **Update from dev** (or following dev), the display now reloads on the new code by itself. It used to reload
-  only when the version number changed, which an update from a branch usually doesn't do, so it carried on with the
-  old page until restarted. The server tells the display which commit it is on (`build`), and an update from a branch
-  only counts as working once the display has come back on the new code.
+**Translations** ([guide](docs/guide/translating.md))
+- The display can be translated: every phrase goes through `t()` (`core/i18n.js`), and a translation is one file,
+  `lang/<code>.json`, pairing each English phrase with its translation. Anything not translated stays English.
+- Choose the language on the phone page (Display › Language on the display), once there is a translation.
+- `tools/lang.py` starts, checks and updates a translation; `lang/template.json` lists every phrase (394 so far), and
+  the GitHub check keeps it up to date. The phone setup page comes next.
+- **Swedish** (`lang/sv.json`), by Daniel Nylander (yeager): translated in #130 and reviewed throughout in #142.
+- **German, Spanish, French and Italian** as AI drafts (`lang/de.json`, `es.json`, `fr.json`, `it.json`): starting points
+  for people who speak them to correct. The phone lists them as *(draft)*; a file with `"_draft": true` is shown that way.
+- Labels that weren't translatable yet now are: on the tape deck (Rec · Off · Play, Power, Tape counter, Tape and its
+  fine print), the radio's Tuning knob and Live, the jukebox's headings, the Room page's "drag the curtains", and the
+  covers' Audio edition, New, Eps and Unabridged.
+
+**What's new**
+- After MASS updates itself to a new version, the display shows what changed, once: a few lines and a QR code for the
+  community, put away with a tap. Not on a new install, not over a party, and nothing fetched or tracked: the words
+  come with the update (`core/whatsnew.js`), and the display remembers the version it has shown.
 
 **Help and versions**
 - Settings has a **Help** tab with three QR codes for the phone: the MASS community (GitHub Discussions), the known
@@ -60,7 +58,18 @@ setup page show them when it is available.
   where GitHub allows (the GitHub app doesn't). The details: what MASS, computer (model, processor, memory, disk,
   temperature), system, browser and screen it is, and which parts are used. Nothing that identifies the home (no names,
   addresses, players, accounts or tokens), and the tab shows what it shares.
-- On a display that follows dev, About says which build: *1.1.1 · dev 29 Dec, 21:02 (2508de0)*.
+- On a display that follows dev, About says which build: *1.2.0 · dev 31 Dec, 12:40 (2508de0)*.
+
+**Screens**
+- The Corsair Xeneon Edge, another 14.5-inch 2560x720 touch screen, is reported working by people using MASS. The Pi
+  setup guide now says how it differs from the LESOWN (full-size HDMI, USB-C DP-Alt Mode, no speakers) and which cables
+  it needs.
+
+**Updates from dev**
+- After **Update from dev** (or following dev), the display now reloads on the new code by itself. It used to reload
+  only when the version number changed, which an update from a branch usually doesn't do, so it carried on with the
+  old page until restarted. The server tells the display which commit it is on (`build`), and an update from a branch
+  only counts as working once the display has come back on the new code.
 
 **Tests**
 - `tools/run_tests.py` runs every test with the pretend Music Assistant set up the way each one needs, and catches a
