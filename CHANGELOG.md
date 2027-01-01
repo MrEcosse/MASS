@@ -3,6 +3,19 @@
 Each version of MASS, newest first. A release's notes on GitHub are its section here, and the display and the phone
 setup page show them when it is available.
 
+## Unreleased (on dev)
+
+**Fixed: the display crashing ("Aw, Snap!", error code 9) after Music Assistant went away**
+- When Music Assistant (or the machine it runs on) restarted or went offline, every failed try to reconnect started
+  another round of tries, so a few minutes' outage meant thousands of connection attempts, filled the browser's memory
+  and crashed the page. It now keeps to one round of tries, a few seconds apart, and picks up when Music Assistant is
+  back. This goes back to the first releases; a new test (`e2e_outage`) checks it.
+
+**Sources page**
+- A Music activity with no player chosen (WHARP set up before 1.2.0 asked) goes with the display's own player, as the
+  phone suggests, so playing from the shelves with everything off starts it, and the room's other remotes follow.
+- The phone's *Plays on* says to choose the player the activity's amp or speaker plays (a soundbar, say).
+
 ## 1.2.0 (31 Dec 2026)
 
 MASS becomes a remote for the whole room: with [WHARP](https://github.com/MrEcosse/wharp), the new Sources page

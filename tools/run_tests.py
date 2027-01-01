@@ -21,6 +21,7 @@ E2E = [
     ('e2e_library', [], []),
     ('e2e_live', [], []),
     ('e2e_offline', ['offline'], []),
+    ('e2e_outage', [], []),
     ('e2e_party', ['party'], []),
     ('e2e_party noplugin', [], ['noplugin']),
     ('e2e_pause', [], []),
