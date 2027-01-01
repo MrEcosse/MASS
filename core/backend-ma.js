@@ -59,10 +59,13 @@ export class MABackend {
       };
       ws.onerror = () => fail(new Error(t('Could not open {address}', { address: this.wsURL() })));
       ws.onclose = () => {
+        const wasOpen = settled && this.ws === ws;   // a live connection dropping, not an attempt that failed
         for (const p of this.pending.values()) p.reject(new Error(t('Connection closed')));
         this.pending.clear();
         fail(new Error(t('Connection closed')));
-        if (this.started) this.reconnect();
+        // only a live connection dropping starts reconnecting: a failed attempt is already inside reconnect(), and
+        // starting another loop from here doubled them on every try until the browser ran out of memory
+        if (wasOpen && this.started) this.reconnect();
       };
     });
   }
@@ -158,7 +161,12 @@ export class MABackend {
   }
 
   async reconnect() {
+    if (this.reconnecting) return;   // one loop at a time
+    this.reconnecting = true;
     bus.emit('status', { ok: false, text: t('Reconnecting to Music Assistant…') });
+    try { await this.retry(); } finally { this.reconnecting = false; }
+  }
+  async retry() {
     for (let wait = 2000; ; wait = Math.min(wait * 1.6, 15000)) {
       await sleep(wait);
       try {
