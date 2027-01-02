@@ -42,6 +42,12 @@ async def main():
         try:
             await load()
             check('a new install (no update): no "What\'s new"', await pg.locator('#whatsnew').count() == 0)
+            # which versions' lines: every one after the version it came from, up to this one
+            got = await pg.evaluate("""async () => { const w = await import('/core/whatsnew.js');
+              return { old: w.linesFor('1.1.1').length, same: w.linesFor(w.WHATS_NEW && Object.keys(w.WHATS_NEW).sort().pop()).length,
+                       now: w.linesFor('99.0.0').length }; }""")
+            check('from an older version: the lines of the versions since (1.2.0\'s on the way to ' + VERSION + ')', got['old'] >= 4, got)
+            check('from the newest version with lines, or a later one: none', got['same'] == 0 and got['now'] == 0, got)
         finally: srv.terminate()
         check('no page errors', not errs, errs)
         await b.close()
