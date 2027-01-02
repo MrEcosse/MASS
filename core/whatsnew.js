@@ -24,10 +24,19 @@ const COMMUNITY = 'https://github.com/MrEcosse/MASS/discussions';
 
 let el = null;
 
+const num = v => String(v || '').split('.').map(n => parseInt(n, 10) || 0);
+const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] || 0) > (y[i] || 0); return false; };
+// the lines for every version after the one it updated from, up to this one, newest first (so an update from 1.1 to
+// 1.2.1 still says what 1.2.0 brought, though 1.2.1 itself has none); at most six (exported for the tests)
+export function linesFor(from) {
+  return Object.keys(WHATS_NEW).filter(v => newer(v, from) && !newer(v, VERSION))
+    .sort((a, b) => newer(a, b) ? -1 : 1).flatMap(v => WHATS_NEW[v]).slice(0, 6);
+}
+
 // should the card show now? (exported for the tests)
 export function due(status, settings) {
-  const last = status && status.last, lines = WHATS_NEW[VERSION];
-  if (!lines || !lines.length || (settings || {}).seen === VERSION) return false;
+  const last = status && status.last, lines = linesFor(last && last.from_version);
+  if (!lines.length || (settings || {}).seen === VERSION) return false;
   return !!(last && (last.status === 'ok' || last.status === 'pending') && last.to_version === VERSION && last.from_version && last.from_version !== VERSION);
 }
 
@@ -40,7 +49,7 @@ export async function whatsNew(stage) {
     el = document.createElement('div'); el.id = 'whatsnew'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', t('What\'s new in MASS {version}', { version: VERSION }));
     el.innerHTML = `<div class="wn-card">
       <div class="wn-text"><h2>${esc(t('What\'s new in MASS {version}', { version: VERSION }))}</h2>
-        <ul>${WHATS_NEW[VERSION].map(l => `<li>${esc(t(l))}</li>`).join('')}</ul>
+        <ul>${linesFor(st.last.from_version).map(l => `<li>${esc(t(l))}</li>`).join('')}</ul>
         <button class="wn-ok">${esc(t('Got it'))}</button></div>
       <div class="wn-qr"><div class="wn-code">${qrSVG(COMMUNITY, 200)}</div><p>${esc(t('Ideas and help: the MASS community'))}</p></div>
     </div>`;
