@@ -216,8 +216,17 @@ export class Sources {
   // the activities, Off last
   list() { const o = (this.st && this.st.options) || [], off = this.st && this.st.off; return o.filter(x => x !== off).concat(off ? [off] : []); }
   act(o) { const a = (this.w.acts || {})[o]; return { layout: a ? a.layout : guessLayout(o), extras: a ? a.extras || [] : [], player: (a && a.player) || null }; }
-  // the Music activity a player is linked to (the first, if more than one)
-  musicFor(id) { return id ? this.list().find(o => !this.isOff(o) && this.act(o).layout === 'music' && this.act(o).player === id) : null; }
+  // the Music activity a player is linked to (the first, if more than one). With no Music activity linked to any
+  // player (set up before the phone asked, say), the first one goes with the display's own player, as the phone
+  // suggests: so playing from the shelves with everything off still starts it
+  musicFor(id) {
+    if (!id) return null;
+    const music = this.list().filter(o => !this.isOff(o) && this.act(o).layout === 'music');
+    const linked = music.find(o => this.act(o).player === id);
+    if (linked) return linked;
+    const own = (config.settings || {}).player;
+    return music.length && !music.some(o => this.act(o).player) && id === own ? music[0] : null;
+  }
   // a Music activity chosen (here or elsewhere): the display goes to its player
   follow(o) { const id = this.act(o).player; if (id) bus.emit('usePlayer', id); }
   // music is about to start on the display's player: if that player is linked to a Music activity that isn't on, start

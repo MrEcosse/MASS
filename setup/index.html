@@ -741,7 +741,7 @@
   function musicRow(o, a) {
     const ps = musicPlayers();
     if (!a.player || !ps.some(p => p.id === a.player)) a.player = (ps.find(p => p.id === state.players.thisDevice) || ps.find(p => p.id === state.player) || ps[0] || {}).id || null;
-    const hint = '<p class="hint">Choosing it goes back to the shelves, on this player. Playing on this player from the shelves starts the activity first, so the amp comes on.</p>';
+    const hint = '<p class="hint">Choose the player this activity\'s amp or speaker plays (a soundbar, say, rather than the display\'s own player, if that\'s where the music comes out). Choosing the activity goes back to the shelves, on this player, and playing on this player from the shelves starts the activity first, so the amp comes on.</p>';
     if (ps.length < 2) return (a.player ? `<p class="status">Plays on ${esc((ps[0] || {}).name || '')}</p>` : '') + hint;
     return `<div class="top"><span>Plays on</span><select data-plays aria-label="The player for ${esc(o)}">
       ${ps.map(p => `<option value="${esc(p.id)}" ${a.player === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>${hint}`;
